@@ -4,6 +4,11 @@
 /evidence/
 /captures/
 /work/
+
+# === 用户直接放在仓库根目录的参考文件（只留本地，绝不提交） ===
+/ZeroDay.jar
+/ZeroDay.json
+
 *.exe
 *.dll
 *.msi

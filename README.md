@@ -11,10 +11,10 @@
 | 项 | 状态 |
 | --- | --- |
 | 仓库与规则（B00） | `DONE` |
-| 参考构建（B01） | `BLOCKED`：等待用户提供构建产物 |
-| 后续批次 | `TODO`，见 [STATUS.md](STATUS.md) |
+| 参考构建（B01） | `DONE`：参考对象已哈希固定并静态识别；隔离运行基线 `BLOCKED`（无可用隔离环境），见 [docs/baseline.md](docs/baseline.md) |
+| 后续批次 | B02 `TODO`（可执行），其余见 [STATUS.md](STATUS.md) |
 
-**目前仓库里只有计划、提示词和模板，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
+**目前仓库里只有计划、B01 取证文档与只读辅助脚本，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
 
 ## 接下来怎么做
 
@@ -36,11 +36,16 @@
 | [docs/FEATURE-TEMPLATE.md](docs/FEATURE-TEMPLATE.md) | 功能目录条目的模板 |
 | [docs/PARITY-TEMPLATE.md](docs/PARITY-TEMPLATE.md) | 行为等价矩阵条目的模板 |
 | [docs/templates/](docs/templates/) | 批次报告、证据索引、构建清单模板 |
+| [docs/reference-manifest.md](docs/reference-manifest.md) | 参考构建清单与哈希 |
+| [docs/intake.md](docs/intake.md) | B01 取证与初步身份识别 |
+| [docs/baseline.md](docs/baseline.md) | B01 隔离启动基线与阻塞记录 |
+| [docs/evidence-index.md](docs/evidence-index.md) | 证据索引（`EV-B01-###`） |
 | [prompts/README.md](prompts/README.md) | 提示词使用顺序 |
 | [prompts/MASTER-PROMPT.md](prompts/MASTER-PROMPT.md) | 总控提示词（可选，用于连续推进） |
 | [prompts/01-intake.md](prompts/01-intake.md) 等 | 每个批次一份可复制粘贴的提示词 |
-| [reports/](reports/) | 每个批次的完成报告（目前只有 B00） |
+| [reports/](reports/) | 每个批次的完成报告（目前有 B00、B01） |
 | [scripts/check.ps1](scripts/check.ps1) | 仓库基础自检 |
+| [tools/inspect_reference.py](tools/inspect_reference.py) | B01 只读参考构建检查脚本（哈希、ZIP 结构、版本元数据） |
 
 ## 最短工作循环
 
