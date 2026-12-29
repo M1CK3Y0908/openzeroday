@@ -83,7 +83,8 @@
 
 ## 7. Git
 
-- 提交：见下方第一次提交的记录（提交信息 `B02: map architecture and inventory features`）。
+- 本批提交：`32213cd1130f95183207917482d5049ac15a4e51` — `B02: map architecture and inventory features`（11 files changed, 594 insertions(+), 8 deletions(-)）。
 - 分支：`main`；远端 `origin` → `https://github.com/M1CK3Y0908/openzeroday`。
-- 推送结果与哈希：见下方（第一次提交后补记）。
-- `git status --short`：提交后应为空（以最终核对为准）。
+- 推送结果：成功。`git push origin main` 输出 `d0c8683..32213cd  main -> main`；`git ls-remote origin refs/heads/main` 返回 `32213cd1130f95183207917482d5049ac15a4e51`。
+- `git status --short`：提交 B02 文档前有 11 个预期文件（README、STATUS、evidence-index、6 个新 docs、报告、tools/README）。
+- 收尾：本报告的 §7 在第一次提交后补记哈希/推送结果，形成第二个 `B02:` 提交并推送；工作区应为干净。
