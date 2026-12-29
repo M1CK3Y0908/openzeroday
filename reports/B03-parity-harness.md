@@ -92,7 +92,8 @@
 
 ## 7. Git
 
-- 提交：见下方第一次提交记录（`B03: add parity harness and initial matrix`）。
-- 分支/远端：`main` → `origin`。
-- 推送结果/哈希：见下方补记。
-- 工作区：提交后应为空。
+- 本批提交：`506259ec18d23094f3b289bee7a3bc5f98ad6e02` — `B03: add parity harness and initial matrix`（17 files changed, 1273 insertions(+), 7 deletions(-)）。
+- 分支/远端：`main` → `https://github.com/M1CK3Y0908/openzeroday`。
+- 推送结果：成功。`git push origin main` 输出 `19570c1..506259e  main -> main`；`git ls-remote origin refs/heads/main` 返回 `506259ec18d23094f3b289bee7a3bc5f98ad6e02`。
+- `git status --short`：提交前为 17 个预期文件（README、STATUS、evidence-index、open-questions、test-strategy、parity-matrix、parity/**、scripts/test-parity.ps1、报告）。
+- 收尾：本报告 §7 在第一次提交后补记哈希/推送，形成第二个 `B03:` 提交并推送；工作区应为干净。
