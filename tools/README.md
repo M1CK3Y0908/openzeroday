@@ -1,0 +1,35 @@
+# 工具与取证环境
+
+本目录只包含仓库自有的辅助脚本。外部反编译/字节码工具放在被忽略的 `work/tools/`，不进入 git，也不属于产品运行依赖。
+
+## 参考对象（分析副本）
+
+- `reference/ZeroDay.jar` — 59,798,279 B — SHA-256 `136B1EFE1332BCC75F6102A55DB4E05CB99E5B0EF0A0CB39CFFC84B6C352CA12`
+- `reference/ZeroDay.json` — 22,302 B — SHA-256 `20C6291F99251EF933F6F9C82DDEFB7268B5DE82D2258EA9F6E95D780832351E`
+- `work/B02/ZeroDay.jar`、`work/B02/ZeroDay.json` 为上述分析副本，哈希相同（`EV-B01-001`、`EV-B02-001`）。`reference/` 原件未修改。
+
+## 工具版本（B01 / B02 实际使用）
+
+| 工具 | 位置 | 版本/哈希 | 来源 |
+| --- | --- | --- | --- |
+| `inspect_reference.py` | `tools/inspect_reference.py`（仓库内） | Python 标准库脚本 | 本项目自写 |
+| Python | 系统 | 3.14.6 | — |
+| JDK / javap | 系统 | Eclipse Adoptium JDK 8.0.502.7-hotspot（javap 1.8.0_502） | — |
+| CFR | `work/tools/cfr-0.152.jar` | 0.152；SHA-256 `F686E8F3DED377D7BC87D216A90E9E9512DF4156E75B06C655A16648AE8765B2` | Maven Central `org/benf/cfr/0.152/cfr-0.152.jar` |
+| Vineflower | `work/tools/vineflower-1.10.1.jar` | 1.10.1（用 JDK 17.0.12 运行）；SHA-256 `B9B208E50793B64657A6B6292067526613F549DE7405F9243624B02F4276E409` | Maven Central `org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar`（`.sha1` 校验一致） |
+| ASM | `work/tools/asm-9.7.1.jar` | 9.7.1；SHA-256 `8CADD43AC5EB6D09DE05FAECCA38B917A040BB9139C7EDEB4CC81C740B713281` | Maven Central `org/ow2/asm/asm/9.7.1/asm-9.7.1.jar`（`.sha1` 校验一致） |
+| JDK 17 | `C:\Program Files\Java\jdk-17` | 17.0.12 | 系统已安装，仅用于运行 Vineflower |
+
+完整清单与哈希：`evidence/B02-tools.txt`（被忽略）。
+
+## 解包/反编译约定
+
+- 解包、反编译产物只写到 `work/B02/`（被忽略）；不修改 `reference/` 原件。
+- 先记录原件哈希再分析（见上）；B02 开始前已完成。
+- 反编译只用于理解结构与读代码，不等同于恢复原厂源码；对反编译结果的说法在文档中标为“静态观察/推断”。
+- B02 只做静态侦察；没有启动客户端 UI/主循环。为验证字符串加密方案，曾在独立的 JVM 进程、带 SecurityManager（禁网络、禁写盘、禁执行、禁原生加载）的探针里加载 `Start` 的静态初始化并读取密钥；未允许加载任何原生库，也未运行 `main()`。详见 `evidence/B02-probe-log.txt`。
+
+## 已知限制
+
+- 参考 JAR 的绝大部分业务字符串由类内 `DES/CBC/PKCS5Padding` + `invokedynamic` 动态解密；B02 未完成全量字符串还原，模块名称/描述仍为 `UNKNOWN`。
+- `zeroday/iekfwgtfyplv` 等 JNIC 保护类在普通 JVM 下触发 VerifyError 或在静态初始化时尝试解包原生库；在宿主机未允许原生执行。

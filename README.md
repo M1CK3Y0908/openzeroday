@@ -12,9 +12,10 @@
 | --- | --- |
 | 仓库与规则（B00） | `DONE` |
 | 参考构建（B01） | `DONE`：参考对象已哈希固定并静态识别；隔离运行基线 `BLOCKED`（无可用隔离环境），见 [docs/baseline.md](docs/baseline.md) |
-| 后续批次 | B02 `TODO`（可执行），其余见 [STATUS.md](STATUS.md) |
+| 静态侦察（B02） | `DONE`：16 个模块、50 条功能目录（全部 `INVENTORY`/`UNKNOWN`）、依赖/协议/数据格式/未知项，见 [reports/B02-static-recon.md](reports/B02-static-recon.md) |
+| 后续批次 | B03 `TODO`（需要隔离环境），其余见 [STATUS.md](STATUS.md) |
 
-**目前仓库里只有计划、B01 取证文档与只读辅助脚本，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
+**目前仓库里只有计划、取证/侦察文档与只读辅助脚本，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
 
 ## 接下来怎么做
 
@@ -22,7 +23,7 @@
 2. 在 `reference/` 里保留原始压缩包/安装包/解包目录，并记录取得渠道、版本号（若有）和文件大小。
 3. 打开支持终端和文件编辑的 AI 编程代理，工作目录设为这个仓库。
 4. 先把 [prompts/01-intake.md](prompts/01-intake.md) 整份粘贴给代理；把提示词里的 `{{REFERENCE_PATH}}` 换成真实路径。
-5. 代理完成当前批次后，检查 `reports/B01-intake.md`、`STATUS.md` 和 git 提交，再进入下一批。
+5. 代理完成当前批次后，检查最新的 `reports/`、`STATUS.md` 和 git 提交，再进入下一批。
 
 ## 文件地图
 
@@ -39,13 +40,20 @@
 | [docs/reference-manifest.md](docs/reference-manifest.md) | 参考构建清单与哈希 |
 | [docs/intake.md](docs/intake.md) | B01 取证与初步身份识别 |
 | [docs/baseline.md](docs/baseline.md) | B01 隔离启动基线与阻塞记录 |
-| [docs/evidence-index.md](docs/evidence-index.md) | 证据索引（`EV-B01-###`） |
+| [docs/evidence-index.md](docs/evidence-index.md) | 证据索引（`EV-B01-###`、`EV-B02-###`） |
+| [docs/architecture.md](docs/architecture.md) | B02 架构与模块图（16 个模块） |
+| [docs/feature-catalog.md](docs/feature-catalog.md) | B02 功能目录（50 条，全部 `INVENTORY`/`UNKNOWN`） |
+| [docs/protocols.md](docs/protocols.md) | B02 静态网络端点/协议线索 |
+| [docs/data-formats.md](docs/data-formats.md) | B02 数据格式/持久化线索 |
+| [docs/dependencies.md](docs/dependencies.md) | B02 依赖、第三方组件与许可证线索 |
+| [docs/open-questions.md](docs/open-questions.md) | B02 未解问题与 B03 实验 |
 | [prompts/README.md](prompts/README.md) | 提示词使用顺序 |
 | [prompts/MASTER-PROMPT.md](prompts/MASTER-PROMPT.md) | 总控提示词（可选，用于连续推进） |
 | [prompts/01-intake.md](prompts/01-intake.md) 等 | 每个批次一份可复制粘贴的提示词 |
-| [reports/](reports/) | 每个批次的完成报告（目前有 B00、B01） |
+| [reports/](reports/) | 每个批次的完成报告（目前有 B00、B01、B02） |
 | [scripts/check.ps1](scripts/check.ps1) | 仓库基础自检 |
 | [tools/inspect_reference.py](tools/inspect_reference.py) | B01 只读参考构建检查脚本（哈希、ZIP 结构、版本元数据） |
+| [tools/README.md](tools/README.md) | 工具版本、来源哈希与解包约定 |
 
 ## 最短工作循环
 
