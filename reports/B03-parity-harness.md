@@ -1,0 +1,98 @@
+# B03 — 等价性测试基座
+
+- **状态**：`BLOCKED`
+- **日期**：2026-12-30
+- **一句话结论**：已产出测试策略、差分 harness、15 条 P0 用例定义与初始矩阵（8/8 P0 覆盖；全部 `BLOCKED`、`expected=null`），并证明比较器会对合成篡改 `FAIL`；但**没有隔离环境/参考黄金**，0 次参考运行、0 条黄金，G3 未满足，故 B03 = `BLOCKED`，不进入 B04。
+- **上一批次**：B02 `DONE`
+- **下一批次**：B04 `TODO`（前置 B03 `DONE` 未满足，不开始）
+
+## 1. 输入与前置检查
+
+- 前置：B02 `DONE`；参考 JAR SHA-256 `136B1EFE1332BCC75F6102A55DB4E05CB99E5B0EF0A0CB39CFFC84B6C352CA12`。B02 工作区已推送，开始 B03 前干净。
+- 读取：`AGENTS.md`、`PLAN.md`、`STATUS.md`、`docs/architecture.md`、`docs/feature-catalog.md`、`docs/open-questions.md`、`docs/baseline.md`、`prompts/03-parity-harness.md`。
+- 环境：同 `docs/baseline.md`：无可用隔离 VM/沙箱；缺 48 library、assets index/资源、启动器。**没有启动参考客户端**（也未在宿主机运行）。
+- 将 B03 标 `IN_PROGRESS` 开始；结束时因 G3 未满足标 `BLOCKED`。
+
+## 2. 完成内容
+
+| 交付物 | 路径 | 说明 |
+| --- | --- | --- |
+| 测试策略 | `docs/test-strategy.md` | 环境/观察/比较/归一化/容差/用例规则/负向对照/命令/安全；环境字段仍 TBD |
+| 初始等价矩阵 | `docs/parity-matrix.md` | P0 行 15 条，全部 `BLOCKED`；8/8 P0 覆盖；0 PASS |
+| P0 用例定义 | `parity/cases/p0-cases.json` | 15 条 `T-F-###-###`（normal 8、error 2、boundary 1、persistence 4）；`expected=null` 不造假期望 |
+| 差分 harness | `parity/run_parity.py` | `list` / `run --target reference|candidate` / `compare` / `selftest`；退出码 0/1/2/3 |
+| 合成自检 fixture | `parity/selftest/*.json` | 仅合成数据，**不是参考黄金**，用于负向对照 |
+| 结果 | `parity/results/B03-selftest.json`、`B03-reference-blocked.json`、`B03-candidate-blocked.json` | 实际运行输出：selftest PASS；reference/candidate BLOCKED |
+| 使用说明 | `parity/README.md` | 命令、安全闸门、限制 |
+| 统一入口 | `scripts/test-parity.ps1` | `-List -P0` / `-SelfTest` / `-Target reference|candidate` / `-Case` / `-Out` |
+| 证据索引 | `docs/evidence-index.md` | 追加 `EV-B03-001…EV-B03-004`（全部 `[TEST]`） |
+| 批次报告 | `reports/B03-parity-harness.md` | 本文件 |
+| 状态 | `STATUS.md` | B03 `BLOCKED`（G3 未满足），B04 保持 `TODO` |
+
+## 3. 测试与证据（实际运行）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `python parity\run_parity.py list --priority P0` | 15 条 P0 用例；summary: total 15, by_status BLOCKED 15, normal 8 / error 2 / boundary 1 / persistence 4, 8 个 feature ids |
+| `python parity\run_parity.py selftest --out parity\results\B03-selftest.json` | 退出 0；合成自检 `result=PASS`，equal_passes / tampered_fails / missing_key_fails / tolerance_accepts / tolerance_rejects 全 true（`EV-B03-001`） |
+| `python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-equal.json` | 退出 0；`{"result":"PASS"}`（合成） |
+| `python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-tampered.json` | 退出 1；`FAIL`，diff 为 `window.title...`（合成负向对照） |
+| `python parity\run_parity.py run --target reference --out parity\results\B03-reference-blocked.json` | 退出 2；`result=BLOCKED`，15 条用例 blocked；reason “no confirmed isolated VM/sandbox…”（`EV-B03-002`） |
+| `python parity\run_parity.py run --target candidate --out parity\results\B03-candidate-blocked.json` | 退出 2；`BLOCKED`，reason “candidate implementation does not exist yet (B04 has not started)”（`EV-B03-003`） |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-parity.ps1 -Target reference -Out …` | 退出 2、同样 BLOCKED（统一入口有效） |
+| `python -m py_compile parity\run_parity.py` | 退出 0（语法可编译） |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/check.ps1` | 通过（退出码 0） |
+| `git diff --check` | 通过（退出码 0；仅 LF/CRLF 提示） |
+
+未运行/失败项：
+
+- **没有参考运行**：参考基线 0 次、没有截图/日志/窗口信息、没有 `[OBS]` 证据；15 条用例 `BLOCKED` 不是“通过”。
+- **没有参考黄金**：`expected=null`；没有为任何 P0 写臆造期望。
+- **没有真实参考负向对照**；只有合成 fixture 负向对照（EV-B03-001）。
+- **参考采集 driver 未实现/未验证**；`run --target reference` 在隔离闸门打开后仍显式 `BLOCKED`（拒绝假装有 driver）。
+- 没有做 3 次重复参考基线（无法启动）。
+- 没有候选实现可驱动（B04 未开始）。
+
+新增证据：`EV-B03-001…EV-B03-004`（均为 `[TEST]`）。新增测试：15 个 P0 用例定义（全部 BLOCKED）；合成比较器自检。
+
+## 4. 矩阵变化
+
+| 功能/用例 | 旧状态 | 新状态 | 依据 |
+| --- | --- | --- | --- |
+| `docs/parity-matrix.md` | 不存在 | 15 条 P0 用例，全部 `BLOCKED` | 无隔离环境/参考黄金（EV-B03-002） |
+| P0 功能覆盖 | B02 仅有目录 | 8/8 P0 有用例定义（每条至少 1 normal） | EV-B03-004 |
+| 参考基线/黄金 | 0 | 0（未采集） | EV-B03-002 |
+| 负向对照（合成） | 无 | 比较器对篡改 `FAIL`（exit 1） | EV-B03-001 |
+
+`PASS` 0 项；`FAIL`（对参考）0 项（因为未运行）；`BLOCKED` 15 项。
+
+## 5. 风险、未知与计划外改动
+
+- **阻塞未解除**：无隔离 VM/沙箱；缺 48 library、asset index/资源、启动器；无合法测试账号（若需要）。因此无法建立参考黄金，G3 未满足 → B03 `BLOCKED`，B04 不开始。
+- 即使将来环境就绪，仍需实现并验证 reference capture driver（截图/窗口/日志/文件 I/O 的自动化）、截图比较（当前 `compare` 仅 JSON）与真实负向对照；这是 B03 剩余工作。
+- 没有把推断写进期望；`parity/cases` 中 `expected` 全 null；`docs/test-strategy.md` 里的窗口尺寸/阈值等明确标为建议 TBD，不能当观测。
+- 没有引入任何参考原件/截图到 git；`work/B02` 反编译产物仍被忽略。
+- 安全：harness 的 `run --target reference` 有环境变量闸门，退出 2，不会默认启动未知构建。
+- 计划外改动：新增 `scripts/test-parity.ps1`、`parity/**`；新增 `docs/test-strategy.md`、`docs/parity-matrix.md`；`docs/evidence-index.md` 追加 4 行。没有改实现代码。
+
+## 6. 退出条件核对（G3）
+
+- [x] `docs/test-strategy.md` 写出运行环境/观察/归一化/容差/安全（环境 TBD 如实标注）
+- [x] `parity/` harness 支持 `--target reference|candidate`；返回码区分通过/失败/阻塞/用法错误
+- [x] 15 条 P0 用例定义；8/8 P0 覆盖；编号/字段齐全
+- [x] `docs/parity-matrix.md` 初稿，全部 P0 列出（当前 BLOCKED）
+- [ ] **参考基线可重复通过**：未运行（BLOCKED）
+- [ ] **参考黄金已采集**：0 条（BLOCKED）
+- [ ] **真实负向对照**：未做（只有合成自检）
+- [ ] **候选实现可被同一套测试驱动**：B04 未开始/无候选
+- [x] 证据、报告、STATUS 已更新
+- [x] 自检通过（check/diff）；提交并推送（见 §7）
+
+**G3 未满足 → 状态 `BLOCKED`，不是 `DONE`。**
+
+## 7. Git
+
+- 提交：见下方第一次提交记录（`B03: add parity harness and initial matrix`）。
+- 分支/远端：`main` → `origin`。
+- 推送结果/哈希：见下方补记。
+- 工作区：提交后应为空。

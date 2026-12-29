@@ -1,0 +1,10 @@
+{
+  "note": "SYNTHETIC harness fixture - NOT a reference-client golden",
+  "window": {
+    "title": "synthetic",
+    "width": 1280,
+    "height": 720
+  },
+  "values": [1, 2, 3],
+  "ok": true
+}

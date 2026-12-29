@@ -1,0 +1,9 @@
+{
+  "note": "synthetic fixtures only; NOT a reference-client golden",
+  "equal_passes": true,
+  "tampered_fails": true,
+  "missing_key_fails": true,
+  "tolerance_accepts": true,
+  "tolerance_rejects": true,
+  "result": "PASS"
+}

@@ -1,0 +1,156 @@
+{
+  "result": "BLOCKED",
+  "exit_code": 2,
+  "target": "reference",
+  "started_utc": "2026-12-29T16:30:41Z",
+  "summary": {
+    "total": 15,
+    "by_status": {
+      "BLOCKED": 15
+    },
+    "by_priority": {
+      "P0": 15
+    },
+    "by_kind": {
+      "boundary": 1,
+      "error": 2,
+      "normal": 8,
+      "persistence": 4
+    },
+    "feature_ids": [
+      "F-001",
+      "F-002",
+      "F-003",
+      "F-020",
+      "F-023",
+      "F-024",
+      "F-036",
+      "F-041"
+    ]
+  },
+  "blockers": [
+    "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM."
+  ],
+  "results": [
+    {
+      "id": "T-F-001-001",
+      "feature_id": "F-001",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-001-002",
+      "feature_id": "F-001",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-002-001",
+      "feature_id": "F-002",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-003-001",
+      "feature_id": "F-003",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-020-001",
+      "feature_id": "F-020",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-020-002",
+      "feature_id": "F-020",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-023-001",
+      "feature_id": "F-023",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-023-002",
+      "feature_id": "F-023",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-024-001",
+      "feature_id": "F-024",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-024-002",
+      "feature_id": "F-024",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-036-001",
+      "feature_id": "F-036",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-036-002",
+      "feature_id": "F-036",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-001",
+      "feature_id": "F-041",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-002",
+      "feature_id": "F-041",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-003",
+      "feature_id": "F-041",
+      "status": "BLOCKED",
+      "reason": "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; do not run the reference client on the host.  Only set OPENZERODAY_ISOLATED_VM=1 inside a snapshot-able isolated VM.",
+      "expected_captured": false,
+      "implementation_result": null
+    }
+  ]
+}

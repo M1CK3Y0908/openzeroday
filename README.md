@@ -13,7 +13,8 @@
 | 仓库与规则（B00） | `DONE` |
 | 参考构建（B01） | `DONE`：参考对象已哈希固定并静态识别；隔离运行基线 `BLOCKED`（无可用隔离环境），见 [docs/baseline.md](docs/baseline.md) |
 | 静态侦察（B02） | `DONE`：16 个模块、50 条功能目录（全部 `INVENTORY`/`UNKNOWN`）、依赖/协议/数据格式/未知项，见 [reports/B02-static-recon.md](reports/B02-static-recon.md) |
-| 后续批次 | B03 `TODO`（需要隔离环境），其余见 [STATUS.md](STATUS.md) |
+| 等价性测试基座（B03） | `BLOCKED`：策略/harness/15 条 P0 用例/矩阵已产出，但无隔离环境、参考黄金 0 条，G3 未满足，见 [reports/B03-parity-harness.md](reports/B03-parity-harness.md) |
+| 后续批次 | B04 `TODO`（前置 B03 `DONE` 未满足，不开始），见 [STATUS.md](STATUS.md) |
 
 **目前仓库里只有计划、取证/侦察文档与只读辅助脚本，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
 
@@ -47,11 +48,15 @@
 | [docs/data-formats.md](docs/data-formats.md) | B02 数据格式/持久化线索 |
 | [docs/dependencies.md](docs/dependencies.md) | B02 依赖、第三方组件与许可证线索 |
 | [docs/open-questions.md](docs/open-questions.md) | B02 未解问题与 B03 实验 |
+| [docs/test-strategy.md](docs/test-strategy.md) | B03 测试策略（环境/比较/归一化/容差） |
+| [docs/parity-matrix.md](docs/parity-matrix.md) | 初始等价矩阵（15 条 P0，全部 `BLOCKED`） |
+| [parity/README.md](parity/README.md) | 差分 harness 用法与限制 |
 | [prompts/README.md](prompts/README.md) | 提示词使用顺序 |
 | [prompts/MASTER-PROMPT.md](prompts/MASTER-PROMPT.md) | 总控提示词（可选，用于连续推进） |
 | [prompts/01-intake.md](prompts/01-intake.md) 等 | 每个批次一份可复制粘贴的提示词 |
-| [reports/](reports/) | 每个批次的完成报告（目前有 B00、B01、B02） |
+| [reports/](reports/) | 每个批次的报告（目前有 B00、B01、B02、B03） |
 | [scripts/check.ps1](scripts/check.ps1) | 仓库基础自检 |
+| [scripts/test-parity.ps1](scripts/test-parity.ps1) | B03 差分测试统一入口 |
 | [tools/inspect_reference.py](tools/inspect_reference.py) | B01 只读参考构建检查脚本（哈希、ZIP 结构、版本元数据） |
 | [tools/README.md](tools/README.md) | 工具版本、来源哈希与解包约定 |
 
