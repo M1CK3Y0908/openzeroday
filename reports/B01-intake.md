@@ -77,7 +77,8 @@ B01 不产出功能目录与等价矩阵（`docs/feature-catalog.md`、`docs/par
 
 ## 7. Git
 
-- 提交：见下方“本批提交”，提交信息以 `B01:` 开头。
+- 本批提交：`1f5da32ca1c3e321064c28b34890e927fe42b390` — `B01: inventory reference build and baseline`（9 files changed, 567 insertions(+), 7 deletions(-)）。
 - 分支：`main`；远端 `origin` → `https://github.com/M1CK3Y0908/openzeroday`。
-- 推送结果：见下方记录；以 `git ls-remote origin refs/heads/main` 核对。
-- `git status --short` 摘要：见下方记录。
+- 推送结果：成功。`git push origin main` 输出 `c12b4e4..1f5da32  main -> main`；`git ls-remote origin refs/heads/main` 返回 `1f5da32ca1c3e321064c28b34890e927fe42b390`。
+- `git status --short`：提交前只有 9 个预期文件（`.gitignore`、`README.md`、`STATUS.md`、`docs/reference-manifest.md`、`docs/intake.md`、`docs/baseline.md`、`docs/evidence-index.md`、`reports/B01-intake.md`、`tools/inspect_reference.py`）。
+- 收尾：本报告的 §7 在第一次提交后补记哈希/推送结果，形成第二个 `B01:` 提交并推送；工作区应为干净。
