@@ -1,0 +1,55 @@
+# === 参考构建与取证材料：只留在本地，绝不提交 ===
+/reference/
+/artifacts/
+/evidence/
+/captures/
+/work/
+*.exe
+*.dll
+*.msi
+*.dmp
+*.pdb
+*.asar
+*.pak
+*.apk
+*.ipa
+*.dmg
+*.iso
+*.zip
+*.7z
+*.rar
+
+# === 凭证与隐私 ===
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.crt
+secrets/
+credentials/
+*.har
+
+# === 构建与依赖产物 ===
+node_modules/
+**/node_modules/
+bin/
+obj/
+out/
+dist/
+target/
+.venv/
+__pycache__/
+*.pyc
+
+# === 本地工具与日志 ===
+.tmp/
+*.log
+*.tmp
+*.bak
+
+# === 操作系统 ===
+.DS_Store
+Thumbs.db
+desktop.ini

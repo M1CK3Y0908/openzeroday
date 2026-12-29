@@ -1,0 +1,52 @@
+# OpenZeroDay
+
+从用户提供的 ZeroDay 已破解构建产物出发，重建一份**可构建、可运行、可维护**的源码，并以参考客户端为行为基准做差分验证。
+
+> 目标不是“宣称拿到了原厂源码”，而是拿到一份**有证据支撑的行为等价实现**。源码结构、变量名和注释不要求与原厂一致；对用户可观察的行为、数据和错误路径要求一致。无法观测或无法复现的部分，必须标为 `UNKNOWN` / `BLOCKED`，不能写成完成。
+>
+> 本仓库不收录原始构建、破解补丁、许可证密钥、账号、私有证书或未获授权的原厂资源。请只在你有权分析、重建和公开的范围内使用；公开仓库前请自行确认法律与授权状态。
+
+## 当前状态
+
+| 项 | 状态 |
+| --- | --- |
+| 仓库与规则（B00） | `DONE` |
+| 参考构建（B01） | `BLOCKED`：等待用户提供构建产物 |
+| 后续批次 | `TODO`，见 [STATUS.md](STATUS.md) |
+
+**目前仓库里只有计划、提示词和模板，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
+
+## 接下来怎么做
+
+1. 把参考构建放到仓库的 `reference/` 目录（该目录已被 `.gitignore` 忽略），或仓库外任意本地路径。**不要提交到 git。**
+2. 在 `reference/` 里保留原始压缩包/安装包/解包目录，并记录取得渠道、版本号（若有）和文件大小。
+3. 打开支持终端和文件编辑的 AI 编程代理，工作目录设为这个仓库。
+4. 先把 [prompts/01-intake.md](prompts/01-intake.md) 整份粘贴给代理；把提示词里的 `{{REFERENCE_PATH}}` 换成真实路径。
+5. 代理完成当前批次后，检查 `reports/B01-intake.md`、`STATUS.md` 和 git 提交，再进入下一批。
+
+## 文件地图
+
+| 文件 | 用途 |
+| --- | --- |
+| [PLAN.md](PLAN.md) | 总计划、批次范围、质量门槛、风险和完成标准 |
+| [AGENTS.md](AGENTS.md) | 所有 AI 代理必须遵守的仓库规则 |
+| [STATUS.md](STATUS.md) | 批次状态与下一步 |
+| [docs/EVIDENCE.md](docs/EVIDENCE.md) | 证据等级、编号和引用规则 |
+| [docs/DEFINITION-OF-DONE.md](docs/DEFINITION-OF-DONE.md) | 单批次与最终验收标准 |
+| [docs/FEATURE-TEMPLATE.md](docs/FEATURE-TEMPLATE.md) | 功能目录条目的模板 |
+| [docs/PARITY-TEMPLATE.md](docs/PARITY-TEMPLATE.md) | 行为等价矩阵条目的模板 |
+| [docs/templates/](docs/templates/) | 批次报告、证据索引、构建清单模板 |
+| [prompts/README.md](prompts/README.md) | 提示词使用顺序 |
+| [prompts/MASTER-PROMPT.md](prompts/MASTER-PROMPT.md) | 总控提示词（可选，用于连续推进） |
+| [prompts/01-intake.md](prompts/01-intake.md) 等 | 每个批次一份可复制粘贴的提示词 |
+| [reports/](reports/) | 每个批次的完成报告（目前只有 B00） |
+| [scripts/check.ps1](scripts/check.ps1) | 仓库基础自检 |
+
+## 最短工作循环
+
+```text
+B01 取证 → B02 解剖 → B03 测得出差异 → B04 跑得起来
+→ B05 核心功能 → B06 外部依赖等价 → B07 其余功能 → B08 加固 → B09 发布验收
+```
+
+每一批都必须：有输入 → 有产出 → 有测试/证据 → 更新 `STATUS.md` 和 `reports/` → 提交 → 推送。没有通过门槛的批次不得写 `DONE`。

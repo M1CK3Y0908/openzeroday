@@ -1,0 +1,14 @@
+name: repo-check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  repo-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate repository rules and state
+        shell: pwsh
+        run: ./scripts/check.ps1 -RequireClean
