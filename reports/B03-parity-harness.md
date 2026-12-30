@@ -133,3 +133,10 @@
 - 提交：`1777eb6a93ce8f891a9f3c1b6ce6c95d3c613b0e` — `B03: add controlled snapshot relaunch observations`（7 files changed, 33 insertions(+), 3 deletions(-)）。
 - 推送：`87f794e..1777eb6  main -> main`；`git ls-remote origin refs/heads/main` 返回 `1777eb6a93ce8f891a9f3c1b6ce6c95d3c613b0e`。
 - 自检：`scripts/check.ps1` 通过；本 §11 的补记形成紧随其后的 `B03:` 记录提交并再推送；最终 `git status --short` 为空。
+
+## 12. 2026-12-30 23:35 进一步 UI 观察（EV-B03-015…017）
+
+- 恢复主菜单 → SETTINGS：打开原版风格 options 画面，OCR 有 FOV、Skin Customization...、Music & Sounds...、Video Settings...、Language..、Resource Packs..、Realms、Notifications: ON、Super Secret Settings..、Broadcast Settings...、Controls...、Chat Settings...、Snooper Settings...、Done；未改值（EV-B03-015）。
+- 世界内 RIGHT：TabGUI 的顶部 Render 分类展开，OCR 读到 `Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories No ...`（EV-B03-016）。这是模块→分类的第一条运行时线索；完整映射仍未知。
+- 展开后 ENTER：`Configuration.txt` 的 16 个 toggled 名单与 mtime 均未变；此前 N（NoFall keyBind=49）同样未变。**不能推断 toggle 无效**（可能退出时保存）。F-023/F-024 仍无黄金（EV-B03-017）。
+- 证据：`evidence/B03-r9-settings-screen.png`、`B03-r9-tabgui-before-arrow.png`、`B03-r9-tabgui-expanded.png`、`B03-r9-tabgui-after-enter.png`、`B03-r9-more-ui-notes.txt`、`B03-r9-stdout-settings.log`。状态仍 `IN_PROGRESS`、15 条仍 `BLOCKED`。

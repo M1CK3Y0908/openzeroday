@@ -139,3 +139,9 @@ B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。�
 - 已做：把用户 ZeroDay gameDir 复制到 `work/B03/runs/r9/game`（排除 `saves`、账号/好友/usercache）并用**无凭证模板**（`evidence/B03-launch-template.txt`，dummy 本地身份，`-Xmx8192m`，保留 `-noverify`）启动；标题 `ZeroDay B22.2` 出现用时 10.34 s、stdout `Startup took 16279ms`。
 - **但正常启动路径失败**：标题后出现 `GuiMemoryErrorScreen`（stderr 的 NPE：`iekfwgtfyplv.D48aWJBX9cM:1217`）。click `Back to title screen` 后可恢复主菜单；随后 SINGLE PLAYER → 空 Select World → Create New World（默认 `New World`/`Survival`）→ 载入新世界；RSHIFT 打开 `Search ZeroDay x`（ClickGUI）；同一 gameDir 重启动后 Select World 仍显示 `New World … 11:15 … Survival Mode`。
 - 因此可以建立“快照+恢复步骤”的**部分可重复观察**，但不能算“稳定正常启动”；`-Xmx8192m` 与 PCL 的 12288m 不一致；`Loaded 141 Modules` 与配置 137 个不一致。15 条 P0 的 expected/3 次重跑/真实负向对照仍未完成，B03 仍 `IN_PROGRESS`。
+
+## 11. UI 进一步观察（2026-12-30 23:35，EV-B03-015…017）
+
+- 恢复的主菜单 → SETTINGS 打开原版风格 options 屏（FOV、Video Settings、Controls、Chat Settings、Snooper Settings、Done 等，见 EV-B03-015）。
+- 世界内按 RIGHT 展开 TabGUI 顶部 Render 分类，OCR 读到 `Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories No ...`（EV-B03-016）。
+- 展开后 ENTER 和此前的 N 键均未观察到 `Configuration.txt` 变更；**不推断 toggle 无效**。F-023/F-024 的黄金仍缺；W/M etc 未测。

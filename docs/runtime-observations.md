@@ -72,3 +72,9 @@
 - **RSHIFT**：世界内 PostMessage VK 161 后出现 `Search ZeroDay x`（与 PCL 运行的 `B03-in-world-3-rshift.png` 同状态）；`NoFall` 的 N（keyBind=49）没有观察到 toggled/配置变化（不能断言模块键位无效）。
 - **退出/重启动**：WM_CLOSE 后窗口被销毁但进程 >40 s 仍在（Responding=True、CPU≈371s），随后强杀；`saves\New World\level.dat` 610 B。用同一 r9 gameDir 重启（标题 10.33 s、`Startup took 13108ms`）再次遇到同一 OOM 界面；点 Back 后 SINGLE PLAYER → Select World 仍显示 `New World … 11:15 … Survival Mode`（**世界持久化**）。
 - 未解决：NPE/OOM 的根因（字段为何为 null；是 dummy 身份/堆参数/客户端 bug 未定）；`Loaded 141 Modules` 与配置里的 137 个不一致；没有 3 次独立稳定运行，也没有真实黄金负向对照。G3 仍未满足，15 条用例状态不变。
+
+## 6. 2026-12-30 23:32–23:35：SETTINGS 与 TabGUI 展开（EV-B03-015…017）
+
+- r9 重启动并恢复主菜单后，click SETTINGS（客户区 257,395）→ 原版风格 settings 屏：OCR 有 `FOV`、`Skin Customization...`、`Music & Sounds...`、`Video Settings...`、`Language..`、`Resource Packs..`、`Realms`、`Notifications: ON`、`Super Secret Settings..`、`Broadcast Settings...`、`Controls...`、`Chat Settings...`、`Snooper Settings...`、`Done`（`evidence/B03-r9-settings-screen.png`）。未修改任何选项。
+- Esc 退出设置 → 重新进入 New World → 世界内按 **RIGHT（VK 0x27）**：TabGUI 顶部的 Render 分类展开，OCR 新增 `Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories No ...`（`evidence/B03-r9-tabgui-expanded.png`）；按 RIGHT 前只有分类+HUD。
+- 展开后按 **ENTER（VK 0x0D）**：截图类型未变，`Configuration.txt` 的 16 个 toggled 名单前/后相同且 mtime 仍为 2026-11-07；此前的 `N`（NoFall keyBind=49）也未观察到变化。**不能据此说 toggle 无效或有效**（可能退出时才保存/ENTER 并非 toggle）。F-023/F-024 仍无黄金。

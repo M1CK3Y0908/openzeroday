@@ -38,3 +38,4 @@
 - 实现结果为空的理由：B04 及以后的候选实现尚不存在；
 - 下一步（2026-12-30 22:53 更新）：环境阻塞已“部分解除”——用户授权 PCL2 动态调试，已观察到主菜单、Select World、进入单人世界与 RSHIFT 切换的分类界面，并读到运行时 137 个模块名（`docs/runtime-observations.md`）。但 15 条用例的 expected 仍为空、没有 3 次重跑/真实负向对照，`run --target reference` 的 driver 未实现，因此**状态不进位**。见 `docs/test-strategy.md` §9。
 - 2026-12-30 23:17 更新（EV-B03-011…014）：在快照副本 r9 上做了第二次/第三次启动，`ZeroDay B22.2` 标题出现 ~10.3 s；但启动后出现 `GuiMemoryErrorScreen`，需 click `Back to title screen` 才回主菜单。已从空 Select World **Create New World → 进入新世界 → RSHIFT**，并在同一 gameDir 重启动后确认 `New World … Survival Mode` 仍在（持久化）。这些是 `[OBS]`，**仍未写 expected、仍未 PASS**；15 条仍 `BLOCKED`，B03 `IN_PROGRESS`。
+- 2026-12-30 23:35 更新（EV-B03-015…017）：额外看到 SETTINGS（原版风格 options）界面、RIGHT 展开 TabGUI 的 Render 分类（Hotbar/ArrayList/RearViewMirror/HentaiExplorer/Draw3DPlayer/Physics/Search/Dashboard/CameraNoClip/Trajectories…）；ENTER/N 后未观察到配置变更（不能据此判 toggle 无效）。F-023/F-024 仍 `BLOCKED`。
