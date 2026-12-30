@@ -127,3 +127,9 @@
 - **持久化/重启动**：WM_CLOSE 后窗口销毁但 PID 24268 仍存活 >40 s（随后强杀）；`saves\New World\level.dat` 610 B。用同一 r9 gameDir 重启 pid 3288：标题 10.33 s、`Startup took 13108ms`，再次同一 OOM 界面；click Back → SINGLE PLAYER → Select World 仍显示 `New World … 11:15 … Survival Mode`。
 - **仍未满足 G3**：15 条 P0 仍全部 `BLOCKED`、`expected=null`；没有 3 次独立稳定运行、没有真实黄金负向对照、`run --target reference` driver 未实现。`-Xmx8192m` 与 PCL 的 12288m 不同；`Loaded 141 Modules` 与配置 137 个不一致；`NoFall` 的 N 键未观察到配置变化。**B03 仍 `IN_PROGRESS`，B04 仍 `TODO`。**
 - 新增证据 `EV-B03-011`…`EV-B03-014`（`[OBS]`），证据日志/截图在 `evidence/B03-r9-*`；更新 `docs/runtime-observations.md` §5、`docs/test-strategy.md` §10、`docs/parity-matrix.md`、`docs/evidence-index.md`、`STATUS.md`、`README.md`。
+
+## 11. Git（快照重跑更新）
+
+- 提交：`1777eb6a93ce8f891a9f3c1b6ce6c95d3c613b0e` — `B03: add controlled snapshot relaunch observations`（7 files changed, 33 insertions(+), 3 deletions(-)）。
+- 推送：`87f794e..1777eb6  main -> main`；`git ls-remote origin refs/heads/main` 返回 `1777eb6a93ce8f891a9f3c1b6ce6c95d3c613b0e`。
+- 自检：`scripts/check.ps1` 通过；本 §11 的补记形成紧随其后的 `B03:` 记录提交并再推送；最终 `git status --short` 为空。
