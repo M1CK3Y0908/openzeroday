@@ -1,7 +1,7 @@
 # B03 测试策略（等价性测试基座）
 
 - 批次：B03；日期：2026-12-30
-- 状态：**进行中**——2026-12-31 00:40 的 driver 已完成 3 次 startup/recovery 与 3 次 world-flow，**15 条 P0 中 5 条有黄金并 `UNTESTED`、10 条仍 `BLOCKED`**；G3 未满足。
+- 状态：**进行中**——2026-12-31 00:40 的 driver 已完成 3 次 startup/recovery 与 3 次 world-flow，**15 条 P0 中 9 条有黄金并 `UNTESTED`、6 条仍 `BLOCKED`**；G3 未满足。
 - 依据：`prompts/03-parity-harness.md`、`docs/DEFINITION-OF-DONE.md`、`docs/EVIDENCE.md`。
 - 本文件定义“如何测、如何比、容差、归一化”；§1 中带 EV 编号的是 2026-12-30 的实测值，未写 EV 的仍是待采集项。
 
@@ -81,8 +81,8 @@ P0 逐功能（详细输入/期望见 `parity/cases/p0-cases.json` 与 `docs/par
 - 编号：`T-F-###-###`（功能 ID + 3 位序号；`normal`/`boundary`/`error`/`persistence` 在字段 `kind` 中）。
 - P0 功能共 8 个（来自 `docs/feature-catalog.md`）；当前 **15 个 P0 用例**，覆盖 8/8 P0（每个 P0 至少 1 条，normal 8 条，另有 error 2、boundary 1、persistence 4）。
 - 状态只用 `docs/DEFINITION-OF-DONE.md` 的 `UNTESTED/PASS/FAIL/BLOCKED/OUT_OF_SCOPE`。
-- 当前 5 条 `UNTESTED`（`T-F-001-001`、`T-F-003-001`、`T-F-020-001`、`T-F-020-002`、`T-F-041-001`；黄金见 `parity/goldens/B03-startup-and-world.json`、EV-B03-018），10 条仍 `BLOCKED`（见 `docs/parity-matrix.md`）。
-- B03 运行时观察见 `docs/runtime-observations.md`、EV-B03-005…017（只作定位；无 expected）与 EV-B03-018（driver + golden，可把上述 5 条改 `UNTESTED`）；**不把任何 UNTESTED 写成 PASS**。
+- 当前 9 条 `UNTESTED`（5 条 startup/world-flow 黄金见 `parity/goldens/B03-startup-and-world.json` 与 EV-B03-018；4 条元数据/模块/持久化黄金见 `parity/goldens/B03-modules-and-persistence.json` 与 EV-B03-009/014），6 条仍 `BLOCKED`（见 `docs/parity-matrix.md`）。
+- B03 运行时观察见 `docs/runtime-observations.md`、EV-B03-005…017（只作定位；无 expected）与 EV-B03-018（driver + golden，可把相应 case 改 `UNTESTED`）；**不把任何 UNTESTED 写成 PASS**。
 - **没有 `PASS` 或 `FAIL` 的功能结论**；B04 起候选实现才能产生实现结果。
 
 ## 6. 可重复与负向对照

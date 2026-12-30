@@ -159,3 +159,13 @@
 - 提交：`b4455680d33f5021e32736743972f653da27cf0e` — `B03: add reference driver and capture five goldens`（15 files changed, 1026 insertions(+), 102 deletions(-)）。
 - 推送：`454e5dc..b445568  main -> main`；`git ls-remote origin refs/heads/main` 返回 `b4455680d33f5021e32736743972f653da27cf0e`。
 - 测试：`python parity\run_parity.py list --priority P0` → 15 条、by_status `{BLOCKED:10, UNTESTED:5}`、by_kind 保持 normal 8 / error 2 / boundary 1 / persistence 4；`selftest` → PASS（合成）；`py_compile` → 0；`scripts/check.ps1` → 通过。本 §15 补记形成紧随其后的记录提交并再推送。
+
+## 16. 2026-12-31 01:01：用已有参考数据固化 4 条黄金（EV-B03-019）
+
+- 新增 `parity/goldens/B03-modules-and-persistence.json`（SHA-256 `47E95598…65C5`），把已有参考数据固化为 4 条 P0 黄金：
+  - `T-F-002-001`：`ZeroDay.json` 元数据（id=ZeroDay、mainClass=net.minecraft.client.main.Main、assets=1.8、assetIndex=null、java 8、48 libraries、downloads={}、minimumLauncherVersion=14、minecraftArguments）+ 运行时 classpath 41 jar。
+  - `T-F-036-001`：运行时 Configuration.txt 的 137 个模块名、292 settings、16 toggled 快照、15 非零 keyBind、source SHA-256 5188E5F1…577A。
+  - `T-F-036-002`：重启动后 Configuration.txt 字节不变（同 SHA-256）、137/292/16 同快照。**仅配置加载一致性，不是已开关模块的持久化测试。**
+  - `T-F-041-003`：r9 创建 New World 后重启，Select World 仍显示 New World/Survival Mode；`level.dat` 610 B（来自 EV-B03-014 的流程）。
+- 更新 `parity/cases/p0-cases.json`、重新生成 `docs/parity-matrix.md`：**9 `UNTESTED` / 6 `BLOCKED` / 0 PASS**。仍 `BLOCKED`：`T-F-001-002`（缺依赖错误）、`T-F-023-001/002`（模块开关/持久化）、`T-F-024-001/002`（设置编辑/持久化）、`T-F-041-002`（多人不可达错误）。
+- 仍未满足 G3：6 条无黄金；`run_parity.py run` 未接 driver；没有实现 PASS、没有真实黄金负向对照。更新了 STATUS/README/parity README/test-strategy 的计数与缺口列表，新增 `EV-B03-019`。
