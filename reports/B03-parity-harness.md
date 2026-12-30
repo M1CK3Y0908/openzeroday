@@ -111,3 +111,10 @@
 - 新增证据：`EV-B03-005`…`EV-B03-010`（`[OBS]`）；新增文档 `docs/runtime-observations.md`、`docs/runtime-module-catalog.md`；更新 `docs/test-strategy.md`、`docs/parity-matrix.md`、`docs/feature-catalog.md`、`docs/open-questions.md`、`docs/baseline.md`、`README.md`、`STATUS.md`。
 - **仍未满足 G3**：15 条 P0 黄金完整采集 0 条、expected 仍 null；3 次重跑 0；真实黄金负向对照 0；`run --target reference` 的 capture driver 未实现/未验证；设置编辑、模块开关、重启持久化、多人错误路径、世界写入后重启等分支未测；非隔离环境不能替代 B09 干净机复现。**不能把 B03 改 `DONE`，也不能进入 B04。**
 - 下一步：把已获得的手工观察做成可重复 reference driver 与逐用例 expected（记录容差），或逐条如实 `BLOCKED`；做连续 3 次与真实负向对照；再判 G3。未完成前保持 `IN_PROGRESS`。
+
+## 9. Git（动态观察更新）
+
+- 动态观察提交：`a522ee799811a24c2e4e287676b0eee317b8c5e4` — `B03: capture PCL2 runtime observations`（12 files changed, 303 insertions(+), 40 deletions(-)）。
+- 推送：`git push origin main` 成功（`e8328a5..a522ee7  main -> main`）；`git ls-remote origin refs/heads/main` 返回 `a522ee799811a24c2e4e287676b0eee317b8c5e4`。
+- 自检：`scripts/check.ps1` 通过（24 baseline files; 10 batch states; no forbidden tracked files）；`git diff --check` 通过。
+- 收尾：本 §9 的哈希/推送补记形成紧随其后的 `B03:` 记录提交；最终 `git status --short` 应为空，`scripts/check.ps1 -RequireClean` 应通过。
