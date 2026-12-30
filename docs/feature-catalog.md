@@ -1,7 +1,7 @@
 # 功能目录（B02 初稿）
 
 - 批次：B02（静态侦察）；日期：2026-12-30
-- 状态：只有 `INVENTORY` / `UNKNOWN`。**没有任何 `PASS`，没有任何运行时观察（`[OBS]`）**。
+- 状态：本表保持 B02 静态初判（`INVENTORY` / `UNKNOWN`，无 `PASS`）。B03 起有部分运行时 `[OBS]`（`docs/runtime-observations.md`、EV-B03-005…010）；**运行时观察到存在，不等于功能已经验证/等价**。
 - 命名规则：本表中的中文名只用于索引静态证据（主要是资源文件名/类结构），**不代表确认的原版文案**。是否真是用户可见入口、实际文案是什么，都要等隔离运行确认。
 - 优先级（P0/P1/P2）是初判，理由写在各行；B03 需要复核。
 - 入口：`docs/architecture.md` 的 M-编号；证据：`docs/evidence-index.md`。
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-001 | 启动入口（Start → Main） | root `Start.class`、`net.minecraft.client.main.Main` | M-01 | EV-B01-006、EV-B02-002 | P0 | INVENTORY | 实际启动器与参数；启动成功与否 |
 | F-002 | 启动元数据（version JSON） | `ZeroDay.json`：mainClass/javaVersion/assets/libraries | M-02 | EV-B01-003 | P0 | INVENTORY | 启动器如何补齐缺失字段；是否官方 launcher 格式 |
-| F-003 | 主菜单壳（自绘界面） | `assets/minecraft/ZeroDay/mainmenu/*`、`ZeroDayBG*.png`、字库 | M-08 | EV-B02-002、EV-B01-005 | P0 | INVENTORY | 布局、文案、可见区域、交互 |
+| F-003 | 主菜单壳（自绘界面） | `assets/minecraft/ZeroDay/mainmenu/*`、`ZeroDayBG*.png`、字库 | M-08 | EV-B02-002、EV-B01-005、EV-B03-006 | P0 | INVENTORY | B03 看到 SINGLE PLAYER / MULTIPLAYER 等主菜单文字；全布局/其它入口未验证 |
 | F-004 | 单人游戏入口 | `mainmenu/singleplayer*.png` | M-08 | EV-B02-002 | P1 | INVENTORY | 是否打开世界选择/直接进入；键盘可达性 |
 | F-005 | 多人游戏入口 | `mainmenu/multiplayer*.png` | M-08 | EV-B02-002 | P1 | INVENTORY | 服务器列表/直接连接？ |
 | F-006 | Alt Manager（账号管理） | `mainmenu/altmanager.png`、`AltManager/*`（添加、导入、代理、服务器、排序、随机、退出……图标） | M-08 | EV-B02-002、EV-B01-005 | P1 | INVENTORY | 账号存储格式、导入格式、是否涉及账号服务；不得提交真实账号 |
@@ -34,7 +34,7 @@
 
 | ID | 名称（静态线索） | 入口/线索 | 模块 | 证据 | 初判 | 状态 | 未知点 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-020 | ClickGUI 主面板 | `assets/minecraft/ZeroDay/clickgui/*`（top/bottom/left/right/shadow） | M-08 | EV-B02-002 | P0 | INVENTORY | 打开键位、版式、滚动/关闭 |
+| F-020 | ClickGUI 主面板 | `assets/minecraft/ZeroDay/clickgui/*`（top/bottom/left/right/shadow） | M-08 | EV-B02-002、EV-B03-008 | P0 | INVENTORY | B03 世界内 RSHIFT(键码 54) 可切换一个含 Render/Movement/… 分类列表的界面；是否即 ClickGUI/TabGUI 未完全确认，版式/滚动/关闭未验证 |
 | F-021 | ClickGUI 搜索框 | `clickgui/component/search.png` | M-08 | EV-B02-002 | P1 | INVENTORY | 搜索范围、快捷键 |
 | F-022 | ClickGUI 分类导航 | `clickgui/category/{combat,movement,render,player,ghost,memes,configs,develop,zerodays}.png`；`Module.Category` 8 值 | M-08/M-10 | EV-B02-002、EV-B02-007 | P1 | INVENTORY | 图标→枚举映射；`configs` 图标与枚举的对应关系 |
 | F-023 | ClickGUI 模块项（启用/禁用） | `clickgui/component/check.png`、`gear.png`、`expand.png` 等；`xbmi…` 模块基类 + 152 子类 | M-05/M-08 | EV-B02-002、EV-B02-004 | P0 | INVENTORY | 模块名/描述密文未还原；开关与设置写回 |
@@ -50,7 +50,7 @@
 | F-033 | 音乐/电台播放器 | 专辑图（NCS、NoCopyrightSounds、ChillNation、G59Records、TrapNation、TrapTown、Vevo、Proximity…）、`ui/music_controls.png`、`volume*.png`、`javaFlacEncoder`、JLayer 依赖、CEF | M-14/M-15/M-08 | EV-B02-002、EV-B02-009 | P2 | INVENTORY | 音源、URL、列表面板、是否联网 |
 | F-034 | ZeroBot | `zerobot/*`（connection-status、steve、字体、阴影） | M-08 | EV-B02-002 | P2 | UNKNOWN | 功能/入口不明（资源名仅提示） |
 | F-035 | Assistant 面板 | `assistantbg.png` | M-08 | EV-B02-002 | P2 | UNKNOWN | 是否存在入口/能做什么未知 |
-| F-036 | 功能模块集合（152 个候选） | `zeroday/xbmiivp…` 的 152 个直接子类；类名均被混淆 | M-05 | EV-B02-004 | P0 | UNKNOWN | 每个模块的名称、描述、设置、副作用全部未知；未还原任何模块名 |
+| F-036 | 功能模块集合（152 个静态子类候选 / 运行时 137 个名称） | `zeroday/xbmiivp…` 的 152 个直接子类；类名均被混淆 | M-05 | EV-B02-004、EV-B03-009 | P0 | INVENTORY | B03 runtime Configuration.txt 给出 137 个模块名、292 个 settings、15 个 keyBind；描述/分类映射/与 152 子类的对应仍未闭合（`docs/runtime-module-catalog.md`） |
 | F-037 | 模块分类（8 类） | 类时常量出现 `COMBAT/MOVEMENT/RENDER/PLAYER/GHOST/MEME/ZERODAYS/DEVELOP`；SDK Category 同；assets/clickgui/category 9 个图标 | M-05 | EV-B01-005、EV-B02-007、EV-B02-002 | P1 | INVENTORY | 客户端自有枚举与 SDK `Module.Category` 的对应关系 |
 | F-038 | 外部模块/插件加载（ZeroDevelop） | `wozrbir` 的 `Class.forName`/自定义 ClassLoader/`newInstance`；`File.getName()` 去后缀 → 拼类名 → 加载；SDK `Module` 无参构造符合 `newInstance()` | M-06/M-10 | EV-B02-003、EV-B02-007 | P1 | INVENTORY | 扫描目录、类名前缀、错误处理、jar 结构（推断） |
 | F-039 | ZeroDevelop SDK 兼容层 | `xbmi…` 持有 `store.intent.zerodevelop.executor.Module` 字段并调用其生命周期；SDK Javadoc 列出完整 API | M-05/M-10 | EV-B02-004、EV-B02-007 | P1 | INVENTORY | 内部模块与 SDK 模块的映射方式、外部模块加载协议 |
@@ -60,7 +60,7 @@
 | ID | 名称（静态线索） | 入口/线索 | 模块 | 证据 | 初判 | 状态 | 未知点 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-040 | ViaVersion 协议兼容 | `com/viaversion/**`、`de/gerrygames/**`、`assets/viaversion|viabackwards|viarewind`；33 个 protocol 目录；fabric 描述符 4.3.2-SNAPSHOT | M-09 | EV-B01-004、EV-B02-009 | P1 | INVENTORY | 是否默认启用、如何配置、是否裁剪 |
-| F-041 | Minecraft 1.8.x 客户端核心（单/多人游戏） | 3,975 个 `zeroday/` 类 + 37 个 `net/minecraft/` 类；`assets=minecraft 1.8` | M-03 | EV-B01-002/003、EV-B02-002 | P0 | INVENTORY | 原版功能、世界/网络/渲染实现全部待映射 |
+| F-041 | Minecraft 1.8.x 客户端核心（单/多人游戏） | 3,975 个 `zeroday/` 类 + 37 个 `net/minecraft/` 类；`assets=minecraft 1.8` | M-03 | EV-B01-002/003、EV-B02-002、EV-B03-007 | P0 | INVENTORY | B03 看到 Select World、选中世界并进入单人世界；世界持久化/多人错误路径/原版功能实现仍待验证 |
 | F-042 | 认证/会话 | `openauth/**`、Mojang/Xbox URL 常量、authlib library | M-11 | EV-B01-005、EV-B02-009 | P1 | INVENTORY | 是否必须正版登录、离线行为、测试账号需求（不得绕过） |
 | F-043 | 资源加载 | `assets/minecraft/ZeroDay/**` 211 个文件；4,362 个 `assets/*` 条目；字库 14 个 | M-12/M-08 | EV-B02-002 | P1 | INVENTORY | 资源索引、缺失回退、路径解析 |
 | F-044 | 配置/档案持久化 | 类内 File/JFileChooser/FileUtils；`--gameDir` 参数；SDK settings 类型 | M-07 | EV-B02-003、EV-B02-009、EV-B01-003 | P1 | INVENTORY | 文件名、格式、保存时机、损坏处理 |

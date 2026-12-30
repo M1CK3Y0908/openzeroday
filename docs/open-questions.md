@@ -51,3 +51,16 @@
 1. **隔离启动基线**：在可快照、可断网的隔离 VM 中准备 Java 8 + 48 library（核对 SHA-1）+ assets index 1.8；用 `ZeroDay.json` 的 `mainClass`（或用户原启动器）启动；记录启动耗时、日志、窗口标题/大小、DPI、语言、首屏。
 2. **主菜单 → ClickGUI 截图与功能穿越**：同一环境固定窗口/DPI/语言，截图主菜单；点开可到达的一级入口（F-003…F-019）与 ClickGUI（F-020…），逐一核对功能目录中的 `INVENTORY/UNKNOWN`，记录真实文案与可达性。
 3. **离线/认证与持久化**：断网重复启动；记录登录/授权提示且不绕过；干净 gameDir 首次运行→改设置→退出→再启动，收集新生成文件与格式样本。
+
+## F. B03 动态观察更新（2026-12-30 22:53，EV-B03-005…010）
+
+>- 用户明确授权“你可以通过pcl2启动游戏进行动态调试”。以下是在用户现有 PCL2 2.13.1.1 环境的一次观察；**不是隔离 VM/干净快照的重复基线**，详见 `docs/runtime-observations.md`。
+- **Q-01 部分更新**：窗口标题直接读到 `ZeroDay B22.2`；底层 Minecraft 精确子版本仍未验证（`assets=1.8` 依旧只是线索）。
+- **Q-02 部分更新**：实际由 PCL2 2.13.1.1 启动，Java 1.8.0_481；classpath 41 jar、`java.library.path=…\ZeroDay-natives`、assets index 1.8 存在。命令含凭证，证据只保留 `<redacted>`。
+- **Q-03 部分更新**：用户 `.minecraft` 下已有 48 library 闭包的一部分（41 个 classpath jar 被使用）、assets index 1.8；未对照 48 条声明逐项核对，不能断言全部闭环。
+- **Q-04 已改变**：没有隔离 VM；用户授权后使用现有 PCL2 环境。干净快照与 3 次重跑仍缺。
+- **Q-06 部分更新**：运行时 `Configuration.txt` 给出 **137 个模块名**、292 个 settings、15 个非零 keyBind、16 个 toggled=true 的快照；完整清单见 `docs/runtime-module-catalog.md`。137 与 152 个 `xbmi…` 子类的对应、描述、分类映射未闭合。
+- **Q-11 部分更新**：观察到运行时文件 `ZeroDay/Configuration.txt`（JSON modules）、`Settings.json`（`section:key:value`）、`ClickGUI.txt`（分类坐标）、`Status.txt`、`ZeroDevelop/Module 1.txt`、ViaMCP 配置目录等；持久化跨重启与默认值未测。
+- **Q-12 部分更新**：主菜单、Select World、载入世界、世界内 RSHIFT 切换的分类列表有截图（`evidence/B03-*.png`，被忽略）；全部一级入口未逐一点击。
+- **Q-14 部分更新**：该次运行 `toggled=true` 的 16 个模块已经列出，但那是用户运行快照，不是出厂默认；TabGUI/ClickGUI 的具体控件归属未完全确认。
+- **Q-16/Q-17/Q-18 仍未测**：没有断网启动、没有抓包/DNS 日志；仅看到 ViaMCP 三个配置目录/文件生成，不能判定 ViaVersion 是否启用。

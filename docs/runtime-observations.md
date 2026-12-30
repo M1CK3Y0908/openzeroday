@@ -1,0 +1,64 @@
+# B03 运行时观察（PCL2 动态调试）
+
+- 批次/日期：B03，2026-12-30 22:36–22:53（Asia/Shanghai）。
+- 授权与边界：用户在会话中明确说“你可以通过pcl2启动游戏进行动态调试”。因此本观察使用用户正在运行的 **Plain Craft Launcher 2（PCL2）2.13.1.1** 及其现有 ZeroDay 版本实例；这不是新建的隔离 VM，也不是干净快照环境。证据只记录脱敏元数据，不复制真实账号/Token；`Alts.txt`、`Friends.txt` 未读取。
+- 证据编号：`EV-B03-005`…`EV-B03-010`（`docs/evidence-index.md`）。原件在本地被忽略的 `evidence/`。
+- 读取本文件时必须同时看 `docs/test-strategy.md` 的环境表及其“未完成”说明：**这次观察部分解除了“完全不能运行参考”的阻塞，但没有满足 G3。**
+
+## 1. 环境（EV-B03-005）
+
+| 项 | 实测值 |
+| --- | --- |
+| OS | Windows 10 Pro 10.0.19045 x64 |
+| Java | `C:\Program Files\Java\jre1.8.0_481\bin\java.exe`，1.8.0_481 |
+| 启动器 | PCL2 2.13.1.1（`D:\Minecraft\Plain Craft Launcher 2.exe`） |
+| 进程/窗口 | PID 27108，启动时间 22:36:44.569；标题 `ZeroDay B22.2`；hwnd 264262；响应正常 |
+| 窗口 | 客户区 854×480；外框 870×519；DPI 96（100%） |
+| 语言/显示 | `lang:en_US`、`guiScale:2`、`fullscreen:false` |
+| 游戏目录 | `D:\Minecraft\.minecraft\versions\ZeroDay` |
+| assets / libs | assets index `1.8`；`D:\Minecraft\.minecraft\libraries`（classpath 41 jar；原生路径 `…\ZeroDay-natives`） |
+| 时区/区域 | China Standard Time；culture en-US |
+
+完整脱敏环境记录：`evidence/B03-runtime-environment.txt`（`8CCEDB89…C67D`）。启动命令行中的 `--username/--uuid/--accessToken` 已替换为 `<redacted>`，未写入仓库。
+
+**版本线索更新**：窗口标题直接给出 `ZeroDay B22.2`；这是运行时观察，不是从静态反编译推断的。
+
+## 2. 交互时间线（EV-B03-006…EV-B03-008）
+
+所有输入都是向游戏窗口 `PostMessage` 的客户端坐标事件（`WM_LBUTTONDOWN/UP`、`WM_KEYDOWN/UP`），没有系统级键鼠注入。截图用 Win32 `PrintWindow` 抓取整个游戏窗口（包含边框），用 Windows.Media.Ocr 做辅助文字识别；OCR 对小字号风格化字体并非权威。
+
+1. **22:47 主菜单**：`B03-zero-day-window.png`（`F772A1F9…D29B6`）。OCR 读到 `ZeroDay 822.2 SINGLE PLAYER B22 … OINTENT 2022 MULTI PLAYE`，可确认主菜单存在 SINGLE PLAYER 与 MULTIPLAYER 文字入口和自绘 Logo。窗口标题为 `ZeroDay B22.2`。
+2. **点击 SINGLE PLAYER**（客户区 156,240）→ **Select World** 画面（`B03-after-click-singleplayer.png`，`8180C9B3…B2CC`）。OCR 读到：`Select World`、`New …`、`Creative Mode, Cheats`、`Play Selected World`、`Create New World`、`Rename`、`Delete`、`Re-Create`、`Cancel`、`13:37`。
+3. **Esc** 回到菜单区域（`B03-after-esc.png`）。在主菜单按 RSHIFT 未看到界面变化（`B03-after-rshift.png`；该次截图与 after-esc 字节相同）。
+4. 再次进入 SINGLE PLAYER → 选中世界行 → 点击 **Play Selected World** → 载入世界（`B03-in-world-2.png`，`9DA2AE5A…79E1`）。OCR 读到分类列表 `Render / Movement / Combat / Player / ZeroDays / Ghost / Memes`，以及 HUD 的 `PING@FPS`、`12841`、`IRC {Not connected}`、时间 `10:51 PM`。
+5. 在世界内按 **RSHIFT**（VK 161）后画面变为 `B03-in-world-3-rshift.png`（OCR：`ZeroDay 8222 Search ZeroDay x`）；再按一次 RSHIFT 又回到分类列表（`B03-in-world-4-rshift2.png`）。因此 **RSHIFT 切换一个带分类列表的游戏内界面**。`Configuration.txt` 中 `ClickGUI` 的 `keyBind=54`（LWJGL `KEY_RSHIFT`）与此一致；但仅凭 OCR 不能完全区分它属于 TabGUI 还是 ClickGUI，故此处只记为“RSHIFT 切换的界面”。
+6. 点击 Movement 分类（客户区 66,173）后的 `B03-clickgui-movement.png` 没有出现明确不同的 OCR 结果；分类展开未确认。
+7. 这些本地单人操作期间没有出现登录、授权或付费提示；没有加入任何服务器。
+
+分步截图与 OCR 摘要：`evidence/B03-runtime-observations.txt`（`57938FEA…DBCA`）；全部 SHA-256 见 `evidence/B03-artifacts.sha256.txt`。
+
+## 3. 运行时配置与模块（EV-B03-009 / EV-B03-010）
+
+`D:\Minecraft\.minecraft\versions\ZeroDay\ZeroDay\` 下观察到：
+
+- `Configuration.txt`（39,782 B，SHA-256 `5188E5F1…577A`）：`{"modules":[...]}`，**137 个模块**、292 个设置、63 个模块无设置；16 个模块 toggled=true；15 个模块有非零 keyBind（`ClickGUI=54`、`KillAura=19`、`PlayerESP=26`、`Tracers=26`、`Scaffold=33` 等）。详见 `docs/runtime-module-catalog.md` 与 `evidence/B03-runtime-module-list.txt`。
+- `Settings.json`（10,996 B）：458 行 `section:key:value`；`Gui` 13、`Hotbar` 15、`ArrayList` 6、`ClickGUI` 10、`KillAura` 18、`Baritone` 23 等。
+- `ClickGUI.txt`（212 B）：9 个分类 + `PROFILES` 的屏幕坐标（如 `RENDER:470:12:false`、`MOVEMENT:280:69:false`）。
+- `Status.txt` = `true`；`Modules.txt`、`Removed.json` 为 0 B；`ZeroDevelop/Module 1.txt` = `Action:Speed:0.0:Condition:TRUE`。
+- 另见 `ZeroDay/Browser`、`ZeroDay/Configs`、`ZeroDay/ZeroDevelop`、`ZeroDay/Assets`、`ZeroDay/AutoBuild` 及 `ViaMCP/{ViaVersion,ViaBackwards,ViaRewind}` 配置。
+
+摘要：`evidence/B03-runtime-config-summary.txt`（`3C90B05A…D26E`）。原始 `Configuration.txt`、`Settings.json` 等副本只在 `evidence/`；其中没有 token/password/secret 命中（扫描结果为 0）。
+
+## 4. 这证明了什么、没证明什么
+
+**证明（[OBS]）**：在用户授权的 PCL2 环境下，ZeroDay B22.2 真实启动到主菜单；SINGLE PLAYER 进入 Select World；可选中世界并载入单人世界；世界内 RSHIFT 可切换一个分类界面；运行时生成并读写上述配置文件；一次读到的配置包含 137 个命名模块与 292 个设置。
+
+**没有证明**：
+
+- 还没有完成 15 条 P0 用例的黄金采集。截图/文字/文件的冻结值、容差、重跑 3 次与真正负向对照都未完成。
+- 没有测冷启动时间；没有做设置编辑、模块通过 GUI 开关、重启持久化、多人错误路径、世界写入后退出重进的持久化。
+- 没有测描述/分类映射：137 个运行时名称与 152 个静态 `xbmi…` 子类的对应仍未闭合。
+- 没有在隔离 VM/干净快照里复现；这是一次用户现有环境的观察，不能等同于“干净机器可复现”。
+- OCR 有误读（例如 B22.2 被读成 822.2）；截图的全量视觉复核仍需要图像/人工。
+
+因此 B03 仍是 `IN_PROGRESS`，不是 `DONE`；不得进入 B04。

@@ -5,10 +5,10 @@
 ## 基本信息
 
 - 产品名（用户提供）：ZeroDay
-- 版本/构建号：UNKNOWN。`ZeroDay.json` 中 `id` 为 `ZeroDay`，`releaseTime` 为 `2015-12-03T11:24:39+02:00`，`time` 为 `2024-12-18T21:42:45+02:00`；未找到可确认产品版本的版本号（EV-B01-003）。
+- 版本/构建号：B01 时 UNKNOWN；B03 运行时窗口标题直接观察到 `ZeroDay B22.2`（EV-B03-005/006）。`ZeroDay.json` 中 `id` 为 `ZeroDay`，`releaseTime` 为 `2015-12-03T11:24:39+02:00`，`time` 为 `2024-12-18T21:42:45+02:00`；底层 Minecraft 精确子版本仍未确认（EV-B01-003）。
 - 用户提供的路径/来源说明：用户直接放在仓库根目录的 `ZeroDay.jar` 与 `ZeroDay.json`（未附下载渠道、原始发布页或授权说明）。分析副本位于 `reference/`（被 `.gitignore` 忽略）。
 - 获取日期：2026-12-29
-- 原始系统/架构：UNKNOWN。`ZeroDay.json` 声明 `javaVersion: {component: "jre-legacy", majorVersion: 8}`，库清单带多平台 `rules` / `natives`；未运行，不能据此判定原始目标 OS/架构（EV-B01-003）。
+- 原始系统/架构：UNKNOWN。`ZeroDay.json` 声明 `javaVersion: {component: "jre-legacy", majorVersion: 8}`，库清单带多平台 `rules` / `natives`。B03 在用户现有环境实测 Windows 10 x64 + Java 8u481（EV-B03-005），但这不能证明原始目标 OS/架构（EV-B01-003）。
 - 是否已在隔离环境运行：否。当前宿主没有可用隔离 VM/沙箱，按 `AGENTS.md` §3 未在宿主机运行；详见 `docs/baseline.md`。
 - 授权/公开范围备注：来源与授权范围 UNKNOWN；只作本地分析，原件不进入 git。
 

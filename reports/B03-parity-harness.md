@@ -1,8 +1,8 @@
 # B03 — 等价性测试基座
 
-- **状态**：`BLOCKED`
+- **状态**：`IN_PROGRESS`（2026-12-30 22:53 更新；§1–§7 是当日上午 `BLOCKED` 的记录，动态调试后的状态以 §8 为准）
 - **日期**：2026-12-30
-- **一句话结论**：已产出测试策略、差分 harness、15 条 P0 用例定义与初始矩阵（8/8 P0 覆盖；全部 `BLOCKED`、`expected=null`），并证明比较器会对合成篡改 `FAIL`；但**没有隔离环境/参考黄金**，0 次参考运行、0 条黄金，G3 未满足，故 B03 = `BLOCKED`，不进入 B04。
+- **一句话结论**：已产出测试策略、差分 harness、15 条 P0 用例定义与初始矩阵（8/8 P0 覆盖；全部 `BLOCKED`、`expected=null`），并证明比较器会对合成篡改 `FAIL`；2026-12-30 晚间用户授权 PCL2 动态调试后取得部分 `[OBS]`（版本 `ZeroDay B22.2`、主菜单、Select World、进入单人世界、RSHIFT 分类界面、137 个运行时模块名），但**完整参考黄金仍 0 条**、没有 3 次重跑/真实负向对照，G3 未满足，B03 仍 `IN_PROGRESS`，不进入 B04。
 - **上一批次**：B02 `DONE`
 - **下一批次**：B04 `TODO`（前置 B03 `DONE` 未满足，不开始）
 
@@ -97,3 +97,17 @@
 - 推送结果：成功。`git push origin main` 输出 `19570c1..506259e  main -> main`；`git ls-remote origin refs/heads/main` 返回 `506259ec18d23094f3b289bee7a3bc5f98ad6e02`。
 - `git status --short`：提交前为 17 个预期文件（README、STATUS、evidence-index、open-questions、test-strategy、parity-matrix、parity/**、scripts/test-parity.ps1、报告）。
 - 收尾：本报告 §7 在第一次提交后补记哈希/推送，形成第二个 `B03:` 提交并推送；工作区应为干净。
+
+## 8. 2026-12-30 晚间更新：PCL2 动态调试（部分解除阻塞）
+
+- 触发：用户明确说“你可以通过pcl2启动游戏进行动态调试”。据此使用正在运行的 **Plain Craft Launcher 2 2.13.1.1** 与用户现有 ZeroDay 实例。**不是隔离 VM/干净快照**；证据边界见 `docs/runtime-observations.md`。
+- 环境实测（EV-B03-005）：Windows 10 Pro 10.0.19045 x64；Java `jre1.8.0_481`；PCL2 2.13.1.1；java PID 27108，启动 22:36:44.569 +08:00；窗口标题 `ZeroDay B22.2`；hwnd 264262；客户区 854×480；DPI 96（100%）；`en_US`；`guiScale=2`；assets index 1.8 存在；classpath 41 jar。启动命令行含凭证，证据只保留 `<redacted>`；`Alts.txt`/`Friends.txt` 未读。
+- 动态观察（EV-B03-006…008）：用 `PrintWindow` 截图、`Windows.Media.Ocr` 辅助识别，`PostMessage` 窗口消息交互（不用系统级键鼠）。
+  - 22:47 主菜单：OCR 见 `SINGLE PLAYER`、`MULTIPLAYER`、`ZeroDay B22.2`；`evidence/B03-zero-day-window.png`。
+  - 点击 SINGLE PLAYER → Select World：见世界条目、`Creative Mode, Cheats`、`Play Selected World`、`Create New World` 等；`evidence/B03-after-click-singleplayer.png`。
+  - 选中世界行 → Play Selected World → 载入世界；OCR 见 `Render / Movement / Combat / Player / ZeroDays / Ghost / Memes` 分类列表、`PING@FPS`、`IRC {Not connected}`；`evidence/B03-in-world-2.png`。
+  - 世界内 RSHIFT(VK 161) 切到 `Search ZeroDay x` 画面，再按一次恢复分类列表（`evidence/B03-in-world-3-rshift.png`、`…-4-rshift2.png`）；与 `Configuration.txt` 的 `ClickGUI.keyBind=54`（LWJGL KEY_RSHIFT）一致。未能完全区分 TabGUI/ClickGUI 控件，Movement 分类点击未确认展开。
+- 运行时配置（EV-B03-009/010）：`ZeroDay/Configuration.txt` 为 `{"modules":[...]}`，**137 个模块、292 个 settings**；16 个 toggled=true（快照，不一定是默认）；15 个非零 keyBind；`Settings.json` 458 行 `section:key:value`；`ClickGUI.txt` 分类坐标；`Status.txt`=`true`；`Modules.txt`/`Removed.json` 0 B；`ZeroDevelop/Module 1.txt` 文本存在。完整模块表生成在 `docs/runtime-module-catalog.md`（从配置只读摘要，非源码/非逐项 UI 确认）。
+- 新增证据：`EV-B03-005`…`EV-B03-010`（`[OBS]`）；新增文档 `docs/runtime-observations.md`、`docs/runtime-module-catalog.md`；更新 `docs/test-strategy.md`、`docs/parity-matrix.md`、`docs/feature-catalog.md`、`docs/open-questions.md`、`docs/baseline.md`、`README.md`、`STATUS.md`。
+- **仍未满足 G3**：15 条 P0 黄金完整采集 0 条、expected 仍 null；3 次重跑 0；真实黄金负向对照 0；`run --target reference` 的 capture driver 未实现/未验证；设置编辑、模块开关、重启持久化、多人错误路径、世界写入后重启等分支未测；非隔离环境不能替代 B09 干净机复现。**不能把 B03 改 `DONE`，也不能进入 B04。**
+- 下一步：把已获得的手工观察做成可重复 reference driver 与逐用例 expected（记录容差），或逐条如实 `BLOCKED`；做连续 3 次与真实负向对照；再判 G3。未完成前保持 `IN_PROGRESS`。

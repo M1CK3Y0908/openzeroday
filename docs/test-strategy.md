@@ -1,27 +1,27 @@
 # B03 测试策略（等价性测试基座）
 
 - 批次：B03；日期：2026-12-30
-- 状态：**参考基线未建立**（无隔离环境，全部 P0 用例 `BLOCKED`）。
+- 状态：**进行中**——2026-12-30 22:36 起经用户授权通过 PCL2 取得部分 `[OBS]`（EV-B03-005…010）；15 条 P0 的完整黄金仍未采集，G3 未满足。
 - 依据：`prompts/03-parity-harness.md`、`docs/DEFINITION-OF-DONE.md`、`docs/EVIDENCE.md`。
-- 本文件定义“如何测、如何比、容差、归一化”；**本文中出现的窗口尺寸/阈值/环境建议在参考基线真正采集前都不是已观测事实**。
+- 本文件定义“如何测、如何比、容差、归一化”；§1 中带 EV 编号的是 2026-12-30 的实测值，未写 EV 的仍是待采集项。
 
 ## 1. 运行环境（参考基线）
 
 | 项 | 值/规则 | 状态 |
 | --- | --- | --- |
 | 参考构建 | `ZeroDay.jar` SHA-256 `136B1EFE1332BCC75F6102A55DB4E05CB99E5B0EF0A0CB39CFFC84B6C352CA12`；`ZeroDay.json` SHA-256 `20C6291F…351E`（见 B01） | 已固定 |
-| 运行时 | Java 8；`ZeroDay.json` 的 `javaVersion.majorVersion=8` | 声明值，未运行 |
-| OS/架构 | **TBD**：原始目标 OS/架构 UNKNOWN（B01）；须在隔离 VM 内首次基线时写入正文并固定 | 未定 |
-| DPI/缩放 | 建议初始 100%（96 DPI）；记录实际值；在未固定前不得做视觉比较 | 未定 |
-| 窗口尺寸 | 建议初始 1280×720；由首次基线的实际窗口系统值取代 | 未定 |
-| 语言/区域 | 建议 `en_US`；时区 UTC | 未定（待冻结） |
-| 字体 | VM 快照中的系统字体 + JAR 内 14 个字体（`assets/minecraft/ZeroDay/fonts`、theme fonts）；记录系统字体版本/哈希 | 未定 |
-| 离线/联网 | 默认**离线**；联网测试单独一个用例并隔离网络/抓包 | 未定 |
-| 测试账号 | 不使用真实付费账号；如必须登录但无合法测试账号 → 记录提示并 `BLOCKED`，不绕过 | — |
-| 数据目录 | 每次运行使用全新 `<run>/game`（`--gameDir`）；从 VM 快照 S0 恢复；不读宿主用户数据 | 未执行 |
-| 参考启动 | 需要实际启动器/启动命令 + 48 library + assets index 1.8；当前缺（`docs/baseline.md`） | **BLOCKED** |
+| 运行时 | Java `jre1.8.0_481`；PCL2 2.13.1.1；进程 PID 27108，启动于 2026-12-30 22:36:44.569 +08:00 | EV-B03-005 |
+| OS/架构 | Windows 10 Pro 10.0.19045 x64 | EV-B03-005 |
+| DPI/缩放 | DPI 96，缩放 100% | EV-B03-005 |
+| 窗口尺寸 | 客户区 854×480；外框 870×519；`lang:en_US`、`guiScale:2`、`fullscreen:false` | EV-B03-005 |
+| 语言/区域 | `en_US`；时区 China Standard Time；culture en-US | EV-B03-005 |
+| 字体 | 系统字体 + JAR 内 ZeroDay 字体；**字体文件哈希尚未采集** | 待采集 |
+| 离线/联网 | 用户环境在线；只做了本地单人流程；未加入服务器 | 部分（符合“不测服务器”） |
+| 测试账号 | 使用用户现有 PCL2 会话；未记录/未提交 username、UUID、Token；`Alts.txt`、`Friends.txt` 未读取 | 用户授权；证据已脱敏 |
+| 数据目录 | `D:\Minecraft\.minecraft\versions\ZeroDay`（用户现有目录，**不是干净快照**）；assets index 1.8 存在；classpath 41 jar；`gameDir`/natives 同目录 | EV-B03-005 |
+| 参考启动 | PCL2 2.13.1.1；22:36:44 启动；窗口标题 `ZeroDay B22.2`；hwnd 264262 | EV-B03-005/006 |
 
-> 注：上述“建议初始值”只是为了让未来采集可复现的提案；B03 没有运行客户端，`docs/baseline.md` 的阻塞仍然有效。首次成功基线后必须把 TBD 换成实测值并更新本表。
+> 2026-12-30 用户明确授权“你可以通过pcl2启动游戏进行动态调试”。因此本表是**用户现有环境**的实测值，不是原计划的隔离 VM/干净快照；这不等于 B09 的干净机复现。证据见 `docs/runtime-observations.md`。
 
 ## 2. 观察与比较方法
 
@@ -34,6 +34,8 @@
 | 文件/持久化 | 运行前后对 `<run>/game`（及声明目录）做清单：相对路径、大小、SHA-256；必要内容样本 | 路径/哈希/结构精确；时间戳等先归一化 |
 | 网络 | 仅在单独网络用例：DNS/连接日志（脱敏）；不发真实付费/生产请求 | 请求主机/端口/时序按用例；不含 token |
 | 性能 | 冷启动耗时（进程 start → 窗口可见）、关键操作耗时；同一 VM 快照 | 见 §4；样本≥3，记录均值/中位数与离散度 |
+
+> B03 实测采集：窗口截图用 Win32 `PrintWindow`（整个游戏窗口）+ Windows.Media.Ocr（3× 放大）辅助识别；输入用 `PostMessage` 客户区坐标，不用系统级键鼠。见 `docs/runtime-observations.md` §2 与 `work/B03/`（忽略）脚本。
 
 禁止把截图/日志/抓包原件提交到公开仓库；只提交哈希与脱敏元数据。
 
@@ -54,7 +56,7 @@
 | --- | --- | --- |
 | JSON/结构化数据 | 完全一致（键、类型、值、顺序按用例）；数字浮点仅在用例声明绝对/相对容差 | 未采集 |
 | 可见文本 | 完全一致（归一化后） | 未采集 |
-| 截图 | 同一 VM/DPI/字体/窗口尺寸/语言/主题下：默认要求**无可感知布局/内容差异**；拟用像素差比率阈值（建议 ≤0.1% + 人工复核）、并比较尺寸严格相等 | **阈值未测；不得用于 PASS** |
+| 截图 | 同一 VM/DPI/字体/窗口尺寸/语言/主题下：默认要求**无可感知布局/内容差异**；拟用像素差比率阈值（建议 ≤0.1% + 人工复核）、并比较尺寸严格相等 | **阈值未冻结；不得用于 PASS**。一次同状态连拍（after-esc 与 after-rshift）字节相同；但样本不足 3 次 |
 | 时序 | 冷启动/操作耗时；建议以参考 ≥3 次的中位数 ±20% 作为初始容差 | 未测 |
 | 错误路径 | 错误类型、可见提示、是否阻断、恢复方式逐项与参考一致 | 未采集 |
 | 持久化 | 重启后状态、文件路径/格式/关键字段与参考一致；只允许声明的非语义字段不同 | 未采集 |
@@ -79,7 +81,8 @@ P0 逐功能（详细输入/期望见 `parity/cases/p0-cases.json` 与 `docs/par
 - 编号：`T-F-###-###`（功能 ID + 3 位序号；`normal`/`boundary`/`error`/`persistence` 在字段 `kind` 中）。
 - P0 功能共 8 个（来自 `docs/feature-catalog.md`）；当前 **15 个 P0 用例**，覆盖 8/8 P0（每个 P0 至少 1 条，normal 8 条，另有 error 2、boundary 1、persistence 4）。
 - 状态只用 `docs/DEFINITION-OF-DONE.md` 的 `UNTESTED/PASS/FAIL/BLOCKED/OUT_OF_SCOPE`。
-- 当前所有 15 条 = `BLOCKED`（原因：无隔离环境/参考黄金未采集，见 `docs/baseline.md`、`docs/open-questions.md` Q-03/Q-04）。
+- 当前 15 条仍为 `BLOCKED`（B03 的黄金采集未完成；原因已从“完全无环境”变为“部分 `[OBS]` 存在但未形成可重复黄金”）。
+- B03 运行时部分观察见 `docs/runtime-observations.md`、EV-B03-005…010；**不得**据此把任何用例改成 `UNTESTED`/`PASS`（尚未写 expected，也没有完整重跑）。
 - **没有 `PASS` 或 `FAIL` 的功能结论**；B04 起候选实现才能产生实现结果。
 
 ## 6. 可重复与负向对照
@@ -88,7 +91,7 @@ P0 逐功能（详细输入/期望见 `parity/cases/p0-cases.json` 与 `docs/par
 - 每次运行写机器可读结果到 `parity/results/<UTC时间>-<target>-<case>.json`（或由 `--out` 指定）。
 - **负向对照**（B03 已做，见 `evidence/B03-*.txt` / `EV-B03-001`）：比较器用合成 fixture（非参考黄金）验证：相等→`PASS`（退出 0）；篡改字段→`FAIL`（退出 1）；缺键→`FAIL`；容差内/外分别通过/失败。这只证明 harness 的失败检测有效，**不证明**任何参考功能。
 - 真正的参考负向对照等黄金存在后做：改动一张截图/一个文本字段/一个状态值，确认用例 `FAIL` 并保留 diff。
-- 当前 `run --target reference` 和 `run --target candidate` 都输出 `BLOCKED`、退出码 2，不会永远返回成功。
+- 注意：EV-B03 的手工动态观察没有改变 `run --target reference` 的闸门；在 capture driver 实现并验证前它仍输出 `BLOCKED`、退出码 2，不会永远返回成功。
 
 ## 7. 命令与统一入口
 
@@ -112,13 +115,21 @@ python parity\run_parity.py run --target candidate --out parity\results\B03-cand
 
 ## 8. 环境/安全/隐私
 
-- 只在可快照、尽量断网的隔离 VM/沙箱内运行参考；当前宿主没有（`docs/baseline.md`），不得直接运行未知构建。
+- 原计划只在可快照、尽量断网的隔离 VM/沙箱内运行参考；2026-12-30 用户明确授权“可以通过pcl2启动游戏进行动态调试”后，B03 在用户现有 PCL2 环境做了有限动态观察（`docs/runtime-observations.md`）。隔离 VM 仍是 3 次重跑/B09 的要求；未取得其它授权，没有加入服务器。
 - 不写真实账号、Token、Cookie、私有证书、用户数据到仓库或日志。
 - 网络用例必须使用本地/隔离目标；不得连接真实第三方生产服务器做破坏性测试。
 - 参考原件、截图、抓包只放 `evidence/`（被忽略），仓库只放清单/哈希/结论。
 
-## 9. B03 阻塞与解除
+## 9. B03 阻塞与解除（2026-12-30 22:53 更新）
 
-**阻塞**：无可用隔离 VM/沙箱；只给了 JAR+JSON，缺 48 library、assets index/资源与启动器；无合法测试账号（如需要）。因此不能采集参考黄金，全部 15 条 P0 用例 `BLOCKED`。G3 未满足 → B03 状态 `BLOCKED`（不是 DONE）。
+**已部分解除**：用户提供了正在运行的 PCL2 2.13.1.1 与现有 ZeroDay 实例（与其 data：`D:\Minecraft\.minecraft`），并授权动态调试。B03 已实际启动到主菜单、进入 Select World、载入单人世界、用 RSHIFT 切换分类界面，并读取运行时 `Configuration.txt`（137 个模块名）。不再说“完全不能运行”。
 
-**解除后第一步**：按 `docs/baseline.md` §4 在隔离 VM 启动 → 用本策略建立环境冻结表 → 逐条采集黄金 → 3 次重跑 → 做真正负向对照 → 才能把用例从 `BLOCKED` 改状态。
+**仍未满足 G3**：
+
+1. 15 条 P0 用例的黄金（含 expected、容差、可重复采集）没有完成；`parity/cases/p0-cases.json` 仍全部 `status=BLOCKED`、`expected=null`。
+2. `run --target reference` 的 capture driver 仍然没有实现/验证（它仍然只看 `OPENZERODAY_ISOLATED_VM` 这个闸门；不因手工观察而假 PASS）。
+3. 参考基线没有“连续 3 次从同一快照”重跑；负向对照只做了合成 fixture，未做真实黄金对照。
+4. 没有做干净快照/隔离环境；当前观察依赖用户现有目录与在线 PCL2 会话，不能当 B09 干净机复现。
+5. 未完成设置编辑、模块开关、重启持久化、多人错误路径、世界改动持久化等 P0 分支。
+
+B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。下一步：把现有手工观察变成可重复 driver 与 15 条黄金，或如无法做到则逐条诚实 `BLOCKED`。
