@@ -62,3 +62,13 @@
 - OCR 有误读（例如 B22.2 被读成 822.2）；截图的全量视觉复核仍需要图像/人工。
 
 因此 B03 仍是 `IN_PROGRESS`，不是 `DONE`；不得进入 B04。
+
+## 5. 2026-12-30 23:13–23:17 更新：受控快照重跑（EV-B03-011…014）
+
+- **快照 r9**：`D:\Minecraft\.minecraft\versions\ZeroDay` 的副本放到 `work/B03/runs/r9/game`，排除 `saves/`、`Alts.txt`、`Friends.txt`、`usercache.json`（272 个文件）。启动用**无凭证模板**（`evidence/B03-launch-template.txt`，username/uuid/accessToken/gameDir 占位符）：`javaw`、`-noverify` 保留、`-Xmx8192m`（与 PCL 的 12288m 不同）、`TestRunner`/全零 uuid/token=0 的本地身份。不是隔离 VM。
+- **第一次 r9 启动**：窗口标题 `ZeroDay B22.2` 在 10.34 s 出现；stdout：`Loaded 141 Modules`、`Loading ZeroDay took 5594ms`、`Startup took 16279ms`。随后画面是 `GuiMemoryErrorScreen`（“Out of memory! …”），stderr 有 NPE：`iekfwgtfyplv.D48aWJBX9cM(…:1217)` ← `NiUQ…(684)` ← `gMZV…(1225)` ← `Main.main(6)`；bytecode 5102 处是 `this.wY1IDyjPF62jednNIZZa.isUsingItem()`（该字段为 null 时才 NPE）。**所以不是干净启动。**
+- **可用恢复路径**：PostMessage click 客户区 (242,402) 的 `Back to title screen` → 主菜单（OCR：SINGLE PLAYER / MULTIPLAYER / SETTINGS）。
+- **新建世界**：click SINGLE PLAYER → Select World 空列表 → click Create New World → 对话框（`World Name New World`、`Game Mode: Survival`）→ click 创建 → `Loading world / Building terrain` → 新世界内（坐标、PING/FPS、分类列表）。OCR 截图：`evidence/B03-r9-*.png`。
+- **RSHIFT**：世界内 PostMessage VK 161 后出现 `Search ZeroDay x`（与 PCL 运行的 `B03-in-world-3-rshift.png` 同状态）；`NoFall` 的 N（keyBind=49）没有观察到 toggled/配置变化（不能断言模块键位无效）。
+- **退出/重启动**：WM_CLOSE 后窗口被销毁但进程 >40 s 仍在（Responding=True、CPU≈371s），随后强杀；`saves\New World\level.dat` 610 B。用同一 r9 gameDir 重启（标题 10.33 s、`Startup took 13108ms`）再次遇到同一 OOM 界面；点 Back 后 SINGLE PLAYER → Select World 仍显示 `New World … 11:15 … Survival Mode`（**世界持久化**）。
+- 未解决：NPE/OOM 的根因（字段为何为 null；是 dummy 身份/堆参数/客户端 bug 未定）；`Loaded 141 Modules` 与配置里的 137 个不一致；没有 3 次独立稳定运行，也没有真实黄金负向对照。G3 仍未满足，15 条用例状态不变。

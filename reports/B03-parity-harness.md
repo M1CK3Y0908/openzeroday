@@ -118,3 +118,12 @@
 - 推送：`git push origin main` 成功（`e8328a5..a522ee7  main -> main`）；`git ls-remote origin refs/heads/main` 返回 `a522ee799811a24c2e4e287676b0eee317b8c5e4`。
 - 自检：`scripts/check.ps1` 通过（24 baseline files; 10 batch states; no forbidden tracked files）；`git diff --check` 通过。
 - 收尾：本 §9 的哈希/推送补记形成紧随其后的 `B03:` 记录提交；最终 `git status --short` 应为空，`scripts/check.ps1 -RequireClean` 应通过。
+
+## 10. 2026-12-30 23:13–23:17 受控快照重跑（EV-B03-011…014）
+
+- 快照 r9：`D:\Minecraft\.minecraft\versions\ZeroDay` 的副本，排除 `saves/`、`Alts.txt`、`Friends.txt`、`usercache.json`（272 个文件）。用无凭证模板（`evidence/B03-launch-template.txt`；dummy local identity、`-Xmx8192m`、保留 `-noverify` 等）启动 javaw；这是非隔离的用户宿主环境。
+- **正常启动仍有缺陷**：第一次 r9 启动 pid 24268，标题 `ZeroDay B22.2` 在 10.34 s 出现，stdout `Loaded 141 Modules`、`Startup took 16279ms`；随后画面是 `GuiMemoryErrorScreen`（“Out of memory! …”）。stderr 是 NPE：`iekfwgtfyplv.D48aWJBX9cM(…:1217)` ← `NiUQ…(684)` ← `gMZV…(1225)` ← `Main.main(6)`；bytecode 5102 指向 `this.wY1IDyjPF62jednNIZZa.isUsingItem()`。
+- **恢复后可操作**：PostMessage 点击 `Back to title screen`（客户区 242,402）→ 主菜单；SINGLE PLAYER → 空 Select World → Create New World（默认 `New World`、`Survival`）→ 加载新世界 → 世界内 RSHIFT 出现 `Search ZeroDay x`（ClickGUI）。
+- **持久化/重启动**：WM_CLOSE 后窗口销毁但 PID 24268 仍存活 >40 s（随后强杀）；`saves\New World\level.dat` 610 B。用同一 r9 gameDir 重启 pid 3288：标题 10.33 s、`Startup took 13108ms`，再次同一 OOM 界面；click Back → SINGLE PLAYER → Select World 仍显示 `New World … 11:15 … Survival Mode`。
+- **仍未满足 G3**：15 条 P0 仍全部 `BLOCKED`、`expected=null`；没有 3 次独立稳定运行、没有真实黄金负向对照、`run --target reference` driver 未实现。`-Xmx8192m` 与 PCL 的 12288m 不同；`Loaded 141 Modules` 与配置 137 个不一致；`NoFall` 的 N 键未观察到配置变化。**B03 仍 `IN_PROGRESS`，B04 仍 `TODO`。**
+- 新增证据 `EV-B03-011`…`EV-B03-014`（`[OBS]`），证据日志/截图在 `evidence/B03-r9-*`；更新 `docs/runtime-observations.md` §5、`docs/test-strategy.md` §10、`docs/parity-matrix.md`、`docs/evidence-index.md`、`STATUS.md`、`README.md`。
