@@ -140,3 +140,8 @@
 - 世界内 RIGHT：TabGUI 的顶部 Render 分类展开，OCR 读到 `Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories No ...`（EV-B03-016）。这是模块→分类的第一条运行时线索；完整映射仍未知。
 - 展开后 ENTER：`Configuration.txt` 的 16 个 toggled 名单与 mtime 均未变；此前 N（NoFall keyBind=49）同样未变。**不能推断 toggle 无效**（可能退出时保存）。F-023/F-024 仍无黄金（EV-B03-017）。
 - 证据：`evidence/B03-r9-settings-screen.png`、`B03-r9-tabgui-before-arrow.png`、`B03-r9-tabgui-expanded.png`、`B03-r9-tabgui-after-enter.png`、`B03-r9-more-ui-notes.txt`、`B03-r9-stdout-settings.log`。状态仍 `IN_PROGRESS`、15 条仍 `BLOCKED`。
+
+## 13. Git（SETTINGS/TabGUI 观察）
+
+- 提交：`341f41622589705c2272bf15f68c8ccead2392c4` — `B03: record settings and TabGUI observations`（5 files changed, 23 insertions(+)）。
+- 推送：`1d6a39d..341f416  main -> main`；本 §13 补记形成紧随其后的记录提交并再推送；最终工作区应为空。
