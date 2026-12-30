@@ -169,3 +169,9 @@
   - `T-F-041-003`：r9 创建 New World 后重启，Select World 仍显示 New World/Survival Mode；`level.dat` 610 B（来自 EV-B03-014 的流程）。
 - 更新 `parity/cases/p0-cases.json`、重新生成 `docs/parity-matrix.md`：**9 `UNTESTED` / 6 `BLOCKED` / 0 PASS**。仍 `BLOCKED`：`T-F-001-002`（缺依赖错误）、`T-F-023-001/002`（模块开关/持久化）、`T-F-024-001/002`（设置编辑/持久化）、`T-F-041-002`（多人不可达错误）。
 - 仍未满足 G3：6 条无黄金；`run_parity.py run` 未接 driver；没有实现 PASS、没有真实黄金负向对照。更新了 STATUS/README/parity README/test-strategy 的计数与缺口列表，新增 `EV-B03-019`。
+
+## 17. Git（4 条追加黄金）
+
+- 提交：`1acbadc2ec9556ae49f9610b2898f3a465102df3` — `B03: add metadata and persistence goldens`（9 files changed, 495 insertions(+), 40 deletions(-)）。
+- 推送：`b963c41..1acbadc  main -> main`；`git ls-remote origin refs/heads/main` 应返回 `1acbadc2ec9556ae49f9610b2898f3a465102df3`。本 §17 补记形成紧随其后的记录提交并再推送。
+- 当前状态：9 `UNTESTED` / 6 `BLOCKED` / 0 `PASS`；B03 仍 `IN_PROGRESS`，B04 仍 `TODO`。
