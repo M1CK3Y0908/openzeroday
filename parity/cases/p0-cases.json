@@ -11,16 +11,36 @@
       "kind": "normal",
       "title": "冷启动到首个可见窗口",
       "precondition": "隔离 VM 快照 S0；Java 8；按 ZeroDay.json 声明的依赖与 assets 已就绪；离线",
-      "reference_env": "ZeroDay.jar SHA-256 前12位 136B1EFE1332B; OS/arch/DPI/locale 待参考基线固定（BLOCKED）",
+      "reference_env": "Windows 10 Pro 19045 x64; Java 8u481; PCL2 2.13.1.1-derived credential-free template; user-authorized host snapshot (NOT isolated VM); 854x480, 96 DPI, en_US",
       "input_fixture": "启动适配器按 ZeroDay.json 解析 mainClass/classpath；命令与参数待参考采集",
-      "steps": ["从快照恢复", "启动客户端", "等待首个可见窗口出现", "采集窗口信息、日志、首屏截图与启动耗时"],
-      "expected": null,
-      "tolerance": "见 docs/test-strategy.md §4；阈值未固化（需参考基线）",
+      "steps": [
+        "从快照恢复",
+        "启动客户端",
+        "等待首个可见窗口出现",
+        "采集窗口信息、日志、首屏截图与启动耗时"
+      ],
+      "expected": {
+        "driver": "parity/reference_driver.py",
+        "probe": "startup_and_recovery",
+        "window_title": "ZeroDay B22.2",
+        "client_width": 854,
+        "client_height": 480,
+        "title_appeared_seconds": 10.09,
+        "startup_log_ms": 12331,
+        "startup_screen_contains_memory_error": true,
+        "recovery_clicked": true,
+        "recovery_click_text": "Back to title screen",
+        "main_menu_reached": true
+      },
+      "tolerance": "3 driver runs (EV-B03-018): title 10.09/10.09/10.09 s -> accept title within 8.5-11.5 s; startup log 11589-13117 ms -> accept within ±1500 ms of 12331; exact window title and memory-error recovery required.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境与完整依赖闭包；无法采集参考黄金（Q-03/Q-04）",
-      "evidence": [],
-      "notes": "B02 仅静态知道 Start.main → Main.main 与 JSON mainClass；真实启动入口 UNKNOWN"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-018"
+      ],
+      "notes": "B02 仅静态知道 Start.main → Main.main 与 JSON mainClass；真实启动入口 UNKNOWN | B03 golden captured 2026-12-31 by parity/reference_driver.py (3 startup + 3 world-flow runs): parity/goldens/B03-startup-and-world.json; EV-B03-018.",
+      "golden_file": "parity/goldens/B03-startup-and-world.json"
     },
     {
       "id": "T-F-001-002",
@@ -31,7 +51,12 @@
       "precondition": "隔离 VM 快照 S0；以 B03 采集的依赖清单为准移除一个必需 library（或指向不存在的路径）",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "与 T-F-001-001 相同，但 classpath/library 目录故意缺一项",
-      "steps": ["从快照恢复", "破坏一个已确认必需依赖", "尝试启动", "记录退出码/日志/可见错误提示"],
+      "steps": [
+        "从快照恢复",
+        "破坏一个已确认必需依赖",
+        "尝试启动",
+        "记录退出码/日志/可见错误提示"
+      ],
       "expected": null,
       "tolerance": "错误类型/可见提示/退出行为逐项精确匹配（待参考采集）",
       "implementation_result": null,
@@ -49,7 +74,11 @@
       "precondition": "隔离 VM；ZeroDay.json 是固定哈希参考；Java 8；assets 1.8 与依赖可由启动器解析",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "reference/ZeroDay.json（SHA-256 20C6291F9925…）",
-      "steps": ["用统一启动器适配器读取 ZeroDay.json", "记录解析得到的 mainClass、Java 版本、library 顺序、natives、assetsIndex、arguments", "确认与参考启动结果一致"],
+      "steps": [
+        "用统一启动器适配器读取 ZeroDay.json",
+        "记录解析得到的 mainClass、Java 版本、library 顺序、natives、assetsIndex、arguments",
+        "确认与参考启动结果一致"
+      ],
       "expected": null,
       "tolerance": "解析字段逐项精确；缺失字段行为按参考",
       "implementation_result": null,
@@ -65,16 +94,39 @@
       "kind": "normal",
       "title": "主菜单首屏的可见状态与可达入口",
       "precondition": "已通过 T-F-001-001；隔离 VM 快照 S1（主菜单已出现）",
-      "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
+      "reference_env": "Windows 10 Pro 19045 x64; Java 8u481; PCL2 2.13.1.1-derived credential-free template; user-authorized host snapshot (NOT isolated VM); 854x480, 96 DPI, en_US",
       "input_fixture": "固定窗口尺寸/DPI/语言/主题；无输入状态",
-      "steps": ["从快照 S1 恢复", "采集主菜单全窗口截图、窗口标题/尺寸", "枚举可见按钮与文字（人工/可访问性）", "尝试关闭/返回"],
-      "expected": null,
-      "tolerance": "布局/文字与参考在同一环境截图比较；默认要求无可感知差异（阈值 B03 固化）",
+      "steps": [
+        "从快照 S1 恢复",
+        "采集主菜单全窗口截图、窗口标题/尺寸",
+        "枚举可见按钮与文字（人工/可访问性）",
+        "尝试关闭/返回"
+      ],
+      "expected": {
+        "window_title": "ZeroDay B22.2",
+        "main_menu_reached": true,
+        "menu_semantic_text": [
+          "SINGLE PLAYER",
+          "MULTIPLAYER",
+          "SETTINGS"
+        ],
+        "ocr_variants_observed": [
+          "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 x PMULTI PLAYER eoao",
+          "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 PMULTI PLAYER eoao",
+          "ZeroDay 822.2 PLAYER ULTI VLAYER"
+        ],
+        "ocr_is_auxiliary": true,
+        "note": "exact screenshot hashes vary (animated menu background); semantic text + screenshot review"
+      },
+      "tolerance": "3 runs: menu reached after Back click; OCR noisy (variants listed). Semantic text must be confirmed by reviewer from screenshots; animated background means screenshot hashes differ.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；没有参考截图/文字",
-      "evidence": [],
-      "notes": "目录条目 F-003；资源名只作为线索，不当成文案"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-018"
+      ],
+      "notes": "目录条目 F-003；资源名只作为线索，不当成文案 | B03 golden captured 2026-12-31 by parity/reference_driver.py (3 startup + 3 world-flow runs): parity/goldens/B03-startup-and-world.json; EV-B03-018.",
+      "golden_file": "parity/goldens/B03-startup-and-world.json"
     },
     {
       "id": "T-F-020-001",
@@ -83,16 +135,28 @@
       "kind": "normal",
       "title": "打开 ClickGUI 主面板",
       "precondition": "已进入主菜单/可由参考确认的 ClickGUI 打开方式；隔离 VM 快照 S1",
-      "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
+      "reference_env": "Windows 10 Pro 19045 x64; Java 8u481; PCL2 2.13.1.1-derived credential-free template; user-authorized host snapshot (NOT isolated VM); 854x480, 96 DPI, en_US",
       "input_fixture": "参考确认的键位/入口；固定前置状态",
-      "steps": ["从快照恢复", "执行参考确认的打开动作", "采集面板截图/可见模块/category", "记录打开耗时与日志"],
-      "expected": null,
-      "tolerance": "截图与文字按参考；打开动作在 B03 采集",
+      "steps": [
+        "从快照恢复",
+        "执行参考确认的打开动作",
+        "采集面板截图/可见模块/category",
+        "记录打开耗时与日志"
+      ],
+      "expected": {
+        "in_world": true,
+        "clickgui_open": true,
+        "clickgui_open_ocr_contains": "Search ZeroDay"
+      },
+      "tolerance": "3 world-flow runs: OCR after RSHIFT contains Search ZeroDay. Accept the semantic token; screenshot review required (OCR is auxiliary).",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；打开键位与面板状态 UNKNOWN（Q-12）",
-      "evidence": [],
-      "notes": "不假设打开键位；等待参考观察"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-018"
+      ],
+      "notes": "不假设打开键位；等待参考观察 | B03 golden captured 2026-12-31 by parity/reference_driver.py (3 startup + 3 world-flow runs): parity/goldens/B03-startup-and-world.json; EV-B03-018.",
+      "golden_file": "parity/goldens/B03-startup-and-world.json"
     },
     {
       "id": "T-F-020-002",
@@ -101,16 +165,28 @@
       "kind": "boundary",
       "title": "ClickGUI 打开/关闭/再打开的状态一致性",
       "precondition": "同 T-F-020-001",
-      "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
+      "reference_env": "Windows 10 Pro 19045 x64; Java 8u481; PCL2 2.13.1.1-derived credential-free template; user-authorized host snapshot (NOT isolated VM); 854x480, 96 DPI, en_US",
       "input_fixture": "固定面板/窗口状态",
-      "steps": ["打开 ClickGUI", "关闭", "再打开", "比较前后截图/选择状态/滚动状态"],
-      "expected": null,
-      "tolerance": "按参考行为逐项比较（是否记忆状态由参考决定）",
+      "steps": [
+        "打开 ClickGUI",
+        "关闭",
+        "再打开",
+        "比较前后截图/选择状态/滚动状态"
+      ],
+      "expected": {
+        "clickgui_open": true,
+        "clickgui_closed": true,
+        "after_close_ocr_does_not_contain": "Search ZeroDay"
+      },
+      "tolerance": "3 world-flow runs: after a second RSHIFT the Search ZeroDay OCR token is absent and in-world HUD returns. Exact pixels vary with animation.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；参考行为 UNKNOWN",
-      "evidence": [],
-      "notes": "用于覆盖状态/边界路径"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-018"
+      ],
+      "notes": "用于覆盖状态/边界路径 | B03 golden captured 2026-12-31 by parity/reference_driver.py (3 startup + 3 world-flow runs): parity/goldens/B03-startup-and-world.json; EV-B03-018.",
+      "golden_file": "parity/goldens/B03-startup-and-world.json"
     },
     {
       "id": "T-F-023-001",
@@ -121,7 +197,12 @@
       "precondition": "ClickGUI 可打开；已知至少一个模块在列表中的位置（由参考采集）",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "参考选定的模块项，初始状态由快照固定",
-      "steps": ["采集初始截图/模块状态", "点击/触发启用", "采集之后状态与可见反馈", "再切换回原状态"],
+      "steps": [
+        "采集初始截图/模块状态",
+        "点击/触发启用",
+        "采集之后状态与可见反馈",
+        "再切换回原状态"
+      ],
       "expected": null,
       "tolerance": "状态变化/反馈/文字按参考；截图按同环境规则",
       "implementation_result": null,
@@ -139,7 +220,12 @@
       "precondition": "以 T-F-023-001 得到的模块；隔离 VM 有可恢复快照",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "在快照 S1 上切换模块状态，退出/重启",
-      "steps": ["切换模块状态", "正常退出", "从同一数据目录重启", "再次打开 ClickGUI 比较状态与文件差异"],
+      "steps": [
+        "切换模块状态",
+        "正常退出",
+        "从同一数据目录重启",
+        "再次打开 ClickGUI 比较状态与文件差异"
+      ],
       "expected": null,
       "tolerance": "重启后状态与参考一致；新增/变更文件逐项登记",
       "implementation_result": null,
@@ -157,7 +243,12 @@
       "precondition": "ClickGUI 可打开；已由参考选定一个设置项及其控件",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "参考选定 Toggle/Number/Mode/Color/Keybind 之一（B03 记录）",
-      "steps": ["采集初始值", "执行控件操作改值", "采集之后显示/状态", "恢复初始值"],
+      "steps": [
+        "采集初始值",
+        "执行控件操作改值",
+        "采集之后显示/状态",
+        "恢复初始值"
+      ],
       "expected": null,
       "tolerance": "值、显示、边界限制按参考；具体控件由参考确认",
       "implementation_result": null,
@@ -175,7 +266,12 @@
       "precondition": "以 T-F-024-001 选定的设置项",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "改一个值后退出/重启，同一数据目录",
-      "steps": ["改值", "退出/重启", "重新打开设置面板比较值", "采集数据文件"],
+      "steps": [
+        "改值",
+        "退出/重启",
+        "重新打开设置面板比较值",
+        "采集数据文件"
+      ],
       "expected": null,
       "tolerance": "重启后值与参考一致；文件差异逐项登记",
       "implementation_result": null,
@@ -193,7 +289,12 @@
       "precondition": "ClickGUI/参考确认的模块列表可打开",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "固定 ClickGUI 与分类状态；参考截图/可读文本",
-      "steps": ["打开模块列表", "逐分类采集全部可见模块名称/描述/开关", "核对数量与顺序", "保存截图与文本"],
+      "steps": [
+        "打开模块列表",
+        "逐分类采集全部可见模块名称/描述/开关",
+        "核对数量与顺序",
+        "保存截图与文本"
+      ],
       "expected": null,
       "tolerance": "名称/描述/分类/数量逐项精确",
       "implementation_result": null,
@@ -211,7 +312,12 @@
       "precondition": "已完成 T-F-036-001 的清单采集",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "切换若干模块后退出/重启",
-      "steps": ["记录初始清单", "改变若干分类/模块状态", "退出/重启", "再采集清单并比对"],
+      "steps": [
+        "记录初始清单",
+        "改变若干分类/模块状态",
+        "退出/重启",
+        "再采集清单并比对"
+      ],
       "expected": null,
       "tolerance": "逐项与参考一致",
       "implementation_result": null,
@@ -227,16 +333,38 @@
       "kind": "normal",
       "title": "创建并进入单人世界",
       "precondition": "已进入主菜单；本地世界目录可写；离线",
-      "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
+      "reference_env": "Windows 10 Pro 19045 x64; Java 8u481; PCL2 2.13.1.1-derived credential-free template; user-authorized host snapshot (NOT isolated VM); 854x480, 96 DPI, en_US",
       "input_fixture": "固定种子/难度/游戏模式/世界名（由参考采集中记录）",
-      "steps": ["从主菜单创建测试世界", "进入世界", "采集截图、日志、世界目录文件哈希", "正常退出世界"],
-      "expected": null,
-      "tolerance": "画面/文字/世界生成结果按参考；种子/设置固定后比较",
+      "steps": [
+        "从主菜单创建测试世界",
+        "进入世界",
+        "采集截图、日志、世界目录文件哈希",
+        "正常退出世界"
+      ],
+      "expected": {
+        "select_empty_confirmed": true,
+        "in_world": true,
+        "create_dialog_ocr_contains": [
+          "Create New world",
+          "World Name",
+          "Game Mode: Survival"
+        ],
+        "default_world_name": "New World",
+        "default_game_mode": "Survival",
+        "in_world_ocr_contains_any": [
+          "BPS",
+          "XYZ"
+        ]
+      },
+      "tolerance": "3 world-flow runs from empty-save snapshot: Select World -> Create New World -> Loading/Building terrain -> in-world; default Survival, world save directory New World.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；Minecraft 1.8.x 精确版本/启动方式 UNKNOWN",
-      "evidence": [],
-      "notes": "不猜测世界创建 UI 文案"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-018"
+      ],
+      "notes": "不猜测世界创建 UI 文案 | B03 golden captured 2026-12-31 by parity/reference_driver.py (3 startup + 3 world-flow runs): parity/goldens/B03-startup-and-world.json; EV-B03-018.",
+      "golden_file": "parity/goldens/B03-startup-and-world.json"
     },
     {
       "id": "T-F-041-002",
@@ -247,7 +375,12 @@
       "precondition": "主菜单可进入多人游戏；测试网络禁用或目标端口不可达",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "localhost/不可达地址:<未用端口>，离线",
-      "steps": ["打开多人游戏入口", "输入不可达地址", "尝试连接", "采集错误文字/界面/日志与是否恢复"],
+      "steps": [
+        "打开多人游戏入口",
+        "输入不可达地址",
+        "尝试连接",
+        "采集错误文字/界面/日志与是否恢复"
+      ],
       "expected": null,
       "tolerance": "错误文字、阻断行为、恢复方式与参考一致",
       "implementation_result": null,
@@ -265,7 +398,12 @@
       "precondition": "T-F-041-001 创建的世界",
       "reference_env": "同 T-F-001-001（待固定，BLOCKED）",
       "input_fixture": "在测试世界做固定小改动（如放置/破坏一个方块；由参考确认），保存退出再进入",
-      "steps": ["记录初始状态", "做固定改动", "保存退出世界与重启", "重进并采集截图/区块/文件"],
+      "steps": [
+        "记录初始状态",
+        "做固定改动",
+        "保存退出世界与重启",
+        "重进并采集截图/区块/文件"
+      ],
       "expected": null,
       "tolerance": "世界文件/可见状态与参考一致",
       "implementation_result": null,

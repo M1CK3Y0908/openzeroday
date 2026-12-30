@@ -145,3 +145,11 @@
 
 - 提交：`341f41622589705c2272bf15f68c8ccead2392c4` — `B03: record settings and TabGUI observations`（5 files changed, 23 insertions(+)）。
 - 推送：`1d6a39d..341f416  main -> main`；本 §13 补记形成紧随其后的记录提交并再推送；最终工作区应为空。
+
+## 14. 2026-12-31 00:40：reference driver 落地，5 条 P0 黄金（EV-B03-018）
+
+- 新增 `parity/reference_driver.py` + `parity/tools/{capture_window,window_input,ocr_image,ocr_boxes}.ps1`。`probe`：快照启动 → 等 `ZeroDay B22.2` 标题 → 等 stdout `Startup took` → 截图/OCR → 如果 `GuiMemoryErrorScreen` 就自动点 OCR 找到的 `Back` 按钮 → 确认主菜单。`--world-flow`：SINGLE PLAYER → Create New World → 进入世界 → RSHIFT 开/关 → RIGHT 展开 TabGUI。
+- 实际结果：`driver1..3` 3 次 startup/recovery 全 `OBSERVED`（标题 10.09/10.09/10.09 s；startup log 12331/12995/11589 ms；3/3 是 OOM 屏并自动恢复主菜单）。`driver-world1..3` 3 次 world-flow 全 `OBSERVED`（3/3 从空存档创建 `New World`、进世界、RSHIFT 开/关；后两次新增 RIGHT 展开 TabGUI 且确认）。合并后标题 10.08–10.13 s、startup log 11589–13117 ms。
+- 5 条 P0 黄金写入 `parity/cases/p0-cases.json` 并改状态 `UNTESTED`：`T-F-001-001`、`T-F-003-001`、`T-F-020-001`、`T-F-020-002`、`T-F-041-001`。汇总文件 `parity/goldens/B03-startup-and-world.json`、运行摘要 `parity/results/B03-reference-driver-runs.json`。
+- `docs/parity-matrix.md` 由 cases 重新生成：5 `UNTESTED` / 10 `BLOCKED` / 0 PASS。`parity/README.md`、`docs/test-strategy.md` §12、`STATUS.md`、`README.md` 更新。
+- **仍未满足 G3**：缺 F-001-002（缺依赖错误）、F-002（元数据 golden）、F-023（模块开关）、F-024（设置编辑）、F-036（集合/持久化）、F-041-002/003（多人错误/重启持久化）等 10 条；`run_parity.py run --target reference` 尚未接入 driver（仍 BLOCKED）；没有实现 PASS、没有真实黄金负向对照；OCR 有噪声、截图含动画，判定须截图复核；仍非隔离 VM（`-Xmx8192m`、dummy identity、NPE→恢复）。

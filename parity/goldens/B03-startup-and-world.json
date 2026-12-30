@@ -1,0 +1,85 @@
+{
+  "schema": "openzeroday.b03.reference-golden.v1",
+  "captured_local": "2026-12-31T00:40:00+08:00",
+  "evidence": "EV-B03-018",
+  "runs_file": "parity/results/B03-reference-driver-runs.json",
+  "cases": [
+    "T-F-001-001",
+    "T-F-003-001",
+    "T-F-020-001",
+    "T-F-020-002",
+    "T-F-041-001"
+  ],
+  "environment": {
+    "mode": "user-authorized host snapshot; NOT isolated VM",
+    "os": "Windows 10 Pro 10.0.19045 x64",
+    "java": "1.8.0_481 (javaw.exe)",
+    "launcher_origin": "PCL2 2.13.1.1 launch arguments; credential-free template",
+    "arguments_deviation": "-Xmx8192m instead of PCL2 -Xmx12288m; -noverify kept",
+    "identity": "dummy local identity (TestRunner, zero UUID, token 0)",
+    "window": "854x480 client, 96 DPI, en_US, guiScale=2",
+    "snapshot": "copy of the user gameDir excluding saves/, Alts.txt, Friends.txt, usercache.json",
+    "runs": "3 startup/recovery probes + 3 world-flow probes (fresh copy for each)"
+  },
+  "acceptance": {
+    "startup_probe": {
+      "driver": "parity/reference_driver.py",
+      "probe": "startup_and_recovery",
+      "window_title": "ZeroDay B22.2",
+      "client_width": 854,
+      "client_height": 480,
+      "title_appeared_seconds_observed": [10.09, 10.09, 10.09],
+      "title_appeared_abs_tolerance_seconds": 1.5,
+      "startup_log_ms_observed": [12331, 12995, 11589],
+      "startup_log_abs_tolerance_ms": 1500,
+      "startup_screen_contains_memory_error": true,
+      "recovery_clicked": true,
+      "recovery_click_text": "Back to title screen",
+      "main_menu_reached": true
+    },
+    "main_menu_after_recovery": {
+      "semantic_text": ["SINGLE PLAYER", "MULTIPLAYER", "SETTINGS"],
+      "ocr_observed_variants": [
+        "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 x PMULTI PLAYER eoao",
+        "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 PMULTI PLAYER eoao",
+        "ZeroDay 822.2 PLAYER ULTI VLAYER"
+      ],
+      "note": "Windows OCR is noisy; the screenshot plus these tokens is the observation. Screenshot hashes change between runs because the menu background animates."
+    },
+    "world_flow": {
+      "select_empty_confirmed": true,
+      "select_empty_ocr_contains": ["Select world", "Create New World", "Play Selected World"],
+      "create_dialog_ocr_contains": ["Create New world", "World Name", "Game Mode: Survival", "Create New World"],
+      "in_world": true,
+      "in_world_ocr_contains_any": ["BPS", "XYZ"],
+      "after_rshift_open": {
+        "clickgui_open": true,
+        "ocr_contains": "Search ZeroDay"
+      },
+      "after_second_rshift_close": {
+        "clickgui_closed": true,
+        "ocr_does_not_contain": "Search ZeroDay"
+      },
+      "after_right_tabgui_expanded_runs_2_3": {
+        "tabgui_expanded": true,
+        "ocr_contains_any": [
+          "Hotbar",
+          "ArrayList",
+          "RearViewMirror",
+          "HentaiExplorer",
+          "Draw3DPlayer",
+          "Search",
+          "Dashboard",
+          "CameraNoClip",
+          "Trajectories"
+        ]
+      }
+    }
+  },
+  "limits": [
+    "Startup currently ends at GuiMemoryErrorScreen (NPE in zeroday.iekfwgtfyplv.D48aWJBX9cM:1217); recovery by clicking Back to title screen is part of the golden.",
+    "Not an isolated VM and not a clean-machine baseline.",
+    "No implementation result exists yet (B04 not started); cases can be UNTESTED but not PASS.",
+    "OCR substring checks need reviewer confirmation of the screenshots."
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "openzeroday.b03.reference-driver-runs.v1",
+  "generated_local": "2026-12-31T00:40:07+0800",
+  "driver": "parity/reference_driver.py",
+  "mode": "user-authorized host snapshot; NOT isolated VM; -Xmx8192m; dummy identity",
+  "startup_recovery_runs": [
+    {
+      "run": 1,
+      "probe": "startup_and_recovery",
+      "result": "OBSERVED",
+      "window_title": "ZeroDay B22.2",
+      "title_appeared_seconds": 10.09,
+      "startup_log_ms": 12331,
+      "startup_screen_contains_memory_error": true,
+      "recovery_clicked": true,
+      "main_menu_reached": true,
+      "startup_screen_sha256": "0255920150dc24e538082a375caa5af137140acca4103539ab05c579ae225297",
+      "menu_screen_sha256": "fe2c9344ac979ac20a5ea1a7ec63ab1f00049361e3cef83cdae96675ba7205cd",
+      "menu_ocr": "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 x PMULTI PLAYER eoao"
+    },
+    {
+      "run": 2,
+      "probe": "startup_and_recovery",
+      "result": "OBSERVED",
+      "window_title": "ZeroDay B22.2",
+      "title_appeared_seconds": 10.09,
+      "startup_log_ms": 12995,
+      "startup_screen_contains_memory_error": true,
+      "recovery_clicked": true,
+      "main_menu_reached": true,
+      "startup_screen_sha256": "0255920150dc24e538082a375caa5af137140acca4103539ab05c579ae225297",
+      "menu_screen_sha256": "fe2c9344ac979ac20a5ea1a7ec63ab1f00049361e3cef83cdae96675ba7205cd",
+      "menu_ocr": "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 x PMULTI PLAYER eoao"
+    },
+    {
+      "run": 3,
+      "probe": "startup_and_recovery",
+      "result": "OBSERVED",
+      "window_title": "ZeroDay B22.2",
+      "title_appeared_seconds": 10.09,
+      "startup_log_ms": 11589,
+      "startup_screen_contains_memory_error": true,
+      "recovery_clicked": true,
+      "main_menu_reached": true,
+      "startup_screen_sha256": "277fc0cd6c47fd36ce4963d687735d437b20c40254e1fa07b8eecfb14af07845",
+      "menu_screen_sha256": "9b1cb7a8c17f384035b79d557c1d0583139d5923399879602eaefa7876e46050",
+      "menu_ocr": "ZeroDay 822.2 SIN( PLA B2i SETTINGS OINTENT 20 PMULTI PLAYER eoao"
+    }
+  ],
+  "world_flow_runs": [
+    {
+      "run": 1,
+      "result": "OBSERVED",
+      "title_appeared_seconds": 10.13,
+      "startup_log_ms": 13117,
+      "select_empty_confirmed": true,
+      "in_world": true,
+      "clickgui_open": true,
+      "clickgui_closed": true,
+      "tabgui_expanded": null,
+      "clickgui_open_ocr": "ZeroDay 822.2 Search ZeroDay",
+      "tabgui_expanded_ocr": "",
+      "in_world_ocr": "ZeroDay 822.2 7322 I Render Movement Combat Player ZeroDays Ghost Memes 12345 XYZ(9771 247 BPS 0.0 1-JID 69 PING O FPS 15 IRC Not connected aa-,-z 67 8 9 12:35 AM"
+    },
+    {
+      "run": 2,
+      "result": "OBSERVED",
+      "title_appeared_seconds": 10.09,
+      "startup_log_ms": 11598,
+      "select_empty_confirmed": true,
+      "in_world": true,
+      "clickgui_open": true,
+      "clickgui_closed": true,
+      "tabgui_expanded": true,
+      "clickgui_open_ocr": "ZeroDay 822.2 Search ZeroDay",
+      "tabgui_expanded_ocr": "ZeroDay 822.2 Render Movement Combat Player ZeroDays Ghost Memes Gui Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories 6 7 8 XYZ 241 70 249 PING O FPS 385 IR No 9 12:38 AM",
+      "in_world_ocr": "ZeroDay 822.2 Render Movement Combat Player ZeroDays Ghost Memes x Y Z 70 249 PING O FPS 379 BPS 0.0 1-JID 69 IRC Not connected 12:38 AM"
+    },
+    {
+      "run": 3,
+      "result": "OBSERVED",
+      "title_appeared_seconds": 10.08,
+      "startup_log_ms": 13051,
+      "select_empty_confirmed": true,
+      "in_world": true,
+      "clickgui_open": true,
+      "clickgui_closed": true,
+      "tabgui_expanded": true,
+      "clickgui_open_ocr": "ZeroDay 822.2 Search ZeroDay",
+      "tabgui_expanded_ocr": "ZeroDay 822.2 I Rendera Movement Combat Player ZeroDays Ghost Memes Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories 4 XYZ PING O FPS N8 nnected 9 12:39 AM",
+      "in_world_ocr": "ZeroDay 822.2 Rendera Movement Combat Player ZeroDays Ghost Memes 1 2 314 6) 7 J 8 XYZ)13 71 259 BPS O.O@ID 69 PING O FPS 436 IRC Not connected 9 12:39 AM"
+    }
+  ],
+  "summary": {
+    "startup_recovery_observed": 3,
+    "world_flow_observed": 3,
+    "title_seconds": [
+      10.09,
+      10.09,
+      10.09
+    ],
+    "startup_log_ms": [
+      12331,
+      12995,
+      11589
+    ],
+    "all_startup_had_memory_error_screen": true,
+    "all_recovered_main_menu": true
+  }
+}

@@ -1,24 +1,30 @@
 # parity/ — 等价性测试基座（B03）
 
-- 日期：2026-12-30
-- 状态：**B03 BLOCKED**：没有隔离环境，参比黄金未采集，15 条 P0 用例全部 `BLOCKED`。
+- 日期：2026-12-30（2026-12-31 更新）
+- 状态：**B03 `IN_PROGRESS`**。15 条 P0 用例中 **5 条已采集参考黄金、`UNTESTED`**（`T-F-001-001`、`T-F-003-001`、`T-F-020-001`、`T-F-020-002`、`T-F-041-001`），**10 条仍 `BLOCKED`**；0 条 `PASS`。
 - 这里没有实现正式客户端功能（B04 起才有）。
+- 用户 2026-12-30 明确授权“可以通过 PCL2 启动游戏进行动态调试”。这是**用户现有宿主环境**上的授权观察，不是隔离 VM；`-Xmx8192m`（PCL 原为 12288m）、dummy 本地身份、快照副本。
 
 ## 文件
 
 | 文件 | 用途 |
 | --- | --- |
-| `cases/p0-cases.json` | 15 条 P0 用例定义（字段按 `docs/PARITY-TEMPLATE.md` 的精神：id/feature/内容/环境/夹具/期望/实现结果/状态/证据/备注） |
-| `run_parity.py` | harness：`list`、`run --target reference|candidate`、`compare`、`selftest` |
+| `cases/p0-cases.json` | 15 条 P0 用例定义；5 条已有 `expected`（`UNTESTED`），10 条 `expected=null`（`BLOCKED`） |
+| `run_parity.py` | harness：`list`、`run --target reference\|candidate`、`compare`、`selftest`（`run` 还没接 `reference_driver.py`，仍 BLOCKED） |
+| `reference_driver.py` | **已实现的 reference capture driver**：启动快照、等标题/`Startup took`、截图+OCR、自动点 `Back to title screen`、记录；`--world-flow` 建新世界、RSHIFT 开关、RIGHT 展开 TabGUI |
+| `tools/capture_window.ps1` | Win32 `PrintWindow` 抓指定窗口 PNG |
+| `tools/window_input.ps1` | PostMessage 客户端坐标 click/key（不是系统级键鼠） |
+| `tools/ocr_image.ps1` / `ocr_boxes.ps1` | Windows.Media.Ocr 识别（3x 放大，文字/边界框） |
+| `goldens/B03-startup-and-world.json` | 5 条 P0 的参考黄金（来自 3 次 startup/recovery + 3 次 world-flow） |
+| `results/B03-reference-driver-runs.json` | 6 次 driver 运行的机器可读摘要（EV-B03-018） |
 | `selftest/*.json` | **合成** fixture（非参考黄金），用于比较器自检/负向对照 |
-| `results/B03-selftest.json` | 比较器自检结果（PASS，但只针对合成数据） |
-| `results/B03-reference-blocked.json` | `run --target reference` 的实际输出：BLOCKED，退出码 2 |
-| `results/B03-candidate-blocked.json` | `run --target candidate` 的实际输出：BLOCKED，退出码 2 |
+| `results/B03-selftest.json` | 比较器自检结果（PASS，只针对合成数据） |
+| `results/B03-reference-blocked.json`、`B03-candidate-blocked.json` | 旧 `run` 的 BLOCKED 输出（历史） |
 
 ## 用法
 
 ```powershell
-# 列出 P0
+# 列出 P0（查看 5 UNTESTED / 10 BLOCKED）
 python parity\run_parity.py list --priority P0
 
 # 或统一入口
@@ -26,25 +32,42 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-parity.ps1 -Lis
 
 # 比较器自检（合成数据）
 python parity\run_parity.py selftest --out parity\results\B03-selftest.json
-
-# 负向对照（合成数据）
 python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-equal.json    # exit 0
 python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-tampered.json # exit 1
 
-# 目标运行（B03 中应 BLOCKED，exit 2）
+# 目标运行（run 还没接 driver；仍应 BLOCKED，exit 2）
 python parity\run_parity.py run --target reference --out parity\results\B03-reference-blocked.json
 python parity\run_parity.py run --target candidate --out parity\results\B03-candidate-blocked.json
 ```
+
+### 参考 driver（实际已运行）
+
+需要本地、未入库的 `work\B03\launch-template.txt`（PCL2 启动参数的脱敏模板：`__USER__`/`__UUID__`/`__TOKEN__`/`__GAMEDIR__` 占位符；也是 `evidence/B03-launch-template.txt`）：
+
+```powershell
+# startup/recovery 3 次（示例 run 1）；每次用新 copy
+python parity\reference_driver.py probe --template work\B03\launch-template.txt ^
+  --game-dir work\B03\driver1\game --copy-from work\B03\runs\r9\game --out work\B03\driver1\result.json
+
+# world-flow（空存档快照）：SINGLE PLAYER -> Create New World -> 进入 -> RSHIFT -> RIGHT
+python parity\reference_driver.py probe --template work\B03\launch-template.txt ^
+  --game-dir work\B03\driver-world1\game --copy-from D:\Minecraft\.minecraft\versions\ZeroDay ^
+  --world-flow --out work\B03\driver-world1\result.json
+```
+
+实际结果：3 次 startup/recovery + 3 次 world-flow 均 `OBSERVED`；`ZeroDay B22.2` 标题 10.08–10.13 s；每次启动后是 `GuiMemoryErrorScreen`，自动点 `Back to title screen` 后到主菜单；world-flow 三次从空存档新建 `New World` 并进入，RSHIFT 两次开/关 `Search ZeroDay` 界面，RIGHT 展开 TabGUI（后两次确认）。
 
 退出码：`0` 通过/列表成功；`1` 比较 FAIL；`2` BLOCKED；`3` 用法错误。
 
 ## 安全闸门
 
-`run --target reference` 只有在环境变量 `OPENZERODAY_ISOLATED_VM=1` 且操作者确认已在可快照的隔离 VM 中时才越过第一道闸门；当前 B03 的 reference capture driver 尚未实现/验证，所以即使设置了该变量仍是 `BLOCKED`。**不要在宿主机运行参考构建**（`AGENTS.md` §3、`docs/baseline.md`）。`candidate` 目标在 B04 之前没有实现，同样 `BLOCKED`。
+`run --target reference` 只有在环境变量 `OPENZERODAY_ISOLATED_VM=1` 且操作者确认在可快照隔离 VM 中时才越过第一道闸门；`reference_driver.py` 是**单独实现**的用户授权宿主路径，不接受该隔离断言，也不自称隔离。**不要在没有用户明确授权时运行参考构建**（`AGENTS.md` §3、`docs/baseline.md`）。`candidate` 目标在 B04 之前没有实现，同样 `BLOCKED`。
 
 ## 限制（诚实声明）
 
-- 没有参考黄金；`cases/*.json` 里的 `expected` 为 `null`，没有凭 B02 推断填写。
-- 没有实际截图比较；阈值待参考基线后按 `docs/test-strategy.md` 固化。
-- `compare` 当前只比较 JSON 结构化观察；截图像素差异比较待黄金后实现（需 Pillow/等工具）。
+- 5 条 `expected` 来自实际参考运行（EV-B03-018），仍为 `UNTESTED`（未实现、未 PASS）。另 10 条 `expected=null` -> `BLOCKED`。
+- 启动固定出现 `GuiMemoryErrorScreen`（NPE `iekfwgtfyplv.D48aWJBX9cM:1217`），恢复点击是黄金的一部分；这是已观察行为，根因未定。
+- Windows OCR 有误读（B22.2→822.2 等），OCR 只作辅助；判定需截图/人工复核。菜单背景动画导致截图哈希逐次变化，语义文本+截图才是比较面。
+- `compare` 当前只比较 JSON 结构化观察；截图/OCR 的专用比较和真实负向对照还没接。
 - `selftest`/合成负向对照只能证明比较器会报 FAIL，不证明任何参考功能。
+- 不是隔离 VM/干净机器；B09 的干净机复现还不成立。
