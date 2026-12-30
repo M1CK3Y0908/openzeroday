@@ -153,3 +153,9 @@
 - 5 条 P0 黄金写入 `parity/cases/p0-cases.json` 并改状态 `UNTESTED`：`T-F-001-001`、`T-F-003-001`、`T-F-020-001`、`T-F-020-002`、`T-F-041-001`。汇总文件 `parity/goldens/B03-startup-and-world.json`、运行摘要 `parity/results/B03-reference-driver-runs.json`。
 - `docs/parity-matrix.md` 由 cases 重新生成：5 `UNTESTED` / 10 `BLOCKED` / 0 PASS。`parity/README.md`、`docs/test-strategy.md` §12、`STATUS.md`、`README.md` 更新。
 - **仍未满足 G3**：缺 F-001-002（缺依赖错误）、F-002（元数据 golden）、F-023（模块开关）、F-024（设置编辑）、F-036（集合/持久化）、F-041-002/003（多人错误/重启持久化）等 10 条；`run_parity.py run --target reference` 尚未接入 driver（仍 BLOCKED）；没有实现 PASS、没有真实黄金负向对照；OCR 有噪声、截图含动画，判定须截图复核；仍非隔离 VM（`-Xmx8192m`、dummy identity、NPE→恢复）。
+
+## 15. Git（driver 与 5 条黄金）
+
+- 提交：`b4455680d33f5021e32736743972f653da27cf0e` — `B03: add reference driver and capture five goldens`（15 files changed, 1026 insertions(+), 102 deletions(-)）。
+- 推送：`454e5dc..b445568  main -> main`；`git ls-remote origin refs/heads/main` 返回 `b4455680d33f5021e32736743972f653da27cf0e`。
+- 测试：`python parity\run_parity.py list --priority P0` → 15 条、by_status `{BLOCKED:10, UNTESTED:5}`、by_kind 保持 normal 8 / error 2 / boundary 1 / persistence 4；`selftest` → PASS（合成）；`py_compile` → 0；`scripts/check.ps1` → 通过。本 §15 补记形成紧随其后的记录提交并再推送。
