@@ -249,3 +249,8 @@
 - `parity/run_parity.py run --target reference` 支持 `--template/--game-dir/--copy-from/--world-flow/--timeout/--driver-out`，调用 `parity/reference_driver.py probe`；`scripts/test-parity.ps1` 透传这些参数。无 `--template/--game-dir` 时仍 BLOCKED。
 - 实际跑一次 startup/recovery wired 探针：`result=OBSERVED`、exit 0（capture 成功，**不是 PASS**）；`title_appeared_seconds=9.84`、`startup_log_ms=11746`、OOM→自动恢复→main menu。结果 `parity/results/B03-reference-driver-wired.json` / `.driver.json`；原始截图/日志移入 `evidence/B03-wired1/`（未入库）。
 - 新增 `EV-B03-029`；更新 `parity/README.md`、`docs/test-strategy.md` §16。矩阵仍 12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`；B03 仍 `IN_PROGRESS`（3 条 P0 黄金仍未知；wired world-flow 未重跑；截图/OCR 容差比较仍未做）。
+
+## 31. Git（reference driver 接入 harness）
+
+- 提交：`500980a6d9453660c1862f169315d3d6daa27a01` — `B03: wire reference driver into run harness`（9 files changed, 323 insertions(+), 12 deletions(-)）。
+- 推送：`38ef8df..500980a  main -> main`；本 §31 补记形成紧随其后的记录提交并再推送。
