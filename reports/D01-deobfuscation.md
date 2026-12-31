@@ -155,3 +155,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - **性质说明**：这是“完整可编译的签名骨架”，方法体全部是 `throw new RuntimeException("stub")` 占位；不还原原有实现/行为，泛型被擦除、继承关系与 `extends/implements` 被省略、abstract 类按普通类输出、bridge 方法被丢弃、与关键字冲突的成员名加 `_`。**不是**能力等价的重建实现，不能当作“原版可运行客户端”；应与字节码/反编译源码配合阅读。
 - 反编译源码树（`work/buildcheck2/src`）本轮停在上一步的 11,562 语义错误（0 语法错误），继续修复中；它才是“还原”方向的主线。
 - 编译命令：`python tools/deobf/compile_stub.py`（读 `work/stubsrc`，写 `work/stubclasses` 与 `work/stub_javac.log`）。
+
+## 15. 2027-01-02：补缺失抽象方法实现 + final/private 修饰符（11,562 → 11,485）
+
+- 对 `X is not abstract and does not override abstract method M(...) in I`（219 条）中 I 在源码内的 90 条：从接口源码里找同签名声明，复制成 `public <ret> M(<params>) { throw new RuntimeException("stub"); }` 插入实现类（`fix_missing_impl.py`）。其余 129 条 I 是外部库接口（Callable 50、Comparable 36、Function 22、JsonDeserializer 11…）待处理。
+- `cannot inherit from final FTt7Q9r1X06urLY` 15 条：去掉该 class 声明上的 `final`。
+- `modifier private not allowed here` 20 条：接口内的 `private static` 方法（此前 interface 静态块改写产物）改 `public`。
+- 结果：**语义错误 11,562 → 11,485**（0 语法错误）。
+- 仍剩：cannot find symbol 7,640；non-static in static ~400；ambiguous 112；enum 构造器 ~300；incomparable boolean/int 73；外部接口缺失实现 129（需按 `implements Callable<String>` 等类型实参改现有方法的返回类型 Object→String 等）；boolean→int 56 等。
