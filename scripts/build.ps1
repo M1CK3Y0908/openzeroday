@@ -30,7 +30,10 @@ $classes = Join-Path $root 'build\classes'
 $outJar = Join-Path $root 'build\OpenZeroDay.jar'
 if ($Clean -and (Test-Path -LiteralPath $classes)) { Remove-Item -Recurse -Force -LiteralPath $classes }
 New-Item -ItemType Directory -Force -Path $classes | Out-Null
-$sources = @(Get-ChildItem -LiteralPath (Join-Path $root 'src\main\java') -Recurse -Filter *.java |
+# B04 shell build: only the shell package is compiled here. The D01 restored
+# decompiler tree under src\main\java\zeroday is local-only (ignored) and is
+# checked by tools\deobf\verify_restored.py, not by this shell build.
+$sources = @(Get-ChildItem -LiteralPath (Join-Path $root 'src\main\java\org\openzeroday\shell') -Recurse -Filter *.java |
     Sort-Object FullName | ForEach-Object { $_.FullName })
 if ($sources.Count -eq 0) {
     Write-Error 'no Java sources found under src\main\java'

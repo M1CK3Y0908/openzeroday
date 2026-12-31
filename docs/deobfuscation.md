@@ -90,3 +90,10 @@
 - 编译（`javac` JDK 8；cp = 41 个参考 library + ZeroDevelopSDK + `ZeroDay.jar` 仅用于非 `zeroday` 的第三方类）：**语法错误 0**；语义错误 **36,729 → 25,425**（本记录时的状态）。
 - 剩余主要错误：`cannot find symbol` 7,381、`call to super must be first statement in constructor` 2,931、`boolean cannot be converted to int` 2,534、`int cannot be converted to boolean` 1,862、`return outside method` 1,467、`enum types may not be instantiated` 1,312 等（详见 `work/buildcheck2/javac.log`，忽略）。
 - 结论：**尚未达到“完整可构建 src”**；当前最好成果是“语法干净、仍需一轮语义修复”的 `work/buildcheck2/src`（忽略，未入库）。
+
+## 9. 2027-01-02：装配到 `src/main/java/zeroday`（本机、未提交）
+
+- 用户指示“根据现在的文件 还原zeroday.jar为src”后，新增 `tools/deobf/assemble_src.py`：把当前最好的修复树 `work/buildcheck2/src`（`zNN/zeroday/*.java` + `VfCompat.java`）扁平化复制进 `src/main/java/zeroday/` → **3,976 个 `.java` / 103,917,918 B / 2,832,122 行**；聚合 SHA-256 `adac06a9…b2585`（`work/deobf/src-manifest.json`）。
+- 新增 `tools/deobf/verify_restored.py`：对 `src/main/java` 重新跑 javac（JDK 8 + 41 library + SDK + `ZeroDay_unsynth.jar`）→ **14,798 errors**（不能 find symbol 8,550 等，与 `work/buildcheck2/javac.log` 一致）。详见 `reports/D01-deobfuscation.md` §21、`EV-D01-016`。
+- **状态：还原源码树已放进 `src`，但仍不可构建、未完成反混淆**（类/字段/方法仍是混淆名、字符串仍是加密调用、20 个 JNIC native 方法未还原）。
+- **未入库**：按 AGENTS.md §3（公开仓库不提交反编译大段输出），`.gitignore` 忽略 `/src/main/java/zeroday/`；`scripts/build.ps1` 现在只编译 B04 shell 包（不编译还原树）；`scripts/test.ps1` 运行前清理 `work/B04/selftest`（自测不幂等的既有问题）。

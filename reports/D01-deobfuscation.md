@@ -238,3 +238,17 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_bool_casts.py` 重跑：400 文件 2,365 行 `(boolean)int` 强转 → `((expr) != 0)`（这些 cast 之前被其他错误遮蔽没被修到）→ 15,399。
 - 由此冒出 `incomparable types: boolean and int` 516：把比较里的 `0` 换 `false`（`x != false` 合法）→ 修 515 行；`fix_conversions2.py` 再包 boolean→short/int 等 537 行。期间一处多行实参被二次包装弄坏（`phtlblozusottieezlbzqudub.java:533`，来自 vine_clean 原句 `(boolean)((-412 & -1057) - var100)`) → 手工重建 → 编译通过。
 - 结果：**17,216 → 15,399 → 14,798**（0 语法错误）。剩余大项：cannot find symbol 8,550；incomparable int/boolean 452；non-static in static ~500；boolean→int 89；enum 实例化 124；ambiguous 130；illegal start of type 89；constructor 不匹配等。
+
+## 21. 2027-01-02：把当前最好的还原源码装配到 `src`（本机忽略，未提交）
+
+用户 2027-01-02 指示“根据现在的文件 还原zeroday.jar为src”。本轮**不重新反编译**，把当前最好的反编译修复树装配到仓库的 `src`（`EV-D01-016`）：
+
+- 新增 `tools/deobf/assemble_src.py`：`work/buildcheck2/src/{z00..z33}/zeroday/*.java` 3,975 个 + `VfCompat.java` 1 个 → `src/main/java/zeroday/*.java`（扁平化，3,976 个 `.java`）。`VfCompat` 是 D01 为 `asCollector` 兼容自写的类，不是原厂代码。
+- 结果清单（`work/deobf/src-manifest.json`，SHA-256 `26010044FA0AACE6507D6CC8BBEB6F381E71B6A1F13851977521133644FFF083`）：**3,976 个 `.java` / 103,917,918 B / 2,832,122 行**；聚合 SHA-256（按文件名排序，对 `name\0sha256(file)\n` 累加）`adac06a900695103b74ee7a81b48693169180966c8db283b11d2dff6693b2585`。
+- 新增 `tools/deobf/verify_restored.py`：以 `work/B03/launch-template.txt` 的 41 个 library（存在的）+ `ZeroDevelopSDK-1.3.0.jar` + `work/B02/ZeroDay_unsynth.jar` 为 classpath，用 JDK 8 `javac` 编译 `src/main/java` 下全部 3,979 个 `.java`（含 3 个 B04 shell 类）到 `work/buildcheck3/`；实测 **rc 1 / 50.1 s / `14,798 errors`**，构成与 §20 的 buildcheck2 相同：cannot find symbol 8,550、incomparable int/boolean 452、non-static … 302、ambiguous 130、enum 实例化 124、illegal start of type 89 等。→ **`src` 里的还原树仍不可构建**；它不是可交付的行为等价实现，也不声称是原厂源码。
+- 未变：标识符是混淆名；字符串未解密；JNIC 20 个 native 方法未还原；Vineflower 1,700 处失败标记仍在（§3.4/§17）。
+- **未入 git（合规）**：GitHub API 查得该仓库 `private:false`（公开）。按 AGENTS.md §3/§4，`.gitignore` 增加 `/src/main/java/zeroday/`（`git check-ignore` 命中）。本批只提交工具、文档、`.gitignore` 与脚本修正；若要把还原源码提交到公开仓库，需维护者先明确授权。
+- 计划外改动：
+  - `scripts/build.ps1` 原来递归编译 `src/main/java` 下所有 `.java`；加入还原树后会直接编到 14,798 错误。改为只编译 B04 shell 包 `src/main/java/org/openzeroday/shell`；重跑 `scripts/test.ps1` → `B04 SHELL SELFTEST PASS` / `B04 SHELL SMOKE PASS` / `B04 SHELL TEST PASS`（exit 0）。
+  - 发现 `scripts/test.ps1` 的 selftest 目录 `work/B04/selftest` 残留上一次的 `shell.showFps=false` 时第二次运行会 `AssertionError: check failed: default showFps`（不是新回归，是测试不幂等）。已在 `test.ps1` 运行前清掉 `work/B04/selftest`；清理后复跑通过。
+- 下一步不变：继续按类别修 14,798 个语义错误（cannot find symbol 中 7,626 个是 variable，最大项：Vineflower 丢局部变量声明 / 构造器 `this(...)` 实参未定义）；字符串解密；标识符重命名。`work/stubsrc` 的 0-error 签名骨架仍是“可编译但无行为”的对照，不是还原结果。

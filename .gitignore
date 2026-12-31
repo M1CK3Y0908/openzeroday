@@ -9,6 +9,10 @@
 /ZeroDay.jar
 /ZeroDay.json
 
+# === D01：还原后的反编译源码（AGENTS.md §3：反编译大段输出不提交公开仓库） ===
+# 由 tools/deobf/assemble_src.py 装配到 src/main/java/zeroday/，只留本机。
+/src/main/java/zeroday/
+
 *.exe
 *.dll
 *.msi

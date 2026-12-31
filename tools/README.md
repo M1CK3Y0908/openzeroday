@@ -37,6 +37,8 @@
 | --- | --- |
 | `tools/deobf/split_jar.py` | 把 `zeroday/` 的 3,975 个类按 120 个一块拆成 34 个只含 class 的小 jar（`work/deobf/chunks/`）；因整包一次反编译会把 JVM 堆涨到 ~7GB 并被终止 |
 | `tools/deobf/decompile_chunks.py` | 逐块调用 Vineflower 1.10.1（JDK 17，`-Xmx2g`，3 并发），产物到 `work/deobf/vine_chunks/zNN/zeroday/*.java`（均被忽略） |
+| `tools/deobf/assemble_src.py` | 把当前最好的修复树 `work/buildcheck2/src` 扁平化装配到 `src/main/java/zeroday/`（3,976 个 `.java`，本机忽略目录）；写 `work/deobf/src-manifest.json` |
+| `tools/deobf/verify_restored.py` | 用 JDK 8 + `work/B03/launch-template.txt` 的 library + ZeroDevelopSDK + `work/B02/ZeroDay_unsynth.jar` 对 `src/main/java` 做 javac 校验；日志 `work/buildcheck3/javac.log`（当前 14,798 errors，仍未可构建） |
 
 必要的 Vineflower 参数（否则输出不可用）：
 
@@ -52,6 +54,15 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 ```
 
 结论与限制见 `docs/deobfuscation.md`。反编译产物只写入被忽略的 `work/deobf/`，不入库。
+
+### 把当前还原树装配进 `src`（2027-01-02）
+
+```powershell
+python tools\deobf\assemble_src.py    # work/buildcheck2/src -> src/main/java/zeroday（忽略目录）
+python tools\deobf\verify_restored.py  # javac 校验，产物 work/buildcheck3，当前 14,798 errors
+```
+
+`src/main/java/zeroday/` 被 `.gitignore` 忽略（AGENTS.md §3：公开仓库不提交反编译输出）；`scripts/build.ps1` 只编译 B04 shell 包，不编译这棵还原树。
 
 ## 已知限制
 
