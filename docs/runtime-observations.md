@@ -78,3 +78,9 @@
 - r9 重启动并恢复主菜单后，click SETTINGS（客户区 257,395）→ 原版风格 settings 屏：OCR 有 `FOV`、`Skin Customization...`、`Music & Sounds...`、`Video Settings...`、`Language..`、`Resource Packs..`、`Realms`、`Notifications: ON`、`Super Secret Settings..`、`Broadcast Settings...`、`Controls...`、`Chat Settings...`、`Snooper Settings...`、`Done`（`evidence/B03-r9-settings-screen.png`）。未修改任何选项。
 - Esc 退出设置 → 重新进入 New World → 世界内按 **RIGHT（VK 0x27）**：TabGUI 顶部的 Render 分类展开，OCR 新增 `Hotbar ArrayList RearViewMirror HentaiExplorer Draw3DPlayer physics Search Dashboard CameraNoClip Trajectories No ...`（`evidence/B03-r9-tabgui-expanded.png`）；按 RIGHT 前只有分类+HUD。
 - 展开后按 **ENTER（VK 0x0D）**：截图类型未变，`Configuration.txt` 的 16 个 toggled 名单前/后相同且 mtime 仍为 2026-11-07；此前的 `N`（NoFall keyBind=49）也未观察到变化。**不能据此说 toggle 无效或有效**（可能退出时才保存/ENTER 并非 toggle）。F-023/F-024 仍无黄金。
+
+## 7. 2026-12-31 18:57–19:05：F-023/F-024 交互尝试（EV-B03-023，未形成黄金）
+
+- world4：TabGUI 展开后 PostMessage DOWN(VK40)+ENTER(VK13)、后 SPACE(VK32)、再 WM_CLOSE；`Configuration.txt` 的 16 toggled 名单、mtime、SHA-256 全都不变。世界截图/日志仅保留在 `work/B03/driver-world4`。
+- world5：RSHIFT 打开 ClickGUI（OCR `ZeroDay 8222 HA! Search ZeroDay x`）→ click 客户区 (254,446) → 用 WM_CHAR 输入 `NoFall`（OCR 里 Search 占位文本消失，但未看到可确认的搜索文本）→ RSHIFT、RIGHT 等多次切换。此后按 L（VK76，Sprint keybind=38）、`[`（VK219，PlayerESP keybind=26）各等 2 秒，配置仍不变（同 SHA 5188E5F1…577A，mtime 2026-11-07 11:48:17）。
+- **结论**：没有验证到模块开关或设置编辑，F-023（2 条）与 F-024（2 条）仍 `BLOCKED`；不能据此断言输入无效/键位错误——选择状态、保存时机、正确键序仍未知。详见 `evidence/B03-f23-f24-attempts.txt`。
