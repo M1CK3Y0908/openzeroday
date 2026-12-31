@@ -101,3 +101,13 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 编译：**语法错误 0**；语义错误 36,729 → **25,425**（`work/buildcheck2/javac.log`）。主要剩余：cannot find symbol 7,381 / super 必须第一条 2,931 / boolean↔int 2,534+1,862 / return outside method 1,467 / enum 实例化 1,312 等。
 - **结论：仍未出现“完整可构建 src”**。下一轮继续：super 首语句重排、boolean→int、return outside method、enum 实例化、cannot find symbol 等语义修复；当前源在 `work/buildcheck2/src`（忽略，未入库）。
 - 证据：`EV-D01-003`。
+
+## 9. 2027-01-01 深夜：继续批量修复（25,425 → 17,252，仍未可构建）
+
+继续按 javac 报错批量修复（均针对工作区 `work/buildcheck2/src`，忽略目录）：
+
+- `super(...)` / `this(...)` 非首语句：把整条语句（含多行参数）移到构造器首行 —— super 2,931 条、this 256 条。
+- enum 不可实例化（1,312 errors）：930 处 `new EnumType(...)` 改引用已有 enum 常量；35 个无常量 enum 补合成常量 `$VF$VALUE$`（31 处引用改写）。
+- boolean ↔ int/short/byte/char 转换：`(boolean)0`→`false`、`(boolean)1`→`true`、`(boolean)'\u0000'`→`('\u0000' != 0)`；`if/while (intExpr)`→`!= 0`；int→boolean 赋值 → `((expr) != 0)`；boolean→int/short/byte 赋值 → `((expr) ? 1 : 0)`；共改 4,725 行。
+- 结果：**语义错误 25,425 → 17,252**（仍 0 语法错误）。剩余主要：cannot find symbol 8,655、boolean→int 1,209、boolean→short 471、non-static in static 171、final 赋值 ~600、private access 147、override 128、constructor 相关等。
+- **仍未达到可构建**；继续按类别修复是下一步。
