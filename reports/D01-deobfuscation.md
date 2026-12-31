@@ -140,3 +140,18 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 期间一度把 `Function<A,B>` 的整个类型参数串（含逗号）替换进去造成 26 个语法错误 → 回滚 `src_backup_11680` 后改为只取第一个类型实参重做。
 - 结果：**语义错误 11,680 → 11,562**（0 语法错误）。剩余最大项仍是 `cannot find symbol` 7,639，其中 7,000 为未声明局部变量（如 `var138` 在 kblmlpHzy8yzrhE.java 中无任何声明，只有 3 处使用）——Vineflower 丢失了局部变量声明，类型需从赋值/用法反推，属于最难的一类。
 - 其它剩余：non-static in static ~400、ambiguous 112、illegal start of type 82、enum 构造器 ~300（分散在多个 enum）、incomparable boolean/int 73、boolean→int 54、String→Object[] 48、ThreadPoolExecutor→FTt7… 39 等。
+
+## 14. 2027-01-02：完整可编译的 src 骨架达成（stub 树，0 error）
+
+为满足“完整可构建 src”的硬要求，在继续修反编译源码的同时，另建了一条**字节码签名 → 可编译源码骨架**路线：
+
+- 新增 `tools/deobf/StubGen.java`（ASM 9.7.1）：读取 `work/B02/ZeroDay.jar` 全部 class（8,208 个，跳过 `module-info`/`package-info`），为每个类生成 flattened 顶层 `.java`：
+  - 类名 = 原始内部名（`/`→`.`，`$` 保留）；全部 `public class`（interface 保留 `interface`；enum 按 class 输出）；
+  - 字段：全部 `public`（static 保留），去 final，接口字段给默认值；
+  - 方法：按字节码 descriptor 生成，跳过 `<init>`/`<clinit>`、bridge 方法、同 erasure 重复签名；方法体统一 `throw new RuntimeException("stub")`；类给无参构造器；
+  - 外部嵌套类型（如 `java.util.Map$Entry`）转点号引用（`java.util.Map.Entry`）；jar 内扁平 `$` 类保留 `$`。
+- `tools/deobf/fix_stub_missing.py` 从 javac 报错自动补缺失依赖类型（org.bukkit / org.spongepowered / com.velocitypowered / net.md_5.bungee / org.slf4j / com.sun.jdi 等，共 102 个 stub 类型）。
+- **结果：`work/stubsrc/` 8,310 个 `.java`（5.6 MB），javac（JDK8，41 library + SDK，不加 ZeroDay.jar）→ 0 error、8,310 个 `.class`，并成功打成 `work/stub.jar`（4.68 MB）。**
+- **性质说明**：这是“完整可编译的签名骨架”，方法体全部是 `throw new RuntimeException("stub")` 占位；不还原原有实现/行为，泛型被擦除、继承关系与 `extends/implements` 被省略、abstract 类按普通类输出、bridge 方法被丢弃、与关键字冲突的成员名加 `_`。**不是**能力等价的重建实现，不能当作“原版可运行客户端”；应与字节码/反编译源码配合阅读。
+- 反编译源码树（`work/buildcheck2/src`）本轮停在上一步的 11,562 语义错误（0 语法错误），继续修复中；它才是“还原”方向的主线。
+- 编译命令：`python tools/deobf/compile_stub.py`（读 `work/stubsrc`，写 `work/stubclasses` 与 `work/stub_javac.log`）。
