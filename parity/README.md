@@ -71,6 +71,6 @@ python parity\reference_driver.py probe --template work\B03\launch-template.txt 
 - 12 条 `expected` 来自实际参考数据（EV-B03-018 的 5 条 + EV-B03-009/014 的 4 条 + EV-B03-020/021 的 2 条 + EV-B03-024 的 1 条），仍为 `UNTESTED`（未实现、未 PASS）。另 3 条 `expected=null` -> `BLOCKED`。
 - 启动固定出现 `GuiMemoryErrorScreen`（NPE `iekfwgtfyplv.D48aWJBX9cM:1217`），恢复点击是黄金的一部分；这是已观察行为，根因未定。
 - Windows OCR 有误读（B22.2→822.2 等），OCR 只作辅助；判定需截图/人工复核。菜单背景动画导致截图哈希逐次变化，语义文本+截图才是比较面。
-- `compare` 当前只比较 JSON 结构化观察；截图/OCR 的专用比较和真实负向对照还没接。
+- `compare` 只比较 JSON 结构化观察；截图/OCR 的专用比较还没接。真实黄金负向对照已做：篡改 `B03-module-toggle.json` 的 `hud_top_right_ocr` 得到 `FAIL`（exit 1），见 `results/B03-negative-golden.json`（EV-B03-028）。
 - `selftest`/合成负向对照只能证明比较器会报 FAIL，不证明任何参考功能。
 - 不是隔离 VM/干净机器；B09 的干净机复现还不成立。

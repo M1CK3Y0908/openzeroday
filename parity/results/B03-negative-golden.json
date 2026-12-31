@@ -1,0 +1,6 @@
+﻿{
+  "result": "FAIL",
+  "diffs": [
+    "clickgui_module_toggle.after_enable.hud_top_right_ocr.value mismatch: expected 'Baritone', got 'TAMPERED-EXPECTED'"
+  ]
+}

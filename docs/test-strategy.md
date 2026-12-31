@@ -165,3 +165,8 @@ B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。�
 - 点击 Baritone 结果行（客户区 (300,315)）→ ESC x2 → 右上 HUD OCR 出现 `Baritone`（截图 (783,33)）；再次点击切换回关闭（HUD 无 Baritone，仅左下聊天）。`Configuration.txt` 始终 false，说明是内存态。
 - **T-F-023-001 转 `UNTESTED`**，黄金 `parity/goldens/B03-module-toggle.json`；矩阵 **12 UNTESTED / 3 BLOCKED / 0 PASS**。剩余：T-F-023-002（持久化）、T-F-024-001/002（设置编辑/持久化）。
 - 附：TabGUI 交叉验证（Render → DOWN x3 RearViewMirror → RIGHT）观察到 HUD 出现 `RearViewMirror`；ENTER/SPACE 不在 TabGUI switch 中。配置持久化仍未触发（WM_CLOSE 28s / ESC 菜单 / Save and Quit 均未写文件）。
+
+## 15. 2026-12-31：真实黄金负向对照（EV-B03-028）
+
+- 复制真实黄金并篡改 `clickgui_module_toggle.after_enable.hud_top_right_ocr` 为 `TAMPERED-EXPECTED`；`compare` 返回 **FAIL (exit 1)**，pinned diff 见 `parity/results/B03-negative-golden.json`。此前只有合成 selftest；现在有真实黄金的负向对照。
+- 仍未做 OCR/截图像素容差比较；比较的是 JSON 字段。此负向对照只覆盖 `B03-module-toggle.json` 一条真实黄金。
