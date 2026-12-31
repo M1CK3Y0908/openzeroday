@@ -163,3 +163,22 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `modifier private not allowed here` 20 条：接口内的 `private static` 方法（此前 interface 静态块改写产物）改 `public`。
 - 结果：**语义错误 11,562 → 11,485**（0 语法错误）。
 - 仍剩：cannot find symbol 7,640；non-static in static ~400；ambiguous 112；enum 构造器 ~300；incomparable boolean/int 73；外部接口缺失实现 129（需按 `implements Callable<String>` 等类型实参改现有方法的返回类型 Object→String 等）；boolean→int 56 等。
+
+## 16. 2027-01-02：寻找还原代码的方式——反编译器对比 + 类型推断补声明（11,485 → 10,955）
+
+### 16.1 反编译器对比（都用同一个丢失声明的类 `kblmlpHzy8yzrhE` 测试）
+
+- **Vineflower 1.12.0**（新下载，SHA256 1DFCFE97…B9D）：与 1.10.1 相同，`var138` 仍丢失声明 → 升级不能解决。
+- **CFR 0.152**：输出 16KB（Vineflower 50KB），大量方法缺失/残缺。
+- **Procyon 0.6.0**：输出 5.4KB，绝大多数方法未还原。
+- **JD-Core 1.1.3（jd-cli）**：直接 `ClassCastException` 崩溃。
+- **javap LocalVariableTable**：Start/Length 全为 0（混淆器擦除），条目极少，无法用于变量类型恢复。
+- 结论：Vineflower 仍是唯一能大体还原结构的反编译器，只能在它基础上自己修。
+
+### 16.2 类型推断补声明（原型成功）
+
+- 新增 `tools/deobf/SigDump.java`（ASM）：导出 `work/deobf/sigindex.jsonl`（5.3MB，8,219 类：字段名→descriptor、方法名→descriptor 列表）。
+- `tools/deobf/infer_missing_vars.py`：对 2,420 个未声明局部变量，用首个赋值的 RHS 推断类型（`new X`、强转 `(X)`、`this.field`、字段/本地标识符、数字/字符串字面量…）→ 解析出 **439** 个类型（int 104、float 71、double 57、Object[] 47、char 38、String 21…）。
+- `tools/deobf/apply_inferred_decls.py`：在包住用法的构造器/方法开头（super/this 之后）插入 `Type var = <default>;`，共插入 **438** 条声明。
+- **javac 结果：语义错误 11,485 → 10,955（−530）**；副作用：boolean→int 56→80、incomparable 73→75（推断类型不完全准，但净减）。0 语法错误。
+- 仍有 1,981 个变量未解析：915 个是“声明在别处/作用域不对”（如 `var9` 在另一构造器里声明、在 `this(...)` 里被引用），544 个是算术/方法调用等复杂 RHS，470 个是标识符/字段链。下一步：hoist 作用域错误的声明 + 按用法（`var.foo`、方法实参、比较）做约束式推断。
