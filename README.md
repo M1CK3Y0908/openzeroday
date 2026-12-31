@@ -70,3 +70,20 @@ B01 取证 → B02 解剖 → B03 测得出差异 → B04 跑得起来
 ```
 
 每一批都必须：有输入 → 有产出 → 有测试/证据 → 更新 `STATUS.md` 和 `reports/` → 提交 → 推送。没有通过门槛的批次不得写 `DONE`。
+
+## B04 buildable shell (Java 8 + Swing)
+
+The first candidate source tree lives in src/main/java/org/openzeroday/shell/. It is a real Java 8 Swing shell (window title, main menu, shallow navigation, shell config roundtrip, exit handling). It does **not** implement world creation, modules, ClickGUI or other business features and never loads the reference binary/assets.
+
+`powershell
+# build (JDK 8+; package jar under build/)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+
+# run the shell window (use an isolated data dir for experiments)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 -DataDir work\B04\demo
+
+# self-test + Swing smoke test (no reference client involved)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
+`
+
+Shell config path: <data-dir>\ZeroDay\shell.properties (sorted key=value, written via temp file + atomic move). Stack decision and limits: docs/architecture.md ADR-B04-001; batch report: eports/B04-core-runtime.md.

@@ -37,6 +37,7 @@ credentials/
 *.har
 
 # === 构建与依赖产物 ===
+/build/
 node_modules/
 **/node_modules/
 bin/

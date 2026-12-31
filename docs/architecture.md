@@ -75,3 +75,10 @@ ZeroDay.jar（根目录）
 - 依赖：`docs/dependencies.md`
 - 未知项与验证：`docs/open-questions.md`
 - 工具：`tools/README.md`、`tools/inspect_reference.py`
+
+## B04 stack decision (ADR-B04-001, 2027-01-01)
+
+- **Decision**: implement the candidate shell as a dependency-free **Java 8 + Swing** desktop application; compile with JDK 8, run on Java 8 runtime; no third-party libraries, no reference binary, no Minecraft/Forge runtime linkage.
+- **Why**: B02 evidence identifies Java 8 as the reference runtime family (jre1.8.0_481, class files, LWJGL/Minecraft stack). A true Minecraft/Forge/LWJGL stack would require third-party/proprietary game resources and libraries that this repository cannot lawfully treat as its own and cannot fetch in the offline environment. Java 8 keeps the language/runtime family and a verifiable one-command build; Swing provides a real, testable shell window without external deps.
+- **Consequence / risk**: B04 cannot claim visual parity for Minecraft-rendered screens; it implements only the shell structure (window title ZeroDay B22.2, main menu, shallow navigation, config, logging/exit) and owns a shell-only ZeroDay/shell.properties under the data dir. It does not call the reference client or reuse original assets. Parity for business features (F-023/F-024, world, ClickGUI) remains future work; B04 matrix rows stay UNTESTED/BLOCKED.
+- **Verification**: scripts/build.ps1, scripts/test.ps1 (config roundtrip + Swing smoke), report eports/B04-core-runtime.md.
