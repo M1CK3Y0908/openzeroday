@@ -176,3 +176,8 @@ B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。�
 - `run_parity.py run --target reference` 新增 `--template/--game-dir/--copy-from/--world-flow/--timeout/--driver-out`；`scripts/test-parity.ps1` 透传。无这些参数时仍 BLOCKED（不自动在宿主运行）。
 - 实测一次 startup/recovery 探针：`result=OBSERVED`、exit 0（不是 PASS）；title 9.84s、`Startup took` 11746ms、OOM 屏自动点 Back、main menu reached。结果 `parity/results/B03-reference-driver-wired*.json`，原始截图/日志移到 `evidence/B03-wired1/`。
 - 仅验证了 startup 捕获路径；case 仍不因此变为 PASS/UNTESTED 以外的状态；world-flow 的 wired 路径未单独重跑。
+
+## 17. 2027-01-01 01:12：纠正 F-023-001 目标（EV-B03-030）
+
+- 用户指出此前搜索 NoFall 但点击了 Baritone（另一个结果）。world18：搜索 NoFall → 点击 **NoFall 结果行**（客户区 (278,373)）→ ESC x2 → HUD 无 NoFall；重开再搜/再点 → HUD 中 NoFall 回到 (730,33)。Configuration.txt 仍 true（未落盘）。
+- 已改写 parity/goldens/B03-module-toggle.json（SHA-256 $h）和 T-F-023-001 的 expected/tolerance；EV-B03-024 的 Baritone 观察标注为错误目标，不再作为本黄金依据。

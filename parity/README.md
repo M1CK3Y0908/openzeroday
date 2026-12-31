@@ -18,7 +18,7 @@
 | `goldens/B03-startup-and-world.json` | 5 条 P0 的参考黄金（来自 3 次 startup/recovery + 3 次 world-flow） |
 | `goldens/B03-modules-and-persistence.json` | 4 条 P0 的参考黄金（元数据 / 137 模块 / 配置持久化 / 世界持久化） |
 | `goldens/B03-error-and-multiplayer.json` | 2 条错误路径黄金（缺依赖 / 多人不可达） |
-| `goldens/B03-module-toggle.json` | F-023-001 模块切换黄金（ClickGUI 搜索→Baritone HUD 开关） |
+| `goldens/B03-module-toggle.json` | F-023-001 模块切换黄金（ClickGUI 搜索 NoFall→点击 NoFall 结果→HUD NoFall 开关；2027-01-01 纠正目标） |
 | `results/B03-reference-driver-runs.json` | 6 次 driver 运行的机器可读摘要（EV-B03-018） |
 | `selftest/*.json` | **合成** fixture（非参考黄金），用于比较器自检/负向对照 |
 | `results/B03-selftest.json` | 比较器自检结果（PASS，只针对合成数据） |

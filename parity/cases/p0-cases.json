@@ -245,63 +245,63 @@
         "再切换回原状态"
       ],
       "expected": {
-        "initial": {
-          "config_baritone_toggled": false,
-          "hud_contains_baritone": false,
-          "config_sha256": "5188E5F11656AFA23F4345BE731F1A0C61D361A584B7C87F37CDBCDF78CA577A"
-        },
         "search": {
           "query": "NoFall",
           "result_titles_ocr_contains": [
             "Baritone",
             "NoFall"
           ],
-          "results_screenshot_y": [
-            322,
-            397
-          ]
-        },
-        "action": {
-          "click_target": "Baritone result row",
-          "client_coords": [
-            300,
-            315
-          ]
-        },
-        "after_enable": {
-          "hud_top_right_ocr": "Baritone",
-          "hud_box_screenshot": [
-            783,
-            33,
-            78,
+          "target": "NoFall",
+          "target_title_box_screenshot": [
+            260,
+            397,
+            52,
             15
           ]
         },
+        "initial": {
+          "config_nofall_toggled": true,
+          "hud_nofall_after_restore": {
+            "ocr": "NoFall",
+            "box_screenshot": [
+              730,
+              33
+            ]
+          }
+        },
+        "action": {
+          "click_target": "NoFall result row (not Baritone)",
+          "client_coords": [
+            278,
+            373
+          ]
+        },
         "after_disable": {
-          "hud_top_right_ocr": null,
-          "chat_contains": "Baritone"
+          "hud_contains_nofall": false
+        },
+        "after_reenable": {
+          "hud_nofall": {
+            "ocr": "NoFall",
+            "box_screenshot": [
+              730,
+              33
+            ]
+          }
         },
         "config_file_after": {
-          "baritone_toggled": false,
-          "note": "toggle is in-memory only; file not rewritten"
-        },
-        "tabgui_cross_check": {
-          "category": "Render",
-          "key": "DOWN x3 then RIGHT",
-          "highlighted_row": "RearViewMirror",
-          "hud_after_enable": "RearViewMirror at screenshot (712,33)",
-          "config_after": false
+          "nofall_toggled": true,
+          "note": "toggle is in-memory only; Configuration.txt remained unchanged (SHA 5188E5F1...577A, mtime 2026-11-07 11:48:17)"
         }
       },
-      "tolerance": "OCR result titles Baritone/NoFall; click Baritone result row; enabled feedback = top-right HUD entry Baritone (OCR box ~x783,y33 screenshot); second click removes HUD entry; Configuration.txt remains unchanged (in-memory only).",
+      "tolerance": "Search results OCR contain Baritone + NoFall; click target is the NoFall result row (client 278,373), NOT Baritone; after toggle HUD no longer contains NoFall; toggling again via search restores HUD NoFall at screenshot box (730,33). Configuration.txt remains unchanged (in-memory only).",
       "implementation_result": null,
       "status": "UNTESTED",
       "blocked_reason": null,
       "evidence": [
-        "EV-B03-024",
+        "EV-B03-030",
         "EV-B03-025"
       ],
-      "notes": "不假设任何模块名 | B03 golden 2026-12-31 via ClickGUI search: foreground SendKeys NoFall -> click Baritone result -> ESC x2 -> HUD Baritone; toggle back removes it; config file not written.",
+      "notes": "不假设任何模块名 | B03 golden 2026-12-31 via ClickGUI search: foreground SendKeys NoFall -> click Baritone result -> ESC x2 -> HUD Baritone; toggle back removes it; config file not written. | CORRECTED 2027-01-01: search NoFall -> click the NoFall result row (client 278,373); earlier EV-B03-024 clicked Baritone (wrong target). HUD NoFall disappears/reappears; config unchanged.",
       "golden_file": "parity/goldens/B03-module-toggle.json"
     },
     {

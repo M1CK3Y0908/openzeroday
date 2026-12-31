@@ -254,3 +254,8 @@
 
 - 提交：`500980a6d9453660c1862f169315d3d6daa27a01` — `B03: wire reference driver into run harness`（9 files changed, 323 insertions(+), 12 deletions(-)）。
 - 推送：`38ef8df..500980a  main -> main`；本 §31 补记形成紧随其后的记录提交并再推送。
+
+## 32. 2027-01-01 01:12：用户纠错——F-023-001 黄金改用 NoFall 结果（EV-B03-030）
+
+- 用户指出“搜索 nofall 但点了其他（Baritone）”。此前 §22 的 Baritone 操作是错误目标；T-F-023-001 黄金已改写为 **NoFall 自身结果行**（截图标题框 (260,397)，客户区点击 (278,373)）。world18：点击后 HUD 无 NoFall，重开搜索且为空、再搜再点后 HUD OCR NoFall 回到 (730,33)；Configuration.txt 仍 true（内存态）。
+- 改写 parity/goldens/B03-module-toggle.json（新 SHA-256 $h）和 case expected；新增 EV-B03-030、evidence/B03-nofall-* 截图/notes，docs/runtime-observations.md §11、docs/test-strategy.md §17。矩阵仍 12 UNTESTED / 3 BLOCKED / 0 PASS。EV-B03-024 的 Baritone 交互仅作错误目标记录。

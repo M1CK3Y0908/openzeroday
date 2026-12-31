@@ -107,3 +107,8 @@
 - 点击客户区 (422,222) 后，该框亮像素 **280 → 77**（截图区域 414..433 × 248..261），勾选标记消失；OCR 的 `w` 实为 “Allow” 一部分，不能代表勾选。
 - 但 `Settings.json` 仍 `Baritone:Allow Break:true`（SHA AC963D99…18E6、mtime 2026-12-30 22:58:07 未变）→ 内存态改变、未写文件。
 - 再次点同一位置两次、移开鼠标后，亮像素仍 77/78/76，**未能恢复初始值** → T-F-024-001 黄金未完成（需要确认值并恢复）。矩阵仍 12/3。
+
+## 11. 2027-01-01 01:12：F-023-001 黄金纠正（EV-B03-030）
+
+- 用户指出先前“搜索 NoFall 但点击了其他（Baritone）”。world18 改用 **NoFall 自己的结果行**：搜索 `NoFall`（结果含 Baritone 与 NoFall）；点击截图 (260,397) 的 NoFall 标题（客户区 (278,373)）→ ESC x2 → HUD 无 NoFall；重开搜索框为空，再搜/再点 NoFall → HUD OCR `NoFall` 在 (730,33)。
+- `Configuration.txt` NoFall 仍 true（同 SHA 5188E5F1…577A、mtime 未变）→ 内存切换；已改写 `parity/goldens/B03-module-toggle.json` 与 `T-F-023-001` expected。EV-B03-024 的 Baritone 操作记为错误目标观察，不再作为本黄金。
