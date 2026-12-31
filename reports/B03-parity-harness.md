@@ -182,3 +182,8 @@
 - **T-F-001-002 缺依赖**（EV-B03-021）：从模板 classpath 移除 `guava-17.0.jar` 启动快照副本 → 25 s 无 `ZeroDay B22.2` 窗口；stderr `NoClassDefFoundError: com/google/common/collect/Lists`（`zeroday.iekfwgtfyplv.$jnicClinit(…:1008)` → `Main.main(…:12)`，Caused by `ClassNotFoundException`）；stdout 0 B。driver 把无窗口报告为 `BLOCKED/timeout`；子进程已退出但退出码/耗时未采。
 - 黄金 `parity/goldens/B03-error-and-multiplayer.json`（SHA-256 `CBF73ECC…628E`），案例 `T-F-001-002`、`T-F-041-002` 转 `UNTESTED`。矩阵：**11 UNTESTED / 4 BLOCKED / 0 PASS**。剩余 4 条为 F-023-001/002 模块开关/持久化与 F-024-001/002 设置编辑/持久化。
 - 新证据 `EV-B03-020`…`EV-B03-022`；更新 `docs/evidence-index.md`、`docs/test-strategy.md` §13、`docs/parity-matrix.md`、`STATUS.md`、`README.md`、`parity/README.md`。
+
+## 19. Git（错误路径黄金）
+
+- 提交：`065c551c09def6176c9c89e24757ad061855ac39` — `B03: add missing-dependency and multiplayer error goldens`（9 files changed, 140 insertions(+), 25 deletions(-)）。
+- 推送：`a910eba..065c551  main -> main`；本 §19 补记形成紧随其后的记录提交并再推送。状态：11 `UNTESTED` / 4 `BLOCKED` / 0 `PASS`。
