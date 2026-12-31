@@ -15,7 +15,7 @@
 | B07 | 其余功能补齐 | `TODO` | B06 `DONE` | — | P1/P2、导入导出、插件、快捷键、本地化等 |
 | B08 | 加固与兼容性 | `TODO` | B05/B06/B07 `DONE` | — | 边界、性能、离线、安全审查 |
 | B09 | 发布与最终验收 | `TODO` | B08 `DONE` | — | 干净机器复现、最终报告、打标签 |
-| D01 | 原 JAR 反混淆与反编译（用户 2027-01-01 指令，B00–B09 计划外的新轨道） | `IN_PROGRESS` | 用户指令；参考 JAR 已哈希固定 | [reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) | 二轮：ASM 去调试属性后重反编译 → `work/deobf/vine_clean/`（3,975 `.java`/95.9MB）；机械修复后 **语法错误 0**，语义错误（**改 unsynth jar 后真值**）25,425→…→10,846→**18,517**（synthetic 隐藏解除）→17,886→17,216（反编译源码仍未可构建）；另建字节码签名 stub src `work/stubsrc`（8,310 `.java`，javac **0 error**、stub.jar 4.68MB，**非行为等价**）；工具 `tools/deobf/`；**JNIC**：3 类/20 个 native 方法（U91ACdkw/fryqoengdjbkepmuxe/iekfwgtfyplv，`dev/jnic/lib/*.dat` 裸原生库），jnic_N↔方法映射已定，已有专用工具（jnic-research）为更新变体不完全适用；见 [docs/deobfuscation.md](docs/deobfuscation.md) |
+| D01 | 原 JAR 反混淆与反编译（用户 2027-01-01 指令，B00–B09 计划外的新轨道） | `IN_PROGRESS` | 用户指令；参考 JAR 已哈希固定 | [reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) | 二轮：ASM 去调试属性后重反编译 → `work/deobf/vine_clean/`（3,975 `.java`/95.9MB）；机械修复后 **语法错误 0**，语义错误（**改 unsynth jar 后真值**）25,425→…→10,846→**18,517**（synthetic 隐藏解除）→17,886→17,216→15,399→14,798（反编译源码仍未可构建）；另建字节码签名 stub src `work/stubsrc`（8,310 `.java`，javac **0 error**、stub.jar 4.68MB，**非行为等价**）；工具 `tools/deobf/`；**JNIC**：3 类/20 个 native 方法（U91ACdkw/fryqoengdjbkepmuxe/iekfwgtfyplv，`dev/jnic/lib/*.dat` 裸原生库），jnic_N↔方法映射已定，已有专用工具（jnic-research）为更新变体不完全适用；见 [docs/deobfuscation.md](docs/deobfuscation.md) |
 
 ## 当前阻塞
 

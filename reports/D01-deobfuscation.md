@@ -232,3 +232,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - **真值基线：18,517 错误**（此前 10,843 被隐藏）。之后重跑已有效的批量修复：super 首语句 895 → 17,886；转换修复 1,850 行（int↔boolean 等）→ **17,216**（修了 1 处语法伤 Es6zSyziftJi.java:702）。
 - 现行错误（17,216）：cannot find symbol 8,547；int→boolean 2,393；boolean→int 430；non-static in static ~500；ambiguous 130；boolean→short 129；enum 实例化 124；incomparable 90；illegal start of type 89 等。
 - 注：`work/stubsrc`（0 error 骨架）不受影响；其编译不需 ZeroDay.jar。
+
+## 20. 2027-01-02：在去 synthetic 真值基线上重跑修复（17,216 → 14,798）
+
+- `fix_bool_casts.py` 重跑：400 文件 2,365 行 `(boolean)int` 强转 → `((expr) != 0)`（这些 cast 之前被其他错误遮蔽没被修到）→ 15,399。
+- 由此冒出 `incomparable types: boolean and int` 516：把比较里的 `0` 换 `false`（`x != false` 合法）→ 修 515 行；`fix_conversions2.py` 再包 boolean→short/int 等 537 行。期间一处多行实参被二次包装弄坏（`phtlblozusottieezlbzqudub.java:533`，来自 vine_clean 原句 `(boolean)((-412 & -1057) - var100)`) → 手工重建 → 编译通过。
+- 结果：**17,216 → 15,399 → 14,798**（0 语法错误）。剩余大项：cannot find symbol 8,550；incomparable int/boolean 452；non-static in static ~500；boolean→int 89；enum 实例化 124；ambiguous 130；illegal start of type 89；constructor 不匹配等。
