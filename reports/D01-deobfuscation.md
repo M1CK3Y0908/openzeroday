@@ -252,3 +252,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
   - `scripts/build.ps1` 原来递归编译 `src/main/java` 下所有 `.java`；加入还原树后会直接编到 14,798 错误。改为只编译 B04 shell 包 `src/main/java/org/openzeroday/shell`；重跑 `scripts/test.ps1` → `B04 SHELL SELFTEST PASS` / `B04 SHELL SMOKE PASS` / `B04 SHELL TEST PASS`（exit 0）。
   - 发现 `scripts/test.ps1` 的 selftest 目录 `work/B04/selftest` 残留上一次的 `shell.showFps=false` 时第二次运行会 `AssertionError: check failed: default showFps`（不是新回归，是测试不幂等）。已在 `test.ps1` 运行前清掉 `work/B04/selftest`；清理后复跑通过。
 - 下一步不变：继续按类别修 14,798 个语义错误（cannot find symbol 中 7,626 个是 variable，最大项：Vineflower 丢局部变量声明 / 构造器 `this(...)` 实参未定义）；字符串解密；标识符重命名。`work/stubsrc` 的 0-error 签名骨架仍是“可编译但无行为”的对照，不是还原结果。
+
+## 22. 2027-01-02 本轮 Git 与自检
+
+- 提交：`b5bb79288801e35030a455dec54343d019929cd1` — `D01: assemble restored source tree under ignored src`（11 files changed, 213 insertions(+), 7 deletions(-)）。
+- 推送：`git push origin main` → `0a45180..b5bb792  main -> main`（exit 0）。
+- 自检：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check.ps1` → `OpenZeroDay repository check passed: 24 baseline files; 10 batch states; no forbidden tracked files.`；`git diff --check` 无输出。
+- 测试：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1` 连续两次 → `B04 SHELL SELFTEST PASS` / `B04 SHELL SMOKE PASS` / `B04 SHELL TEST PASS`（exit 0）；`python tools\deobf\verify_restored.py` → `rc 1 seconds 50.1 errors 14798 files 3979`。
+- 工作区：还原树 `src/main/java/zeroday/` 被 `.gitignore` 忽略、未入库；本 §22 记录形成紧随其后的 `D01:` 记录提交并推送。
