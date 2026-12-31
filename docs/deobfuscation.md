@@ -80,3 +80,13 @@
 | `mcyuvitsf` | `z19/zeroday/mcyuvitsf.java` | 807,504 B | — |
 
 每个 `zNN/` 目录含该块 120 个类（`z33` 15 个）；`work/deobf/chunks/chunks.json` 记录每块范围。全部位于 `.gitignore` 的 `work/` 下，**未入库**。
+
+## 8. 第二轮：剥离调试属性 + 语法修复（2027-01-01 晚）
+
+- 第一轮 `vine_chunks` 的问题：Vineflower 在部分方法里把参数/局部变量引用写成裸数字（如 `0.length`、`2 = c ^ 2;`），并伴随大量由调试名造成的非法标识符。
+- 修正：用 ASM 9.7.1 写 `tools/deobf/StripDebug.java`（`ClassReader.SKIP_DEBUG` → `ClassWriter`），对 `zeroday/` 全部类去掉 LVT/MethodParameters/SourceFile/行号等调试属性；再按原 120 类分块反编译到 `work/deobf/vine_clean/`（34 块；33 块直接成功；`z06` 600 s 超时 → 拆 12 个 10 类子块 → `q09` 超时 → 拆 10 个单类 → 只剩 `zeroday/U91ACdkwbFAo4r0AUBbplB` 超时 → 给 Vineflower 加 `--max-time-per-method=20` 后 **22.5 s 成功**，输出 623,059 B）。
+- 结果：**3,975 个 `.java` / 95.9 MB**；裸数字变量名基本消失（`var0.length` 正常）。
+- 自动清洗（`work/deobf/sanitize_all.py`，每条规则都来自实际 javac 报错）：`b<"g">(...)`→`b(...)`（14,483 处）、顶层 `static class` 去 static（3,415）、无常量 enum 补 `;`（35）、关键字方法名 `volatile`/`class`/`short`/`protected`/`throws` 改名、interface 静态块→静态方法+触发字段（9 个文件）、interface 无初值字段补默认值、`new X;`→`new X();` 与 `<init>` resugar 修复（144）、数字内部类名引用（`new 1(...)`→`Outer$1(...)`，11）、点号嵌套类引用→`$`（1,434）、int→boolean 的 `(boolean)` 强转修补（9,146 行）。
+- 编译（`javac` JDK 8；cp = 41 个参考 library + ZeroDevelopSDK + `ZeroDay.jar` 仅用于非 `zeroday` 的第三方类）：**语法错误 0**；语义错误 **36,729 → 25,425**（本记录时的状态）。
+- 剩余主要错误：`cannot find symbol` 7,381、`call to super must be first statement in constructor` 2,931、`boolean cannot be converted to int` 2,534、`int cannot be converted to boolean` 1,862、`return outside method` 1,467、`enum types may not be instantiated` 1,312 等（详见 `work/buildcheck2/javac.log`，忽略）。
+- 结论：**尚未达到“完整可构建 src”**；当前最好成果是“语法干净、仍需一轮语义修复”的 `work/buildcheck2/src`（忽略，未入库）。

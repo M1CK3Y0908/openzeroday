@@ -15,7 +15,7 @@
 | B07 | 其余功能补齐 | `TODO` | B06 `DONE` | — | P1/P2、导入导出、插件、快捷键、本地化等 |
 | B08 | 加固与兼容性 | `TODO` | B05/B06/B07 `DONE` | — | 边界、性能、离线、安全审查 |
 | B09 | 发布与最终验收 | `TODO` | B08 `DONE` | — | 干净机器复现、最终报告、打标签 |
-| D01 | 原 JAR 反混淆与反编译（用户 2027-01-01 指令，B00–B09 计划外的新轨道） | `IN_PROGRESS` | 用户指令；参考 JAR 已哈希固定 | [reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) | 分块 Vineflower 反编译 `zeroday/` 3,975 个类 → `work/deobf/vine_chunks/`（忽略，不入库）；工具 `tools/deobf/`；见 [docs/deobfuscation.md](docs/deobfuscation.md) |
+| D01 | 原 JAR 反混淆与反编译（用户 2027-01-01 指令，B00–B09 计划外的新轨道） | `IN_PROGRESS` | 用户指令；参考 JAR 已哈希固定 | [reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) | 二轮：ASM 去调试属性后重反编译 → `work/deobf/vine_clean/`（3,975 `.java`/95.9MB）；机械修复后 **语法错误 0**，语义错误 25,425，**尚未可构建**；工具 `tools/deobf/`；见 [docs/deobfuscation.md](docs/deobfuscation.md) |
 
 ## 当前阻塞
 

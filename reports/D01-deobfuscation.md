@@ -92,3 +92,12 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 分支/远端：`main` → `origin`（`https://github.com/M1CK3Y0908/openzeroday`）
 - `git status`：提交前为 8 个预期文件；反编译产物位于被忽略的 `work/deobf/`（未入库）。`scripts/check.ps1` 通过（`24 baseline files; 10 batch states; no forbidden tracked files`）、`git diff --check` 通过。
 - 推送：`git push origin main` → `03bdd37..5a315e0  main -> main`；`git ls-remote origin refs/heads/main` 返回 `5a315e0f32277a117a2fb71d3252724438b1831b`。本 §7 的补记形成紧随其后的 `D01:` 记录提交并再次推送；最终工作区应为空（`scripts/check.ps1 -RequireClean`）。
+
+## 8. 2027-01-01 晚：剥离调试属性后的重反编译 + 语法修复（未达可构建）
+
+- 第一轮 Vineflower 输出有裸数字变量名（`0.length`、`2 = c ^ 2;`）与非法标识符。新增 `tools/deobf/StripDebug.java`（ASM `ClassReader.SKIP_DEBUG`）去掉 LVT/MethodParameters 等调试属性后重反编译 → `work/deobf/vine_clean/`：**3,975 `.java` / 95.9 MB**。
+- 重反编译：33/34 块一次成功；`z06` 超时（600 s）→ 10 类子块 → `q09` 超时 → 单类 → 仅 `zeroday/U91ACdkwbFAo4r0AUBbplB` 仍超时；Vineflower `--max-time-per-method=20` 22.5 s 成功（623,059 B，替代 CFR 版本）。
+- 清洗（`work/deobf/sanitize_all.py`）：`b<"g">(`→`b(` 14,483；顶层 static 3,415；enum `;` 35；关键字方法名；interface 静态块 9 文件；resugar 144；数字内部类 11；点号嵌套类→`$` 1,434；`(boolean)` 强转修补 9,146 行。
+- 编译：**语法错误 0**；语义错误 36,729 → **25,425**（`work/buildcheck2/javac.log`）。主要剩余：cannot find symbol 7,381 / super 必须第一条 2,931 / boolean↔int 2,534+1,862 / return outside method 1,467 / enum 实例化 1,312 等。
+- **结论：仍未出现“完整可构建 src”**。下一轮继续：super 首语句重排、boolean→int、return outside method、enum 实例化、cannot find symbol 等语义修复；当前源在 `work/buildcheck2/src`（忽略，未入库）。
+- 证据：`EV-D01-003`。
