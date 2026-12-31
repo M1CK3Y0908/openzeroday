@@ -61,6 +61,7 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 汇总：主批次 34 块：**33 块成功**（z00–z05、z07–z33 → 3,855 个 `.java`），**z06 整块卡死**（605.7 s 无输出，手工终止）。z06 的 120 类拆 12 个 10 类子块：11 子块成功（110 类），**q09 超时 180 s**；q09 再拆 10 个单类：9 个成功（9 类），**`zeroday/U91ACdkwbFAo4r0AUBbplB` 超时 120 s**；这最后 1 类改用 **CFR 0.152** 反编译成功（34 s，输出 `work/deobf/cfr_one/zeroday/U91ACdkwbFAo4r0AUBbplB.java`，36,391 B，其中 `<clinit>` 标注 `Unable to fully structure code`），复制为 `work/deobf/vine_chunks/z06/zeroday/U91ACdkwbFAo4r0AUBbplB.java`。**合并后最终：3,975 个 `.java` / 96.9 MB / 2,869,987 行**（Vineflower 3,974 类 + CFR 1 类）。
 - 失败/告警统计（所有 `zNN.log` 合计）：56 份日志（主 34 + z06 子块 12 + q09 单类 10）合计：`couldn't be decompiled` **1,700** 处、`parsing failure!` 1,668、`Heavily obfuscated exception ranges` 653、`Statement cannot be decomposed` 1,594、`Irreducible statement too complex` 132；**743 个 `.java` 含 `Couldn't be decompiled` 标记**；582 个 `.java` <1 KB、1,012 个 <2 KB（多为内部类/极小类/空壳）。汇总证据：`work/deobf/summary.json`（SHA-256 `96341750…F1C3`）。
 - 产物位置（忽略）：`work/deobf/vine_chunks/zNN/zeroday/*.java`；汇总 `work/deobf/chunk-results.json`。
+- 关键类位置（忽略）：`work/deobf/vine_chunks/z29/zeroday/wozrbir.java`（1,047,901 B，主业务类）、`z13/zeroday/foggy1107.java`（259,071 B，字符串解密入口）、`z23/zeroday/princekin2765.java`（11,149,273 B，最大输出）；详见 `docs/deobfuscation.md` §7。
 
 ## 4. 矩阵变化
 

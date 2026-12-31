@@ -67,3 +67,17 @@
 2. 标识符重命名：用 `Configuration.txt` 的 137 个模块名、`Settings.json` 的 292 个设置名、ClickGUI 分类/坐标/运行时 HUD，结合 `Module` 子类（152 个直接子类，`xbmi…`）的 `registerSettings()`/`getCategory()` 字符串，建立类↔模块映射，再批量重命名。
 3. 反编译失败方法：用 CFR 0.152/其他工具补反编译并与 Vineflower 结果对比；必要时对 `--only` 单类用更多内存处理。
 4. 若继续 B03/B04：需用户重新指定；B03 仍有 3 条 `BLOCKED` 黄金、12 条 `UNTESTED`；B04 壳层路线已暂停。
+
+## 7. 反编译产物关键位置（被忽略的 `work/deobf/vine_chunks/`）
+
+| 混淆类 | 文件 | 大小 | 备注 |
+| --- | --- | ---: | --- |
+| `wozrbir` | `z29/zeroday/wozrbir.java` | 1,047,901 B | 最大业务类之一（B02 观察 `wozrbir extends FX0k7`，并用 `foggy1107.a(...)` 解密字符串） |
+| `FX0k7` | `z01/zeroday/FX0k7.java` | 138,112 B | `wozrbir` 的父类（B02：`wozrbir extends FX0k7`） |
+| `foggy1107` | `z13/zeroday/foggy1107.java` | 259,071 B | 字符串解密入口 `a(long,long,Object)`（大量类调用） |
+| `princekin2765` | `z23/zeroday/princekin2765.java` | 11,149,273 B | 全树最大输出（单类 11 MB） |
+| `pnwcvekwfsxzmveuio` | `z23/zeroday/pnwcvekwfsxzmveuio.java` | 898,100 B | — |
+| `mcyuvitsf` | `z19/zeroday/mcyuvitsf.java` | 807,504 B | — |
+
+每个 `zNN/` 目录含该块 120 个类（`z33` 15 个）；`work/deobf/chunks/chunks.json` 记录每块范围。全部位于 `.gitignore` 的 `work/` 下，**未入库**。
+
