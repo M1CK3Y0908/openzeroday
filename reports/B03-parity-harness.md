@@ -211,3 +211,9 @@
 - 提交：`85144763cc609251a72e35c34e7ab1841d8e3433` — `B03: add module toggle golden via ClickGUI search`（10 files changed, 160 insertions(+), 18 deletions(-)）。
 - 推送：`23e290a..8514476  main -> main`；本 §23 补记形成紧随其后的记录提交并再推送。状态：12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`。
 - 清理：CFR 遗留的未跟踪 `--log=ERROR/` 解包目录已移到 ignored `work/B03/cfr-log-error-extracted/`；未入库。
+
+## 24. 2026-12-31 20:47：F-024 设置面板发现（EV-B03-026，未取得黄金）
+
+- world12：`NoFall` 搜索后**右键** Baritone 结果 → 打开设置面板（OCR：`Player / Baritone / … Break / Allow Sprint / … Assume Jesus`）；`Settings.json` 有 `Baritone:Allow Break:true`、`Allow Sprint:true`、`Assume Jesus:false`（SHA AC963D99…18E6，mtime 2026-12-30 22:58:07）。
+- 左键点 `Assume Jesus` 标签 (470,420)：`Settings.json` 不变，截图 OCR/像素计数无可验证变化（“w” 差异为 OCR 噪声），ESC x2 后仍不变 → **无编辑黄金**。world11 的 world-flow `PARTIAL`（in-world 已 Game menu），弃用；world12 OBSERVED。
+- 新增 `EV-B03-026`、`docs/runtime-observations.md` §9，证据 `evidence/B03-f24-settings-notes.txt`/`B03-f24-settings-panel.png`/`B03-f24-after-click-assume-jesus.png`/`B03-f24-Settings.json`。矩阵保持 12 UNTESTED / 3 BLOCKED / 0 PASS。

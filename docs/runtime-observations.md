@@ -92,3 +92,11 @@
 - **TabGUI 交叉验证**：Render 模块列表 OCR 顺序为 `Gui, Hotbar, ArrayList, RearViewMirror, HentaiExplorer, …`（x≈178，y=170..430）。world9 中 DOWN x3 高亮 y248=RearViewMirror，再 RIGHT 后右上 HUD 在 `(712,33)` 出现 `RearViewMirror`；world10 中已切回。**ENTER/SPACE 不是 TabGUI 按键**（静态 switch 仅 200/208/205/203）。
 - **持久化仍 BLOCKED**：Baritone 确为 ON 后 WM_CLOSE 并等 8s+28s、ESC 菜单/关闭、Save and Quit 都没有改写 `Configuration.txt`。T-F-023-002 仍 `BLOCKED`；F-024 设置编辑尚未尝试。
 - 黄金：`parity/goldens/B03-module-toggle.json`（T-F-023-001）；案例转 `UNTESTED`；矩阵 **12 UNTESTED / 3 BLOCKED / 0 PASS**。备注见 `evidence/B03-f23-golden-notes.txt`。
+
+## 9. 2026-12-31 20:39–20:47：F-024 设置面板发现（EV-B03-026，未取得编辑黄金）
+
+- world12：ClickGUI 搜索 `NoFall` → **右键** Baritone 结果行（客户区 (300,315)）打开设置面板；OCR 看到 `Player / Baritone / Break / Allow Sprint / Assume Jesus` 等。
+- `Settings.json` 对应键：`Baritone:Allow Break:true`、`Baritone:Allow Sprint:true`、`Baritone:Assume Jesus:false`（SHA AC963D99…18E6，mtime 2026-12-30 22:58:07；与 D: 相同）。
+- 左键点击 `Assume Jesus` 标签（客户区 (470,420)）：文件仍 false，hash/mtime 不变；截图 OCR 与像素计数未发现实质变化（“w” 差异是 OCR 噪声，前后 bright=57）。ESC x2 后文件仍不变 → **设置编辑/即时反馈尚未验证**。
+- 下一次需找到实际控件点击区（不是标签）或清空搜索框后重开面板确认状态；未清空搜索框时重开，结果含 AntiAFK/Armor/Baritone，右键 (300,315) 没再打开 Baritone 面板。
+- F-024-001/002 仍 `BLOCKED`；矩阵保持 12 UNTESTED / 3 BLOCKED / 0 PASS。备注 `evidence/B03-f24-settings-notes.txt`。
