@@ -238,3 +238,8 @@
 - 把真实黄金 `parity/goldens/B03-module-toggle.json` 复制到 ignored `work/B03/negative-golden-tampered.json`，篡改 `clickgui_module_toggle.after_enable.hud_top_right_ocr` 为 `TAMPERED-EXPECTED`。
 - `python parity\run_parity.py compare --expected parity\goldens\B03-module-toggle.json --actual work\B03\negative-golden-tampered.json` → **exit 1 / FAIL**，diff 字段 `clickgui_module_toggle.after_enable.hud_top_right_ocr`；结果写入 `parity/results/B03-negative-golden.json`（SHA-256 `9B548107…5A02`）。
 - 新增 `EV-B03-028`，更新 `docs/test-strategy.md` §15、`parity/README.md`。矩阵仍 12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`；B03 仍未 `DONE`（G3 未满足：F-024 两条与 F-023-002 无黄金、`run --target reference` 未接入 driver、OCR/截图容差未做）。
+
+## 29. Git（真实黄金负向对照）
+
+- 提交：`bae91c69a841ebed03957a637b5a63d652e5c2e4` — `B03: add real golden negative control`（5 files changed, 19 insertions(+), 1 deletion(-)）。
+- 推送：`d83e227..bae91c6  main -> main`；本 §29 补记形成紧随其后的记录提交并再推送。
