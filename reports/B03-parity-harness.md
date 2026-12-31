@@ -193,3 +193,8 @@
 - world4：TabGUI 展开后 DOWN+ENTER、SPACE、WM_CLOSE 均未改变 `Configuration.txt`（16 toggled 名单/mtime/哈希）。
 - world5：RSHIFT → ClickGUI 搜索框 → 点击 (254,446) → WM_CHAR 输入 `NoFall`（OCR 占位消失）→ 多轮 RSHIFT/RIGHT；按 L（Sprint keybind=38）与 `[`（PlayerESP keybind=26）各等 2s 后配置仍不变（SHA-256 5188E5F1…577A）。
 - 没有形成 F-023/F-024 黄金；不能据此判断输入有效/无效。新增 `EV-B03-023` 与 `docs/runtime-observations.md` §7；矩阵仍 11 UNTESTED / 4 BLOCKED / 0 PASS。B03 仍 `IN_PROGRESS`。
+
+## 21. Git（F-023/F-024 尝试记录）
+
+- 提交：`f23d4d58d7a0bbcb6f4de1e7b9cdb5f2672f7774` — `B03: record F-023 F-024 interaction attempts`（3 files changed, 13 insertions(+)）。
+- 推送：`a63727a..f23d4d5  main -> main`；本 §21 补记形成紧随其后的记录提交并再推送。
