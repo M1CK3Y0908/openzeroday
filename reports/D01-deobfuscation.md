@@ -119,3 +119,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 结果：**语义错误 17,252 → 16,236（asCollector）→ 14,361**（0 语法错误）。当前 3,976 个 `.java`（含 `VfCompat`）。
 - 剩余最大项：`cannot find symbol` 7,639（其中 variable 7,000、method 595、constructor 30、class 14）；另有 enum 构造器 219、non-static in static 171、final 赋值 ~600、private access 147、override 128、`illegal start of type` 82 等。
 - 仍未达到可构建。
+
+## 11. 2027-01-02 凌晨：final 赋值删除 + 杂项批量修复（14,361 → 12,273）
+
+- 回滚到 `src_backup_preconv` 后按既有脚本重放（fix_conversions → fix_ascollector → fix_conversions2 → patch_badline），恢复 14,361 状态，再对 “cannot assign a value to final variable”（1,337 条、174 文件）做**整条语句删除**（含跨行数组初始化，避免上一版只删首行造成 54 文件语法错误）。
+- 杂项（fix_misc1.py）：给 30 个“常量不带参数但构造器要参数”的 enum 补 `private X(){}` 无参构造器（消除 ~293 条 enum 构造器错误）；全局删除 `@Override` 行 1,166 条（消除 128 条 override 错误）；`!int` → `(x == 0)` 73 行；int→byte/short/char 的 lossy conversion 赋加 cast 61 行。随后修复两处 `!` 替换误伤的调用形式（`(x == 0)()` → `(x() == 0)` 等）。
+- 结果：**语义错误 14,361 → 12,273**（0 语法错误；3,976 个 `.java`）。剩余：cannot find symbol 7,639（variable 7,000/method 595/ctor 30/class 14）；non-static in static 174；private access ~450；no suitable ctor 117；ambiguous 112；illegal start of type 82；enum ctor 74；incomparable boolean/int 73；boolean→int 54 等。
+- 观察：`uuOom...$FTt...` 这类 enum 同时被当成 enum 常量列表 + `new` 实例 + 赋值，属于 Vineflower 对 enum 结构还原错误（“Failed to inline enum fields” 注释），与 `FTt7Q9r1X06urLY` 等跨类引用互相纠缠，是后续要攻的根因型问题。仍未可构建。
