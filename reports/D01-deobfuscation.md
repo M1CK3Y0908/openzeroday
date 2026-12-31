@@ -111,3 +111,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - boolean ↔ int/short/byte/char 转换：`(boolean)0`→`false`、`(boolean)1`→`true`、`(boolean)'\u0000'`→`('\u0000' != 0)`；`if/while (intExpr)`→`!= 0`；int→boolean 赋值 → `((expr) != 0)`；boolean→int/short/byte 赋值 → `((expr) ? 1 : 0)`；共改 4,725 行。
 - 结果：**语义错误 25,425 → 17,252**（仍 0 语法错误）。剩余主要：cannot find symbol 8,655、boolean→int 1,209、boolean→short 471、non-static in static 171、final 赋值 ~600、private access 147、override 128、constructor 相关等。
 - **仍未达到可构建**；继续按类别修复是下一步。
+
+## 10. 2027-01-02 凌晨：asCollector 兼容层 + 布尔转换二次修复（17,252 → 14,361）
+
+- `cannot find symbol: method asCollector`（1,016）：反编译的 invokedynamic bootstrap 把接收者渲染成字符串字面量（如 `"a".asCollector(Object[].class, n)`，共 1,342 处、1,342 个文件）。新增 `zeroday/VfCompat.java`（`asCollector(Object,Class,int)` 桩），并把 `"x".asCollector(` 改写为 `VfCompat.asCollector("x", `。
+- 剩余 boolean→int/short/byte/char 错误（1,932 行）来自第一轮 `(boolean)0`→`false` 之后的赋值；按目标类型二次包装：`((cond) ? 1 : 0)`、`((cond) ? 1L : 0L)`、`(short)((cond) ? 1 : 0)`、`(byte)…`、`(char)…`（1,876 行）。修掉 1 处被误伤的多行实参（手工修复）。
+- 结果：**语义错误 17,252 → 16,236（asCollector）→ 14,361**（0 语法错误）。当前 3,976 个 `.java`（含 `VfCompat`）。
+- 剩余最大项：`cannot find symbol` 7,639（其中 variable 7,000、method 595、constructor 30、class 14）；另有 enum 构造器 219、non-static in static 171、final 赋值 ~600、private access 147、override 128、`illegal start of type` 82 等。
+- 仍未达到可构建。
