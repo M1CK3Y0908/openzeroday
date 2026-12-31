@@ -227,3 +227,8 @@
 
 - world14：设置面板中 `check.png` 模板定位复选框（截图 (416,248..258)）；点击客户区 (422,222) 后该框亮像素 280→77，勾选消失（`Allow Break` 内存态 true→false）；`Settings.json` 仍 true（同 hash/mtime）。再次点击两次并移开鼠标仍 77/78/76，未能恢复 → **T-F-024-001 黄金未完成**。另定位 gear.png 1.0 @ (594,290)、expand.png .952 @ (602,217)。
 - 新增 `EV-B03-027`、`docs/runtime-observations.md` §10、证据 `evidence/B03-f24-checkbox-notes.txt`/`B03-f24-checkbox-before.png`/`B03-f24-checkbox-after.png`。矩阵保持 12 UNTESTED / 3 BLOCKED / 0 PASS；B03 仍 `IN_PROGRESS`。
+
+## 27. Git（F-024 复选框反馈记录）
+
+- 提交：`824eab7cf07621abb3b378b1a95a7cab32fbe865` — `B03: record F-024 checkbox feedback observation`（3 files changed, 13 insertions(+)）。
+- 推送：`a79c428..824eab7  main -> main`；本 §27 补记形成紧随其后的记录提交并再推送。状态：12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`。
