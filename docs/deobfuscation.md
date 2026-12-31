@@ -1,0 +1,69 @@
+# 原 JAR 反混淆与反编译（D01）
+
+- 日期：2027-01-01
+- 触发：用户 2027-01-01 指示“**不要自己重写游戏 而是反混淆jar**”。B04 的自研 Swing 壳层路线暂停（不删除历史提交，不再继续）；改为直接对参考 `ZeroDay.jar` 做反混淆、反编译与源码还原。
+- 输入：`reference/ZeroDay.jar`（59,798,279 B；SHA-256 `136B1EFE1332BCC75F6102A55DB4E05CB99E5B0EF0A0CB39CFFC84B6C352CA12`），分析副本 `work/B02/ZeroDay.jar`（同哈希）。
+- 输出：全部写入被忽略的 `work/deobf/`（**不入库**，AGENTS.md §3/§4：不提交反编译大段输出/原厂资源）。
+- 证据：`EV-D01-001`（流程与反编译结果）、`EV-D01-002`（工具参数与失败/限制）。
+
+## 1. 为什么不是一次性整包反编译
+
+- 整包 `ZeroDay.jar`（13,130 条目、8,219 个 `.class`）一次跑 Vineflower 1.10.1（JDK 17，`--thread-count=8`）：约 2 分钟后 JVM 以退出码 1 结束，观察到的常驻内存 ~6.9 GB；日志 693 KB 停在方法反编译告警后，**没有 `OutOfMemoryError`、没有 hs_err，也没有写出任何 `.java`**。结论：一次性整包在当前机器上不可用。
+- 因此只针对业务/混淆主体 `zeroday/` 包（3,975 个类、41,302,643 B，占全部 class 的 48%）做**分块**：每 120 个类打成只含 `.class` 的小 jar（`work/deobf/chunks/z00.jar` … `z33.jar`，共 34 块），每块独立 JVM（`-Xmx2g`、3 线程并发、3 个 worker）。每块输出到 `work/deobf/vine_chunks/zNN/zeroday/*.java`。
+
+脚本：`tools/deobf/split_jar.py`、`tools/deobf/decompile_chunks.py`（说明见 `tools/README.md`）。
+
+## 2. JAR 构成（实测）
+
+| 顶层包/条目 | class 数 | 说明 |
+| --- | ---: | --- |
+| `zeroday/` | 3,975 | 扁平单包，随机类名；其中 1,085 个含 `$` 内部类；最大的类 1,343,033 B（`wozrbir.class` 893,273 B 等） |
+| `com/`（ViaVersion 等） | 3,364 | 已有正常包名/类名 |
+| `org/`（yaml、cef 等） | 402 | 正常包名 |
+| `de/`（gerrygames） | 264 | 正常包名 |
+| `net/`（optifine、minecraft 等） | 127 | 少数正常名 + 若干截断名（见 §3） |
+| `javaFlacEncoder/` | 40 | FLAC 编码器 |
+| `openauth/` | 33 | 微软认证 |
+| `us/myles/` | 8 | — |
+| `store/` | 2 | ZeroDevelop SDK 存根 |
+| `balliware/`、`Start`、`Updater` 等 | 4 | — |
+
+- 所有 class 为 Java 8（major 52）。
+- `zeroday/` 之外的 4,244 个类保留正常名字（ViaVersion/OptiFine/CEF/YAML 等第三方）。
+- JAR 里还存在 17 个**文件名被截断**的 `net/minecraft/...` 条目（无 `.class` 扩展，例：`net/minecraft/client/renderer/EntityRendere~`、`net/minecraft/client/renderer/RenderGlobal.~`、`net/minecraft/block/state/BlockStateBas~`），像是打包时文件名规范化/损坏的产物；它们不是可加载的类，只作为线索记录。
+
+## 3. 混淆特征（静态实测）
+
+1. **类/成员重命名**：`zeroday/` 全部类为随机字母数字名（`wozrbir`、`AZG5nQYWNoTnm7J1zgj`、`foggy1107`、`FX0k7` …），字段/方法同为随机名（`wY1IDyjPF`、`D3aWJBX9cM` …），并大量使用 `$FTt7Q9r1X06urLY` 之类内部类。`zeroday/` 无子包。
+2. **全量 synthetic/bridge 标记**：类/字段/方法被标成 synthetic；Vineflower 默认 `--remove-synthetic=true` 会把这些成员去掉——实测默认参数反编译 120 个类只得到 200–400 B 的空壳（例：`AZG5nQYWNoTnm7J1zgj.java` 只有 264 B：`public static final class … extends xbmi… { }`）。必须 `--remove-synthetic=false --remove-bridge=false`。
+3. **调试属性仍在但名字已混淆**：class 文件有 `SourceFile`（`wozrbir.java` 等混淆名）、`LineNumberTable`、`LocalVariableTable`、`MethodParameters`；但参数/局部变量名是 `0`、`1` 这类数字（javap 实测 `MethodParameters: Name 0/1`）。Vineflower 直接使用会生成 `final Lookup 1` 这种**非法 Java 标识符**；加 `--use-method-parameters=false --use-lvt-names=false` 后改成 `var0`、`var1`…，输出才是合法 Java。
+4. **字符串加密（invokedynamic）**：字符串常量不存明文。反编译源码里可见类初始化形如
+   `private static transient long b = foggy1107.a(-6124219001994176501L, -4211640277191047977L, MethodHandles.lookup().lookupClass()).a(155779442132688L);`（`FX0k7.java:85`），
+   每个类还带 `b(int, long)` 解密方法 + `b(Lookup, MutableCallSite, String, Object[])` 的 invokedynamic bootstrap；多个类 import `javax.crypto`（DES/CBC）。**反编译出来的字符串仍是加密调用表达式，不是明文**——字符串解密尚未做，是本轨道下一步工作。
+5. **原生保护（JNIC）**：3 个 `zeroday/` 类引用 `jnic`（`U91ACdkw`、`fryqoengdjbkepmuxe`、`iekfwgtfyplv`）；B02 探针显示 `iekfwgtfyplv.<clinit>` 会解包/加载 `dev/jnic/lib/*.dat` 原生库，普通 JVM 下会 VerifyError 或 SecurityException（`EV-B02-006`）。本次只做静态反编译，**没有加载原生库**。
+
+## 4. 结果（实测，`EV-D01-001`）
+
+参见 `reports/D01-deobfuscation.md` §结果。要点：
+
+- 分块版本：34 块、每块 120 类；使用参数 `--remove-synthetic=false --remove-bridge=false --use-method-parameters=false --use-lvt-names=false --skip-extra-files=true --log-level=warn`，JDK 17 + Vineflower 1.10.1，`-Xmx2g`、3 并发。
+- 产出目录（忽略）：`work/deobf/vine_chunks/zNN/zeroday/*.java`；每块日志 `work/deobf/vine_chunks/zNN.log`；汇总 `work/deobf/chunk-results.json`。
+- 结果：主批次 33/34 块成功；z06 拆块后 119/120 类成功，最后 1 类 `zeroday/U91ACdkwbFAo4r0AUBbplB` 用 CFR 0.152 补全（34 s）→ **3,975 个 `.java` / 96.9 MB / 2,869,987 行**。
+- 日志统计：`couldn't be decompiled` 1,700 处、`parsing failure!` 1,668、`Heavily obfuscated exception ranges` 653；743 个文件含失败标记；582 个文件 <1 KB。
+- 证据汇总：`work/deobf/summary.json`（忽略；SHA-256 `96341750…F1C3`）。
+
+## 5. 尚未完成 / 限制
+
+- **标识符仍是混淆名**：本轮只做到“可用 Java 的反编译源码”，没有把类/字段/方法重命名成可读名字。
+- **字符串未解密**：见 §3.4；需要静态复现 `foggy1107`/per-class 解密器（DES + invokedynamic），或改用运行期解密取证。目前不能把反编译里的名字/字符串当成模块名。
+- **部分方法反编译失败**：日志有 `ERROR: Statement cannot be decomposed although reducible!` / `Irreducible statement too complex to be decomposed!` / `Heavily obfuscated exception ranges found!` / `parsing failure!`；失败方法在源码中会以 Vineflower 的 dump 注释/桩出现。CFR 交叉反编译是下一步候选（未做）。
+- **模拟器/映射**：未用 MCP/Mojang 映射对照 Minecraft 1.8 类名；未建立“混淆类 ↔ Minecraft/ZeroDay 模块”的映射表。
+- **未运行**：本轮只做静态反编译；没有运行客户端、没有加载原生库、没有联网。
+- **合规**：反编译源码只在本机被忽略目录，不进入公开仓库；不声称是原厂源码。
+
+## 6. 下一步（建议）
+
+1. 字符串解密：读 `foggy1107.java` 与 per-class `b(int,long)` 实现，复现解密（DES/CBC + 每类种子），批量把 `foggy1107.a(...).a(...)` 表达式替换为字符串字面量，或产出“混淆串→明文”表。
+2. 标识符重命名：用 `Configuration.txt` 的 137 个模块名、`Settings.json` 的 292 个设置名、ClickGUI 分类/坐标/运行时 HUD，结合 `Module` 子类（152 个直接子类，`xbmi…`）的 `registerSettings()`/`getCategory()` 字符串，建立类↔模块映射，再批量重命名。
+3. 反编译失败方法：用 CFR 0.152/其他工具补反编译并与 Vineflower 结果对比；必要时对 `--only` 单类用更多内存处理。
+4. 若继续 B03/B04：需用户重新指定；B03 仍有 3 条 `BLOCKED` 黄金、12 条 `UNTESTED`；B04 壳层路线已暂停。

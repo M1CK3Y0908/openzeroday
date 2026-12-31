@@ -29,6 +29,30 @@
 - 反编译只用于理解结构与读代码，不等同于恢复原厂源码；对反编译结果的说法在文档中标为“静态观察/推断”。
 - B02 只做静态侦察；没有启动客户端 UI/主循环。为验证字符串加密方案，曾在独立的 JVM 进程、带 SecurityManager（禁网络、禁写盘、禁执行、禁原生加载）的探针里加载 `Start` 的静态初始化并读取密钥；未允许加载任何原生库，也未运行 `main()`。详见 `evidence/B02-probe-log.txt`。
 
+## 反混淆/反编译脚本（D01，2027-01-01）
+
+用户 2027-01-01 指示“不要自己重写游戏 而是反混淆jar”后，直接对参考 JAR 做分块反编译：
+
+| 脚本 | 用途 |
+| --- | --- |
+| `tools/deobf/split_jar.py` | 把 `zeroday/` 的 3,975 个类按 120 个一块拆成 34 个只含 class 的小 jar（`work/deobf/chunks/`）；因整包一次反编译会把 JVM 堆涨到 ~7GB 并被终止 |
+| `tools/deobf/decompile_chunks.py` | 逐块调用 Vineflower 1.10.1（JDK 17，`-Xmx2g`，3 并发），产物到 `work/deobf/vine_chunks/zNN/zeroday/*.java`（均被忽略） |
+
+必要的 Vineflower 参数（否则输出不可用）：
+
+- `--remove-synthetic=false --remove-bridge=false`：该构建把所有类/成员标成 synthetic/bridge，默认值会把每个类反编译成 200–300 B 的空壳 stub；
+- `--use-method-parameters=false --use-lvt-names=false`：类文件里的参数/局部变量名是 `0`、`1` 这类数字，直接使用会生成非法 Java 标识符；关掉后得到 `var0`、`var1`…；
+- `--skip-extra-files=true`：不复制资源；`--log-level=warn`：日志可读。
+
+复现（仓库根目录）：
+
+```powershell
+python tools\deobf\split_jar.py --jar work\B02\ZeroDay.jar --prefix zeroday/ --chunk-size 120 --out work\deobf\chunks
+python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deobf\vine_chunks --vineflower work\tools\vineflower-1.10.1.jar --java "C:\Program Files\Java\jdk-17\bin\java.exe" --workers 3
+```
+
+结论与限制见 `docs/deobfuscation.md`。反编译产物只写入被忽略的 `work/deobf/`，不入库。
+
 ## 已知限制
 
 - 参考 JAR 的绝大部分业务字符串由类内 `DES/CBC/PKCS5Padding` + `invokedynamic` 动态解密；B02 未完成全量字符串还原，模块名称/描述仍为 `UNKNOWN`。

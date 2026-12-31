@@ -1,0 +1,92 @@
+# D01 — 原 JAR 反混淆与反编译（进行中）
+
+- **状态**：`IN_PROGRESS`（用户 2027-01-01 指示“**不要自己重写游戏 而是反混淆jar**”后新增的轨道）
+- **日期**：2027-01-01
+- **一句话结论**：按用户指令停止自研 Swing 壳层，改为直接对参考 `ZeroDay.jar` 的 `zeroday/` 包（3,975 个混淆类）做**分块 Vineflower 反编译**，产出可读 Java 源码到忽略目录 `work/deobf/vine_chunks/`（3,975 个 `.java`、96.9 MB）；但**标识符仍是混淆名、字符串仍是加密调用**，尚未完成重命名与字符串解密——本报告不把“反编译出了源码”写成“已还原源码”。
+- **上一批次**：B03 `IN_PROGRESS`、B04 `BLOCKED`（用户改向，路线暂停）
+- **下一批入口**：D01 的字符串解密 + 标识符重命名（见 §6）
+
+## 1. 方向变更（用户指令）
+
+- 用户 2027-01-01：“**不要自己重写游戏 而是反混淆jar**”。
+- 按此指令：
+  - B04 自研 Java 8 Swing 壳层路线**暂停**（历史提交 `be202ae` / `6a1f839` / `03bdd37` 保留，不回滚已推送历史）；`STATUS.md` 中 B04 改为 `BLOCKED`（路线暂停，不是完成）。
+  - 本会话之前未提交的 B04 候选驱动实验（`candidate_driver.py`、`UiFlowProbe.java`、相关脚本/文档改动）已 `git stash`（本地，未提交、未推送；`B04 candidate-driver work paused...`）。
+  - 新轨道 **D01**：直接反混淆/反编译 `ZeroDay.jar` 还原源码，不再从零重写游戏。
+- 合规边界不变：反编译产物只放被忽略的 `work/deobf/`，不提交到公开仓库（AGENTS.md §3/§4）；不运行原生库、不启动客户端、不联网。
+
+## 2. 交付物（本批）
+
+| 文件 | 说明 |
+| --- | --- |
+| `tools/deobf/split_jar.py` | 把 `zeroday/` 的 3,975 个 `.class` 按 120 个一块拆成 34 个小 jar（只含 class）到 `work/deobf/chunks/`；含 `chunks.json` 元数据 |
+| `tools/deobf/decompile_chunks.py` | 分块 Vineflower 反编译（每块独立 JVM `-Xmx2g`、3 并发、`--thread-count=3`、JDK 17）；可复跑、跳过已完成块；写 `chunk-results.json` 与每块日志 |
+| `docs/deobfuscation.md` | 反混淆/反编译发现：混淆特征（synthetic、数字参数名、invokedynamic 字符串加密、JNIC）、流程、结果与限制、下一步 |
+| `tools/README.md` | 追加 `tools/deobf/` 用法与必要参数说明 |
+| `docs/evidence-index.md` | 追加 `EV-D01-001`（混淆特征）、`EV-D01-002`（分块反编译运行结果） |
+| `STATUS.md`、`README.md` | 记录方向变更：B04 暂停、D01 IN_PROGRESS |
+| `reports/D01-deobfuscation.md` | 本报告 |
+| 反编译产物（忽略，不入库） | `work/deobf/chunks/`（34 个小 jar）、`work/deobf/vine_chunks/zNN/zeroday/*.java`、`work/deobf/chunk-results.json`、每块 `zNN.log` |
+
+## 3. 实际运行与结果（`EV-D01-002`）
+
+### 3.1 整包一次反编译：不可用（记录）
+
+```powershell
+java -jar work\tools\vineflower-1.10.1.jar --log-level=warn --skip-extra-files=true --thread-count=8 work\B02\ZeroDay.jar work\deobf\vine
+```
+
+- 结果：约 2 分钟后 JVM 以 **exit 1** 结束；观察到的常驻内存 ~6.9 GB；日志 693 KB（大量 `ERROR: Statement cannot be decomposed...` / `parsing failure!`）；**未写出任何 `.java`**；日志末尾没有 `OutOfMemoryError`，也没有 hs_err 文件。
+- 结论：整包一次跑在本机不可用 → 改分块。
+
+### 3.2 默认参数先导 120 类：只得到空壳（记录）
+
+- 第一次分块试探（z00，默认 `--remove-synthetic=true`）98.6 s 产出 120 个 `.java`，但内容基本是空壳：如 `AZG5nQYWNoTnm7J1zgj.java` 仅 264 B（`public static final class … extends xbmi… { }`）——因为类/成员全被标 synthetic。
+- 改为 `--remove-synthetic=false --remove-bridge=false` 后才有真实方法体。
+
+### 3.3 数字参数名：产生非法 Java 标识符（记录）
+
+- 默认 `--use-method-parameters=true --use-lvt-names=true` 时，`FX0k7.java` 出现 `private static strictfp Object b(final Lookup 1, final MutableCallSite 3, final String 0, final Object[] 2)`（参数名来自 class 文件的 `0`/`1`）。
+- 加 `--use-method-parameters=false --use-lvt-names=false` 后变为 `... b(Lookup var0, MutableCallSite var1, String var2, Object[] var3)`（单类 `--only=zeroday/FX0k7` 验证）。
+
+### 3.4 最终采用的命令与结果
+
+```powershell
+python tools\deobf\split_jar.py --jar work\B02\ZeroDay.jar --prefix zeroday/ --chunk-size 120 --out work\deobf\chunks
+python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deobf\vine_chunks `
+  --vineflower work\tools\vineflower-1.10.1.jar --java "C:\Program Files\Java\jdk-17\bin\java.exe" --workers 3
+```
+
+- 分块：34 块 × 120 类（3,975 类）；每块独立 JVM `-Xmx2g`；参数 `--log-level=warn --skip-extra-files=true --remove-synthetic=false --remove-bridge=false --use-method-parameters=false --use-lvt-names=false --thread-count=3`。
+- 汇总：主批次 34 块：**33 块成功**（z00–z05、z07–z33 → 3,855 个 `.java`），**z06 整块卡死**（605.7 s 无输出，手工终止）。z06 的 120 类拆 12 个 10 类子块：11 子块成功（110 类），**q09 超时 180 s**；q09 再拆 10 个单类：9 个成功（9 类），**`zeroday/U91ACdkwbFAo4r0AUBbplB` 超时 120 s**；这最后 1 类改用 **CFR 0.152** 反编译成功（34 s，输出 `work/deobf/cfr_one/zeroday/U91ACdkwbFAo4r0AUBbplB.java`，36,391 B，其中 `<clinit>` 标注 `Unable to fully structure code`），复制为 `work/deobf/vine_chunks/z06/zeroday/U91ACdkwbFAo4r0AUBbplB.java`。**合并后最终：3,975 个 `.java` / 96.9 MB / 2,869,987 行**（Vineflower 3,974 类 + CFR 1 类）。
+- 失败/告警统计（所有 `zNN.log` 合计）：56 份日志（主 34 + z06 子块 12 + q09 单类 10）合计：`couldn't be decompiled` **1,700** 处、`parsing failure!` 1,668、`Heavily obfuscated exception ranges` 653、`Statement cannot be decomposed` 1,594、`Irreducible statement too complex` 132；**743 个 `.java` 含 `Couldn't be decompiled` 标记**；582 个 `.java` <1 KB、1,012 个 <2 KB（多为内部类/极小类/空壳）。汇总证据：`work/deobf/summary.json`（SHA-256 `96341750…F1C3`）。
+- 产物位置（忽略）：`work/deobf/vine_chunks/zNN/zeroday/*.java`；汇总 `work/deobf/chunk-results.json`。
+
+## 4. 矩阵变化
+
+- **无 PASS/FAIL 变化**：`docs/parity-matrix.md` 仍是 B03 的 **12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`**（本轮未改任何功能矩阵行）。
+- 批次状态：B04 `IN_PROGRESS` → `BLOCKED`（用户改向、路线暂停，不是完成）；新增 D01 `IN_PROGRESS`。
+- 功能目录：未改（本轨道的产出是反编译源码，不是功能通过）。
+
+## 5. 风险、未知与计划外改动
+
+- **只做到反编译，未做到完整反混淆**：类/字段/方法名仍是随机混淆名；字符串仍是 `foggy1107.a(...).a(...)` / `b(int,long)`+invokedynamic 的加密调用表达式，没有解密为明文。不得把反编译里的随机名当模块名。
+- **部分方法反编译失败**：`ERROR: Statement cannot be decomposed although reducible!`、`Irreducible statement too complex to be decomposed!`、`WARN: Heavily obfuscated exception ranges found!`、`parsing failure!`（数量见 §3.4）。失败方法在输出中为 Vineflower 的 dump/桩；未用 CFR 交叉补全。
+- **未做**：MCP/Mojang 映射对照；`Configuration.txt` 137 模块 ↔ 混淆类的映射；控制流还原；编译验证整个源码树；运行任何参考代码/原生库。
+- **合规**：反编译产物只在被忽略的 `work/deobf/`，未 `git add -f`；公开仓库只提交工具与文档。
+- **计划外**：本会话早前做的 B04 candidate driver 实验已 stash，不计入本批交付；没有改 `reference/` 原件。
+- **JAR 内异常条目**：17 个 `net/minecraft/...` 文件名截断（`EntityRendere~`、`RenderGlobal.~` 等，无 `.class` 后缀），不可被类加载器加载，只作记录。
+
+## 6. 下一批入口条件 / 下一步
+
+1. **字符串解密**（下一步首要）：读 `work/deobf/vine_chunks/.../foggy1107.java` 与 per-class `b(int,long)` / invokedynamic bootstrap；复现 DES/CBC 解密并批量替换加密表达式为字符串字面量（先小类验证，再全量；注意不要把 Decrypt 实现跑进未知原生）。
+2. **标识符重命名**：结合运行时证据（`Configuration.txt` 137 模块、`Settings.json` 292 设置、ClickGUI 分类）与 SDK `Module` 152 个直接子类，建立混淆类/字段 ↔ 语义名映射；先做 `xbmi…` 子类的模块名映射，再做其余。
+3. **补反编译失败方法**：用 CFR 0.152 对失败类做交叉反编译并对比；必要时 `--only` 单类加大内存。
+4. **产物验证**：抽样把反编译源码重新编译（用 `-encoding UTF-8`、JDK8）以衡量可编译比例；修复明显语法问题。
+5. 若用户重新要求 B03/B04：B03 仍 3 条 `BLOCKED` / 12 条 `UNTESTED`；B04 壳层路线暂停。
+
+## 7. Git
+
+- 本批提交：{{COMMITS}}
+- 分支/远端：`main` → `origin`（`https://github.com/M1CK3Y0908/openzeroday`）
+- `git status`：{{GITSTATUS}}

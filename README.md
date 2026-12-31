@@ -14,9 +14,11 @@
 | 参考构建（B01） | `DONE`：参考对象已哈希固定并静态识别；隔离运行基线 `BLOCKED`（无可用隔离环境），见 [docs/baseline.md](docs/baseline.md) |
 | 静态侦察（B02） | `DONE`：16 个模块、50 条功能目录（全部 `INVENTORY`/`UNKNOWN`）、依赖/协议/数据格式/未知项，见 [reports/B02-static-recon.md](reports/B02-static-recon.md) |
 | 等价性测试基座（B03） | `IN_PROGRESS`：已实现 reference driver，3 次 startup/recovery + 3 次 world-flow 通过观察；**12 条 P0 有黄金→`UNTESTED`，3 条仍 `BLOCKED`**，G3 未满足，见 [reports/B03-parity-harness.md](reports/B03-parity-harness.md) |
-| 后续批次 | B04 `TODO`（前置 B03 `DONE` 未满足，不开始），见 [STATUS.md](STATUS.md) |
+| 可构建内核与壳层（B04） | `BLOCKED`：用户 2027-01-01 指示“**不要自己重写游戏 而是反混淆jar**”，自研 Java 8 Swing 壳层路线暂停（历史提交保留，G4 未满足） |
+| 原 JAR 反混淆与反编译（D01，用户指令） | `IN_PROGRESS`：分块 Vineflower 反编译 `zeroday/` 3,975 类 → 忽略目录 `work/deobf/vine_chunks/`；工具 `tools/deobf/`；见 [docs/deobfuscation.md](docs/deobfuscation.md)、[reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) |
+| 后续批次 | B05–B09 `TODO`（B04 未完成），见 [STATUS.md](STATUS.md) |
 
-**目前仓库里只有计划、取证/侦察文档与只读辅助脚本，还没有还原出的功能源码。** 不要把这个仓库误当成已完成的重建产物。
+**当前方向是直接反混淆 `ZeroDay.jar` 还原源码（D01）**，不是继续自研重写游戏。`src/` 中只有 B04 已暂停的 Swing 壳层；反编译产物只在本机被忽略的 `work/deobf/`，不进入公开仓库。
 
 ## 接下来怎么做
 
