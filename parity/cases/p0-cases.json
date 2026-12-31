@@ -57,13 +57,31 @@
         "尝试启动",
         "记录退出码/日志/可见错误提示"
       ],
-      "expected": null,
-      "tolerance": "错误类型/可见提示/退出行为逐项精确匹配（待参考采集）",
+      "expected": {
+        "removed_classpath_entry": "...\\com\\google\\guava\\guava\\17.0\\guava-17.0.jar",
+        "window_title_expected": null,
+        "window_appears": false,
+        "driver_result": "BLOCKED (driver timeout waiting for title; child process exited)",
+        "stderr_contains": [
+          "java.lang.NoClassDefFoundError: com/google/common/collect/Lists",
+          "java.lang.ClassNotFoundException: com.google.common.collect.Lists",
+          "zeroday.iekfwgtfyplv.$jnicClinit(iekfwgtfyplv.java:1008)",
+          "net.minecraft.client.main.Main.main(Main.java:12)"
+        ],
+        "stdout_bytes": 0,
+        "note": "Real missing-dependency path observed; driver does not yet capture the exit code/time."
+      },
+      "tolerance": "Exact stderr exception class/message; no ZeroDay B22.2 window; child exits. Driver reported BLOCKED timeout (child had exited); exit code/time not captured yet.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；且“必需依赖”清单未由参考验证",
-      "evidence": [],
-      "notes": "禁止为让测试通过而隐藏错误或改为固定成功"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-020",
+        "EV-B03-021",
+        "EV-B03-022"
+      ],
+      "notes": "禁止为让测试通过而隐藏错误或改为固定成功 | B03 golden captured 2026-12-31 from error-path observation (EV-B03-020/021).",
+      "golden_file": "parity/goldens/B03-error-and-multiplayer.json"
     },
     {
       "id": "T-F-002-001",
@@ -579,13 +597,41 @@
         "尝试连接",
         "采集错误文字/界面/日志与是否恢复"
       ],
-      "expected": null,
-      "tolerance": "错误文字、阻断行为、恢复方式与参考一致",
+      "expected": {
+        "server_ip": "0.0.0.0:25565",
+        "call_scope": "local-only; the original hypixel.today entry was not contacted",
+        "server_list_ocr_contains": [
+          "Minecraft Server",
+          "Join Server",
+          "Direct Connect",
+          "Add server"
+        ],
+        "connecting_800ms_ocr_contains": [
+          "Connecting to the server",
+          "Cancel"
+        ],
+        "error_2_8s_ocr_contains": [
+          "ailed to connect to the server",
+          "Connection refused",
+          "Back to server list",
+          "Reconnect"
+        ],
+        "stdout_contains": [
+          "Couldn't connect to server",
+          "Connection refused: no further information: /0.0.0.0:25565"
+        ],
+        "note": "OCR is noisy (failed -> railed, Abstract -> fibstract). Screenshots + stdout are the primary evidence."
+      },
+      "tolerance": "Semantic OCR tokens + stdout contains Connection refused; 0.0.0.0:25565 local-only; OCR noisy, screenshots review required.",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；多人入口/协议行为 UNKNOWN",
-      "evidence": [],
-      "notes": "不得连接真实第三方服务器"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-020",
+        "EV-B03-022"
+      ],
+      "notes": "不得连接真实第三方服务器 | B03 golden captured 2026-12-31 from error-path observation (EV-B03-020/021).",
+      "golden_file": "parity/goldens/B03-error-and-multiplayer.json"
     },
     {
       "id": "T-F-041-003",

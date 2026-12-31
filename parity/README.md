@@ -1,7 +1,7 @@
 # parity/ — 等价性测试基座（B03）
 
 - 日期：2026-12-30（2026-12-31 更新）
-- 状态：**B03 `IN_PROGRESS`**。15 条 P0 用例中 **9 条已有参考黄金、`UNTESTED`**，**6 条仍 `BLOCKED`**；0 条 `PASS`。
+- 状态：**B03 `IN_PROGRESS`**。15 条 P0 用例中 **11 条已有参考黄金、`UNTESTED`**，**4 条仍 `BLOCKED`**；0 条 `PASS`。
 - 这里没有实现正式客户端功能（B04 起才有）。
 - 用户 2026-12-30 明确授权“可以通过 PCL2 启动游戏进行动态调试”。这是**用户现有宿主环境**上的授权观察，不是隔离 VM；`-Xmx8192m`（PCL 原为 12288m）、dummy 本地身份、快照副本。
 
@@ -9,7 +9,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `cases/p0-cases.json` | 15 条 P0 用例定义；9 条已有 `expected`（`UNTESTED`），6 条 `expected=null`（`BLOCKED`） |
+| `cases/p0-cases.json` | 15 条 P0 用例定义；11 条已有 `expected`（`UNTESTED`），4 条 `expected=null`（`BLOCKED`） |
 | `run_parity.py` | harness：`list`、`run --target reference\|candidate`、`compare`、`selftest`（`run` 还没接 `reference_driver.py`，仍 BLOCKED） |
 | `reference_driver.py` | **已实现的 reference capture driver**：启动快照、等标题/`Startup took`、截图+OCR、自动点 `Back to title screen`、记录；`--world-flow` 建新世界、RSHIFT 开关、RIGHT 展开 TabGUI |
 | `tools/capture_window.ps1` | Win32 `PrintWindow` 抓指定窗口 PNG |
@@ -17,6 +17,7 @@
 | `tools/ocr_image.ps1` / `ocr_boxes.ps1` | Windows.Media.Ocr 识别（3x 放大，文字/边界框） |
 | `goldens/B03-startup-and-world.json` | 5 条 P0 的参考黄金（来自 3 次 startup/recovery + 3 次 world-flow） |
 | `goldens/B03-modules-and-persistence.json` | 4 条 P0 的参考黄金（元数据 / 137 模块 / 配置持久化 / 世界持久化） |
+| `goldens/B03-error-and-multiplayer.json` | 2 条错误路径黄金（缺依赖 / 多人不可达） |
 | `results/B03-reference-driver-runs.json` | 6 次 driver 运行的机器可读摘要（EV-B03-018） |
 | `selftest/*.json` | **合成** fixture（非参考黄金），用于比较器自检/负向对照 |
 | `results/B03-selftest.json` | 比较器自检结果（PASS，只针对合成数据） |
@@ -25,7 +26,7 @@
 ## 用法
 
 ```powershell
-# 列出 P0（查看 9 UNTESTED / 6 BLOCKED）
+# 列出 P0（查看 11 UNTESTED / 4 BLOCKED）
 python parity\run_parity.py list --priority P0
 
 # 或统一入口
@@ -66,7 +67,7 @@ python parity\reference_driver.py probe --template work\B03\launch-template.txt 
 
 ## 限制（诚实声明）
 
-- 9 条 `expected` 来自实际参考数据（EV-B03-018 的 5 条 + EV-B03-009/014 的 4 条），仍为 `UNTESTED`（未实现、未 PASS）。另 6 条 `expected=null` -> `BLOCKED`。
+- 11 条 `expected` 来自实际参考数据（EV-B03-018 的 5 条 + EV-B03-009/014 的 4 条 + EV-B03-020/021 的 2 条），仍为 `UNTESTED`（未实现、未 PASS）。另 4 条 `expected=null` -> `BLOCKED`。
 - 启动固定出现 `GuiMemoryErrorScreen`（NPE `iekfwgtfyplv.D48aWJBX9cM:1217`），恢复点击是黄金的一部分；这是已观察行为，根因未定。
 - Windows OCR 有误读（B22.2→822.2 等），OCR 只作辅助；判定需截图/人工复核。菜单背景动画导致截图哈希逐次变化，语义文本+截图才是比较面。
 - `compare` 当前只比较 JSON 结构化观察；截图/OCR 的专用比较和真实负向对照还没接。

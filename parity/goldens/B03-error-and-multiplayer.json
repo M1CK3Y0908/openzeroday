@@ -1,0 +1,52 @@
+{
+  "schema": "openzeroday.b03.reference-golden.v1",
+  "captured_local": "2026-12-31T18:26:52+0800",
+  "evidence": [
+    "EV-B03-020",
+    "EV-B03-021",
+    "EV-B03-022"
+  ],
+  "cases": [
+    "T-F-001-002",
+    "T-F-041-002"
+  ],
+  "missing_dependency": {
+    "removed_classpath_entry": "...\\com\\google\\guava\\guava\\17.0\\guava-17.0.jar",
+    "window_title_expected": null,
+    "window_appears": false,
+    "driver_result": "BLOCKED (driver timeout waiting for title; child process exited)",
+    "stderr_contains": [
+      "java.lang.NoClassDefFoundError: com/google/common/collect/Lists",
+      "java.lang.ClassNotFoundException: com.google.common.collect.Lists",
+      "zeroday.iekfwgtfyplv.$jnicClinit(iekfwgtfyplv.java:1008)",
+      "net.minecraft.client.main.Main.main(Main.java:12)"
+    ],
+    "stdout_bytes": 0,
+    "note": "Real missing-dependency path observed; driver does not yet capture the exit code/time."
+  },
+  "multiplayer_unreachable": {
+    "server_ip": "0.0.0.0:25565",
+    "call_scope": "local-only; the original hypixel.today entry was not contacted",
+    "server_list_ocr_contains": [
+      "Minecraft Server",
+      "Join Server",
+      "Direct Connect",
+      "Add server"
+    ],
+    "connecting_800ms_ocr_contains": [
+      "Connecting to the server",
+      "Cancel"
+    ],
+    "error_2_8s_ocr_contains": [
+      "ailed to connect to the server",
+      "Connection refused",
+      "Back to server list",
+      "Reconnect"
+    ],
+    "stdout_contains": [
+      "Couldn't connect to server",
+      "Connection refused: no further information: /0.0.0.0:25565"
+    ],
+    "note": "OCR is noisy (failed -> railed, Abstract -> fibstract). Screenshots + stdout are the primary evidence."
+  }
+}

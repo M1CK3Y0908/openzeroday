@@ -175,3 +175,10 @@
 - 提交：`1acbadc2ec9556ae49f9610b2898f3a465102df3` — `B03: add metadata and persistence goldens`（9 files changed, 495 insertions(+), 40 deletions(-)）。
 - 推送：`b963c41..1acbadc  main -> main`；`git ls-remote origin refs/heads/main` 应返回 `1acbadc2ec9556ae49f9610b2898f3a465102df3`。本 §17 补记形成紧随其后的记录提交并再推送。
 - 当前状态：9 `UNTESTED` / 6 `BLOCKED` / 0 `PASS`；B03 仍 `IN_PROGRESS`，B04 仍 `TODO`。
+
+## 18. 2026-12-31 18:27：两条错误路径黄金（EV-B03-020/021/022）
+
+- **T-F-041-002 多人不可达**（EV-B03-020）：在 `work/B03/mp1/game` 快照副本把 `servers.dat` 的 ip 等长替换为 `0.0.0.0:25565`（本地；原 `hypixel.today` 未访问）；keep-alive driver 恢复主菜单，click MULTIPLAYER → 选择 `Minecraft Server` → Join Server；0.8s `Connecting to the server... Cancel`，2.8s `Failed to connect to the server ... Connection refused ... Back to server list ... Reconnect`；stdout `Couldn't connect to server` / `Connection refused ... /0.0.0.0:25565`。之前一次手写坏 NBT 的 EOFException 尝试已弃用、用原始字节恢复后等长替换。
+- **T-F-001-002 缺依赖**（EV-B03-021）：从模板 classpath 移除 `guava-17.0.jar` 启动快照副本 → 25 s 无 `ZeroDay B22.2` 窗口；stderr `NoClassDefFoundError: com/google/common/collect/Lists`（`zeroday.iekfwgtfyplv.$jnicClinit(…:1008)` → `Main.main(…:12)`，Caused by `ClassNotFoundException`）；stdout 0 B。driver 把无窗口报告为 `BLOCKED/timeout`；子进程已退出但退出码/耗时未采。
+- 黄金 `parity/goldens/B03-error-and-multiplayer.json`（SHA-256 `CBF73ECC…628E`），案例 `T-F-001-002`、`T-F-041-002` 转 `UNTESTED`。矩阵：**11 UNTESTED / 4 BLOCKED / 0 PASS**。剩余 4 条为 F-023-001/002 模块开关/持久化与 F-024-001/002 设置编辑/持久化。
+- 新证据 `EV-B03-020`…`EV-B03-022`；更新 `docs/evidence-index.md`、`docs/test-strategy.md` §13、`docs/parity-matrix.md`、`STATUS.md`、`README.md`、`parity/README.md`。
