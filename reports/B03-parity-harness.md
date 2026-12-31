@@ -198,3 +198,10 @@
 
 - 提交：`f23d4d58d7a0bbcb6f4de1e7b9cdb5f2672f7774` — `B03: record F-023 F-024 interaction attempts`（3 files changed, 13 insertions(+)）。
 - 推送：`a63727a..f23d4d5  main -> main`；本 §21 补记形成紧随其后的记录提交并再推送。
+
+## 22. 2026-12-31 19:56：F-023-001 模块切换黄金（EV-B03-024/025）
+
+- **ClickGUI 搜索输入**：`WM_CHAR` 不行；`SetForegroundWindow` + 真实 `SendKeys('NoFall')` 后出现 `Baritone` / `NoFall` 两个结果（OCR）。点击 Baritone 结果行（客户区 (300,315)）→ ESC x2 → 右上 HUD 出现 `Baritone`（box (783,33,78,15)）；第二次点击 + ESC x2 后 HUD 中消失（仅左下聊天 `Cbaritone]`）。`Configuration.txt` 仍 `Baritone toggled=false`，切换只在内存生效。
+- **TabGUI 交叉验证**：Render 列表顺序 `Gui, Hotbar, ArrayList, RearViewMirror, …`；DOWN x3 高亮 y248（RearViewMirror），RIGHT 后 HUD `(712,33)` 出现 `RearViewMirror`。静态确认 TabGUI 只处理 UP/DOWN/RIGHT/LEFT（ENTER/SPACE 无 case）。
+- 新增 `parity/goldens/B03-module-toggle.json`（SHA-256 `9F1701FE…C82AF`）；`T-F-023-001` 转 `UNTESTED`；矩阵 **12 UNTESTED / 3 BLOCKED / 0 PASS**。剩余 `T-F-023-002`（模块持久化）、`T-F-024-001/002`（设置编辑/持久化）。
+- 持久化未取得：Baritone ON（HUD 已验证）后 WM_CLOSE 等 28s、ESC 菜单、Save and Quit 均未改 Configuration.txt（同 SHA 5188E5F1…577A）。新增 `EV-B03-024`（OBS）、`EV-B03-025`（TEST），更新 `docs/evidence-index.md`、`docs/runtime-observations.md` §8、`docs/test-strategy.md` §14、`docs/parity-matrix.md`、STATUS/README/parity README。

@@ -84,3 +84,11 @@
 - world4：TabGUI 展开后 PostMessage DOWN(VK40)+ENTER(VK13)、后 SPACE(VK32)、再 WM_CLOSE；`Configuration.txt` 的 16 toggled 名单、mtime、SHA-256 全都不变。世界截图/日志仅保留在 `work/B03/driver-world4`。
 - world5：RSHIFT 打开 ClickGUI（OCR `ZeroDay 8222 HA! Search ZeroDay x`）→ click 客户区 (254,446) → 用 WM_CHAR 输入 `NoFall`（OCR 里 Search 占位文本消失，但未看到可确认的搜索文本）→ RSHIFT、RIGHT 等多次切换。此后按 L（VK76，Sprint keybind=38）、`[`（VK219，PlayerESP keybind=26）各等 2 秒，配置仍不变（同 SHA 5188E5F1…577A，mtime 2026-11-07 11:48:17）。
 - **结论**：没有验证到模块开关或设置编辑，F-023（2 条）与 F-024（2 条）仍 `BLOCKED`；不能据此断言输入无效/键位错误——选择状态、保存时机、正确键序仍未知。详见 `evidence/B03-f23-f24-attempts.txt`。
+
+## 8. 2026-12-31 19:47–19:56：模块切换成功（EV-B03-024/025）
+
+- **关键突破**：`WM_CHAR` 不能把字打到 ClickGUI 搜索框（占位消失但无可见字符）；`SetForegroundWindow(hwnd)` + `[System.Windows.Forms.SendKeys]::SendWait('NoFall')` 后，结果出现 `Baritone`（Enables chat interface with Baritone path-finding API）与 `NoFall`（Dont take fall damage.）。搜索框点击位置客户区 (400,448)。
+- **ClickGUI 切换路径**：点击 Baritone 结果行（客户区 (300,315)）→ ESC x2（第一次离开搜索框/清焦点，第二次关闭 ClickGUI）→ 右上角 HUD OCR 出现 `Baritone`（box (783,33,78,15)）；再次搜索点击 Baritone → HUD 不再包含 Baritone（仅左下聊天消息 `Cbaritone]`）。`Configuration.txt` 始终 `Baritone toggled=false`（同 SHA 5188E5F1…577A，mtime 未变）→ 切换只在内存生效。
+- **TabGUI 交叉验证**：Render 模块列表 OCR 顺序为 `Gui, Hotbar, ArrayList, RearViewMirror, HentaiExplorer, …`（x≈178，y=170..430）。world9 中 DOWN x3 高亮 y248=RearViewMirror，再 RIGHT 后右上 HUD 在 `(712,33)` 出现 `RearViewMirror`；world10 中已切回。**ENTER/SPACE 不是 TabGUI 按键**（静态 switch 仅 200/208/205/203）。
+- **持久化仍 BLOCKED**：Baritone 确为 ON 后 WM_CLOSE 并等 8s+28s、ESC 菜单/关闭、Save and Quit 都没有改写 `Configuration.txt`。T-F-023-002 仍 `BLOCKED`；F-024 设置编辑尚未尝试。
+- 黄金：`parity/goldens/B03-module-toggle.json`（T-F-023-001）；案例转 `UNTESTED`；矩阵 **12 UNTESTED / 3 BLOCKED / 0 PASS**。备注见 `evidence/B03-f23-golden-notes.txt`。

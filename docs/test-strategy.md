@@ -1,7 +1,7 @@
 # B03 测试策略（等价性测试基座）
 
 - 批次：B03；日期：2026-12-30
-- 状态：**进行中**——2026-12-31 00:40 的 driver 已完成 3 次 startup/recovery 与 3 次 world-flow，**15 条 P0 中 11 条有黄金并 `UNTESTED`、4 条仍 `BLOCKED`**；G3 未满足。
+- 状态：**进行中**——2026-12-31 00:40 的 driver 已完成 3 次 startup/recovery 与 3 次 world-flow，**15 条 P0 中 12 条有黄金并 `UNTESTED`、3 条仍 `BLOCKED`**；G3 未满足。
 - 依据：`prompts/03-parity-harness.md`、`docs/DEFINITION-OF-DONE.md`、`docs/EVIDENCE.md`。
 - 本文件定义“如何测、如何比、容差、归一化”；§1 中带 EV 编号的是 2026-12-30 的实测值，未写 EV 的仍是待采集项。
 
@@ -81,7 +81,7 @@ P0 逐功能（详细输入/期望见 `parity/cases/p0-cases.json` 与 `docs/par
 - 编号：`T-F-###-###`（功能 ID + 3 位序号；`normal`/`boundary`/`error`/`persistence` 在字段 `kind` 中）。
 - P0 功能共 8 个（来自 `docs/feature-catalog.md`）；当前 **15 个 P0 用例**，覆盖 8/8 P0（每个 P0 至少 1 条，normal 8 条，另有 error 2、boundary 1、persistence 4）。
 - 状态只用 `docs/DEFINITION-OF-DONE.md` 的 `UNTESTED/PASS/FAIL/BLOCKED/OUT_OF_SCOPE`。
-- 当前 11 条 `UNTESTED`（5 条 startup/world-flow 黄金 EV-B03-018；4 条元数据/模块/持久化黄金 EV-B03-009/014；2 条错误路径黄金 EV-B03-020/021），4 条仍 `BLOCKED`（F-023-001/002、F-024-001/002，见 `docs/parity-matrix.md`）。
+- 当前 12 条 `UNTESTED`（5 条 startup/world-flow 黄金 EV-B03-018；4 条元数据/模块/持久化黄金 EV-B03-009/014；2 条错误路径黄金 EV-B03-020/021；1 条模块切换黄金 EV-B03-024/025），3 条仍 `BLOCKED`（F-023-002、F-024-001/002，见 `docs/parity-matrix.md`）。
 - B03 运行时观察见 `docs/runtime-observations.md`、EV-B03-005…017（只作定位；无 expected）与 EV-B03-018（driver + golden，可把相应 case 改 `UNTESTED`）；**不把任何 UNTESTED 写成 PASS**。
 - **没有 `PASS` 或 `FAIL` 的功能结论**；B04 起候选实现才能产生实现结果。
 
@@ -158,3 +158,10 @@ B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。�
 - **T-F-041-002 多人不可达**：快照副本 `servers.dat` 的 ip 等长替换为 `0.0.0.0:25565`（本地，原 hypixel.today 未访问）；恢复主菜单 → MULTIPLAYER → 选择 `Minecraft Server` → Join Server：0.8s `Connecting to the server... Cancel`；2.8s `Failed to connect to the server ... Connection refused ... Back to server list ... Reconnect`；stdout `Couldn't connect to server`、`Connection refused ... /0.0.0.0:25565`。`servers.dat` 首次手工写坏造成 EOFException 的尝试已弃用（用原始字节恢复后等长替换）。
 - **T-F-001-002 缺依赖**：从无凭证模板的 classpath 移除 `guava-17.0.jar`，启动快照副本：25 s 内无 `ZeroDay B22.2` 窗口；stderr `java.lang.NoClassDefFoundError: com/google/common/collect/Lists`（`iekf.$jnicClinit:1008` → `Main.main:12`，Caused by `ClassNotFoundException`）；stdout 为空。driver 把未等到窗口报告为 `BLOCKED/timeout`；子进程已退出但退出码/耗时未采集。
 - 黄金写入 `parity/goldens/B03-error-and-multiplayer.json`；`p0-cases.json` 两条转 `UNTESTED`；矩阵为 **11 UNTESTED / 4 BLOCKED / 0 PASS**。剩余 4 条：F-023-001/002 模块开关/持久化、F-024-001/002 设置编辑/持久化。
+
+## 14. 2026-12-31 19:56：F-023-001 模块切换黄金（EV-B03-024/025）
+
+- ClickGUI 是搜索框；`WM_CHAR` 未产生可见字符；`SetForegroundWindow` + 真实 `SendKeys('NoFall')` 出现结果 `Baritone`/`NoFall`。
+- 点击 Baritone 结果行（客户区 (300,315)）→ ESC x2 → 右上 HUD OCR 出现 `Baritone`（截图 (783,33)）；再次点击切换回关闭（HUD 无 Baritone，仅左下聊天）。`Configuration.txt` 始终 false，说明是内存态。
+- **T-F-023-001 转 `UNTESTED`**，黄金 `parity/goldens/B03-module-toggle.json`；矩阵 **12 UNTESTED / 3 BLOCKED / 0 PASS**。剩余：T-F-023-002（持久化）、T-F-024-001/002（设置编辑/持久化）。
+- 附：TabGUI 交叉验证（Render → DOWN x3 RearViewMirror → RIGHT）观察到 HUD 出现 `RearViewMirror`；ENTER/SPACE 不在 TabGUI switch 中。配置持久化仍未触发（WM_CLOSE 28s / ESC 菜单 / Save and Quit 均未写文件）。

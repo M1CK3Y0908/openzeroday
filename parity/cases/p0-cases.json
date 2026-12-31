@@ -244,13 +244,65 @@
         "采集之后状态与可见反馈",
         "再切换回原状态"
       ],
-      "expected": null,
-      "tolerance": "状态变化/反馈/文字按参考；截图按同环境规则",
+      "expected": {
+        "initial": {
+          "config_baritone_toggled": false,
+          "hud_contains_baritone": false,
+          "config_sha256": "5188E5F11656AFA23F4345BE731F1A0C61D361A584B7C87F37CDBCDF78CA577A"
+        },
+        "search": {
+          "query": "NoFall",
+          "result_titles_ocr_contains": [
+            "Baritone",
+            "NoFall"
+          ],
+          "results_screenshot_y": [
+            322,
+            397
+          ]
+        },
+        "action": {
+          "click_target": "Baritone result row",
+          "client_coords": [
+            300,
+            315
+          ]
+        },
+        "after_enable": {
+          "hud_top_right_ocr": "Baritone",
+          "hud_box_screenshot": [
+            783,
+            33,
+            78,
+            15
+          ]
+        },
+        "after_disable": {
+          "hud_top_right_ocr": null,
+          "chat_contains": "Baritone"
+        },
+        "config_file_after": {
+          "baritone_toggled": false,
+          "note": "toggle is in-memory only; file not rewritten"
+        },
+        "tabgui_cross_check": {
+          "category": "Render",
+          "key": "DOWN x3 then RIGHT",
+          "highlighted_row": "RearViewMirror",
+          "hud_after_enable": "RearViewMirror at screenshot (712,33)",
+          "config_after": false
+        }
+      },
+      "tolerance": "OCR result titles Baritone/NoFall; click Baritone result row; enabled feedback = top-right HUD entry Baritone (OCR box ~x783,y33 screenshot); second click removes HUD entry; Configuration.txt remains unchanged (in-memory only).",
       "implementation_result": null,
-      "status": "BLOCKED",
-      "blocked_reason": "无隔离环境；模块名/描述/开关都是密文 UNKNOWN（Q-06）",
-      "evidence": [],
-      "notes": "不假设任何模块名"
+      "status": "UNTESTED",
+      "blocked_reason": null,
+      "evidence": [
+        "EV-B03-024",
+        "EV-B03-025"
+      ],
+      "notes": "不假设任何模块名 | B03 golden 2026-12-31 via ClickGUI search: foreground SendKeys NoFall -> click Baritone result -> ESC x2 -> HUD Baritone; toggle back removes it; config file not written.",
+      "golden_file": "parity/goldens/B03-module-toggle.json"
     },
     {
       "id": "T-F-023-002",

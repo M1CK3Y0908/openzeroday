@@ -1,0 +1,65 @@
+{
+  "schema": "openzeroday.b03.reference-golden.v1",
+  "captured_local": "2026-12-31T19:57:14+0800",
+  "evidence": [
+    "EV-B03-024",
+    "EV-B03-025"
+  ],
+  "cases": [
+    "T-F-023-001"
+  ],
+  "clickgui_module_toggle": {
+    "initial": {
+      "config_baritone_toggled": false,
+      "hud_contains_baritone": false,
+      "config_sha256": "5188E5F11656AFA23F4345BE731F1A0C61D361A584B7C87F37CDBCDF78CA577A"
+    },
+    "search": {
+      "query": "NoFall",
+      "result_titles_ocr_contains": [
+        "Baritone",
+        "NoFall"
+      ],
+      "results_screenshot_y": [
+        322,
+        397
+      ]
+    },
+    "action": {
+      "click_target": "Baritone result row",
+      "client_coords": [
+        300,
+        315
+      ]
+    },
+    "after_enable": {
+      "hud_top_right_ocr": "Baritone",
+      "hud_box_screenshot": [
+        783,
+        33,
+        78,
+        15
+      ]
+    },
+    "after_disable": {
+      "hud_top_right_ocr": null,
+      "chat_contains": "Baritone"
+    },
+    "config_file_after": {
+      "baritone_toggled": false,
+      "note": "toggle is in-memory only; file not rewritten"
+    },
+    "tabgui_cross_check": {
+      "category": "Render",
+      "key": "DOWN x3 then RIGHT",
+      "highlighted_row": "RearViewMirror",
+      "hud_after_enable": "RearViewMirror at screenshot (712,33)",
+      "config_after": false
+    }
+  },
+  "limits": [
+    "Only Baritone / RearViewMirror toggle was observed; not every module/control.",
+    "ClickGUI search requires real foreground SendKeys; WM_CHAR alone did not show glyphs.",
+    "Persistence (T-F-023-002) not observed: WM_CLOSE (28s), ESC menu, Save and Quit did not write config."
+  ]
+}
