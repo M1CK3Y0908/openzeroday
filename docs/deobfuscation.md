@@ -97,3 +97,12 @@
 - 新增 `tools/deobf/verify_restored.py`：对 `src/main/java` 重新跑 javac（JDK 8 + 41 library + SDK + `ZeroDay_unsynth.jar`）→ **14,798 errors**（不能 find symbol 8,550 等，与 `work/buildcheck2/javac.log` 一致）。详见 `reports/D01-deobfuscation.md` §21、`EV-D01-016`。
 - **状态：还原源码树已放进 `src`，但仍不可构建、未完成反混淆**（类/字段/方法仍是混淆名、字符串仍是加密调用、20 个 JNIC native 方法未还原）。
 - **未入库**：按 AGENTS.md §3（公开仓库不提交反编译大段输出），`.gitignore` 忽略 `/src/main/java/zeroday/`；`scripts/build.ps1` 现在只编译 B04 shell 包（不编译还原树）；`scripts/test.ps1` 运行前清理 `work/B04/selftest`（自测不幂等的既有问题）。
+
+## 10. 2027-01-02：继续修反编译源码（14,798 → 4,572，仍未可构建）
+
+- 用户要求“反混淆代码直到能成为 src 被正常修改和构建”。本轮根因修复：
+  - **嵌套 import 遮蔽**：sanitize 的 dot→$ 让裸嵌套类名解析到同包同名顶层类；`fix_import_shadow.py` 修复 2,554 处/673 文件 → 11,691。
+  - **旧 UnSynthetic 丢全部 ACC_BRIDGE 方法**（混淆器给每个方法都标了 bridge）：改为清 flag 保留方法重建 `ZeroDay_unsynth.jar` → 11,340。
+  - `SlotTypes.java`（ASM）导出字节码槽位类型 `work/deobf/slottypes.tsv`；`fix_synth_vars.py`/`javatypes.py`/`ExtIndex.java` 做源码级类型推断补合成临时变量声明；`fix_ctor_args.py` 把构造函数 this()/super() 参数引用的 prelude 赋值内联进实参 → 8,388→6,780。
+  - `fix_bool_cmp_literals.py`、`fix_bool_conv.py` 修 bool/int 比较/赋值/return（5,353→5,012）；`fix_dup_decls.py` 清重复与 void 声明 → **4,572 errors**。
+- 仍是 **4,572 个 javac 语义错误，不可构建、未完成反混淆**；详见 `reports/D01-deobfuscation.md` §23、`EV-D01-017`。

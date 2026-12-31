@@ -47,10 +47,11 @@ public class UnSynthetic {
 
                     @Override
                     public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
-                        if ((access & Opcodes.ACC_BRIDGE) != 0) {
-                            return null; // drop bridge methods
-                        }
-                        return super.visitMethod(access & ~Opcodes.ACC_SYNTHETIC, name, desc, sig, ex);
+                        // The obfuscator marks *every* method ACC_BRIDGE as well as ACC_SYNTHETIC.
+                        // Dropping ACC_BRIDGE methods (as an earlier revision did) deleted almost the
+                        // whole class API from the compile classpath. Keep the methods and just clear
+                        // both flags so javac resolves them like ordinary members.
+                        return super.visitMethod(access & ~Opcodes.ACC_SYNTHETIC & ~Opcodes.ACC_BRIDGE, name, desc, sig, ex);
                     }
                 };
                 cr.accept(cv, 0);

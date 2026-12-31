@@ -260,3 +260,17 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 自检：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check.ps1` → `OpenZeroDay repository check passed: 24 baseline files; 10 batch states; no forbidden tracked files.`；`git diff --check` 无输出。
 - 测试：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1` 连续两次 → `B04 SHELL SELFTEST PASS` / `B04 SHELL SMOKE PASS` / `B04 SHELL TEST PASS`（exit 0）；`python tools\deobf\verify_restored.py` → `rc 1 seconds 50.1 errors 14798 files 3979`。
 - 工作区：还原树 `src/main/java/zeroday/` 被 `.gitignore` 忽略、未入库；本 §22 记录形成紧随其后的 `D01:` 记录提交并推送。
+
+## 23. 2027-01-02：继续修反编译源码（14,798 → 4,572，仍未可构建）
+
+用户接续指示“请你反混淆代码 直到能够成为 src 被正常修改和构建后再完成该对话”。本轮继续在这个 `src/main/java/zeroday/` 树上按 javac 报错做根因修复（脚本在忽略目录 `work/deobf/`；`python tools\deobf\verify_restored.py` 实测，JDK8，2027-01-02）：
+
+1. **嵌套类 import 被 dot→$ 清洗破坏**（根因）：`vine_clean` 里是 `import zeroday.Outer.Inner;`（裸 `Inner` 靠 import 遮蔽指嵌套类型）；sanitize 改成 `import zeroday.Outer$Inner;` 后裸 `Inner` 解析到同包同名的顶层类（如 `zeroday.FTt7Q9r1X06urLY`）。`fix_import_shadow.py` 把每个 `import zeroday.A$B;` 文件中的裸 `B` 换成 `A$B`（2,554 处 / 673 文件）→ **14,798 → 11,691**。
+2. **旧 UnSynthetic 丢掉全部 ACC_BRIDGE 方法**（根因）：混淆器给**每个**方法都标了 ACC_BRIDGE+ACC_SYNTHETIC；旧代码直接丢弃 bridge → `ZeroDay_unsynth.jar` 里多数类只剩构造器（`javap -p zeroday.mzegifwXEaRySR` 只剩 1 个方法），编译 classpath 残缺。改为保留方法并清两个 flag 重建（旧 jar 备份 `ZeroDay_unsynth_old_dropbridge.jar`）→ **11,691 → 11,340**。`tools/deobf/UnSynthetic.java` 已修改。
+3. **局部变量槽类型工具**：`work/deobf/SlotTypes.java`（ASM tree + Analyzer/SimpleVerifier）导出 `slottypes.tsv`（66,896 方法，189 failed）；确认 `varN` 在 N<maxLocals 时=字节码槽位 N。但剩下的未声明变量基本都是 maxLocals 之后的 Vineflower 合成临时变量（`var28+`），槽位法用不上，须从源码推断。
+4. **合成临时变量类型推断**：`fix_synth_vars.py` + `javatypes.py`（解析 zeroday 全部 class 的字段/方法/参数、`lookup_field`/`lookup_method_ret`）+ `extindex.tsv`（JDK rt.jar 公共方法/字段索引，`ExtIndex.java`）——this/new/cast/字面量/成员链/方法重载/算术，插入 611+112 条声明。**11,340 → 8,388**（含下一项）。
+5. **构造函数 this()/super() 实参引用后声明的局部变量**：`fix_ctor_args.py` 把 `this(...); a = x^a; b = a^C;` 这类 prelude 赋值按顺序内联进实参（`this(... ((x^a)^C))`）→ **8,388 → 6,780**。
+6. **bool/int 机械转换**：`fix_bool_cmp_literals.py`（`bool == 0`→`bool == false`、`int != false`→`int != 0`，653 处）→ 6,006→5,353；`fix_bool_conv.py`（赋值/return 处 bool→int 包 `(?:1:0)`、int→bool 包 `(!=0)`，389 处）→ 5,353→5,012；之后再补推断声明 → **4,572**。
+7. `fix_dup_decls.py` 清掉重复插入与 2 条 `void varN = null;` 非法声明（重载推断选中 void 方法导致，已让 infer 跳过 void）。
+
+**当前状态：4,572 errors**（cannot find symbol 900；int→boolean 173；ambiguous 130；enum 实例化 124；boolean→int 103；构造器不匹配数十条等）。**仍远未可构建**，本轮未达到用户“可正常修改和构建”的门槛；后续还需继续修。
