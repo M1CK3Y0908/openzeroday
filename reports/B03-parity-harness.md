@@ -222,3 +222,8 @@
 
 - 提交：`7cca3c2f066bbc3c3ffbb95eb3911abdb45db248` — `B03: record F-024 settings panel discovery`（3 files changed, 15 insertions(+)）。
 - 推送：`5c014d9..7cca3c2  main -> main`；本 §25 补记形成紧随其后的记录提交并再推送。状态：12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`。
+
+## 26. 2026-12-31 22:36：F-024 复选框即时反馈（EV-B03-027，未完成黄金）
+
+- world14：设置面板中 `check.png` 模板定位复选框（截图 (416,248..258)）；点击客户区 (422,222) 后该框亮像素 280→77，勾选消失（`Allow Break` 内存态 true→false）；`Settings.json` 仍 true（同 hash/mtime）。再次点击两次并移开鼠标仍 77/78/76，未能恢复 → **T-F-024-001 黄金未完成**。另定位 gear.png 1.0 @ (594,290)、expand.png .952 @ (602,217)。
+- 新增 `EV-B03-027`、`docs/runtime-observations.md` §10、证据 `evidence/B03-f24-checkbox-notes.txt`/`B03-f24-checkbox-before.png`/`B03-f24-checkbox-after.png`。矩阵保持 12 UNTESTED / 3 BLOCKED / 0 PASS；B03 仍 `IN_PROGRESS`。
