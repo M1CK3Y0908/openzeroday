@@ -87,6 +87,7 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 
 ## 7. Git
 
-- 本批提交：{{COMMITS}}
+- 本批提交：`5a315e0f32277a117a2fb71d3252724438b1831b` — `D01: decompile obfuscated zeroday package in bounded chunks`（8 files changed, 345 insertions(+), 9 deletions(-)；README/STATUS/evidence-index/tools README/docs/deobfuscation/report/tools/deobf 两个脚本）。
 - 分支/远端：`main` → `origin`（`https://github.com/M1CK3Y0908/openzeroday`）
-- `git status`：{{GITSTATUS}}
+- `git status`：提交前为 8 个预期文件；反编译产物位于被忽略的 `work/deobf/`（未入库）。`scripts/check.ps1` 通过（`24 baseline files; 10 batch states; no forbidden tracked files`）、`git diff --check` 通过。
+- 推送：`git push origin main` → `03bdd37..5a315e0  main -> main`；`git ls-remote origin refs/heads/main` 返回 `5a315e0f32277a117a2fb71d3252724438b1831b`。本 §7 的补记形成紧随其后的 `D01:` 记录提交并再次推送；最终工作区应为空（`scripts/check.ps1 -RequireClean`）。
