@@ -16,6 +16,7 @@ import argparse
 import copy
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -135,17 +136,83 @@ def cmd_run(args):
         cases = [c for c in cases if c.get("priority") == args.priority]
 
     if args.target == "reference":
+        # The user explicitly authorized dynamic debugging with PCL2 on
+        # 2026-12-30.  The reference capture path is the separately documented
+        # host-snapshot driver (parity/reference_driver.py); it never claims to
+        # be an isolated VM.  Pass --template/--game-dir to invoke it.
+        if args.template and args.game_dir:
+            template = Path(args.template).resolve()
+            game_dir = Path(args.game_dir).resolve()
+            if not template.is_file():
+                print(f"template not found: {template}", file=sys.stderr)
+                return EXIT_USAGE
+            if args.out:
+                driver_out = Path(args.driver_out or str(Path(args.out).with_suffix(".driver.json"))).resolve()
+            else:
+                driver_out = Path(args.driver_out or str(
+                    ROOT / "parity" / "results" / "B03-reference-driver-last.json")).resolve()
+            driver_out.parent.mkdir(parents=True, exist_ok=True)
+            cmd = [sys.executable, str(ROOT / "parity" / "reference_driver.py"), "probe",
+                   "--template", str(template), "--game-dir", str(game_dir),
+                   "--out", str(driver_out)]
+            if args.copy_from:
+                cmd += ["--copy-from", args.copy_from]
+            if args.world_flow:
+                cmd += ["--world-flow"]
+            if args.timeout:
+                cmd += ["--timeout", str(args.timeout)]
+            print("running reference driver: " + " ".join(cmd), file=sys.stderr)
+            proc = subprocess.run(cmd)
+            driver = {}
+            if driver_out.exists():
+                driver = json.loads(driver_out.read_text(encoding="utf-8-sig"))
+            dres = str(driver.get("result", "BLOCKED"))
+            if proc.returncode == 0 and dres == "OBSERVED":
+                overall, exit_code = "OBSERVED", EXIT_OK
+                reason = "reference driver capture OBSERVED (not PASS; golden assertion separate)"
+            elif proc.returncode in (0, 2) and dres in ("PARTIAL", "UNEXPECTED", "BLOCKED"):
+                overall, exit_code = "BLOCKED", EXIT_BLOCKED
+                reason = f"reference driver did not observe cleanly: result={dres} exit={proc.returncode}"
+            else:
+                overall, exit_code = "FAIL", EXIT_FAIL
+                reason = f"reference driver failed: result={dres} exit={proc.returncode}"
+            results = [{
+                "id": c["id"], "feature_id": c["feature_id"], "status": "UNTESTED",
+                "reason": "driver capture only; see golden/case mapping",
+                "expected_captured": False, "implementation_result": None,
+            } for c in cases]
+            payload = {
+                "result": overall, "exit_code": exit_code, "target": "reference",
+                "mode": "reference-driver-capture (user-authorized host snapshot; NOT isolated VM)",
+                "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "summary": case_summary(cases),
+                "driver_result": driver_out.as_posix(),
+                "driver": {k: driver.get(k) for k in ("result", "window_title", "title_appeared_seconds",
+                                                        "startup_log_ms", "main_menu_reached", "error")},
+                "blockers": [] if overall == "OBSERVED" else [reason],
+                "results": results,
+            }
+            out = json.dumps(payload, ensure_ascii=False, indent=2)
+            if args.out:
+                Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+                Path(args.out).write_text(out + "\n", encoding="utf-8")
+                print(f"wrote {args.out}")
+            else:
+                print(out)
+            print(reason, file=sys.stderr)
+            return exit_code
+
         if os.environ.get(ISOLATION_CONFIRM_ENV) != "1":
             reason = (
-                "BLOCKED: no confirmed isolated VM/sandbox.  See docs/baseline.md; "
-                "do not run the reference client on the host.  Only set "
-                f"{ISOLATION_CONFIRM_ENV}=1 inside a snapshot-able isolated VM."
+                "BLOCKED: reference capture needs either (a) --template and --game-dir for "
+                "the user-authorized host-snapshot driver (parity/reference_driver.py; user "
+                "authorized PCL2 dynamic debugging 2026-12-30), or (b) an isolated VM with "
+                f"{ISOLATION_CONFIRM_ENV}=1. No golden was captured."
             )
         else:
             reason = (
-                "BLOCKED: isolated environment flag is set but the B03 reference "
-                "capture driver is not implemented/validated (see docs/test-strategy.md "
-                "and docs/baseline.md).  No golden was captured."
+                "BLOCKED: isolated environment flag set, but run --target reference was not "
+                "given --template/--game-dir. Use the explicit reference_driver.py probe path."
             )
     elif args.target == "candidate":
         reason = (
@@ -248,6 +315,13 @@ def main():
     p.add_argument("--case", action="append", default=[])
     p.add_argument("--priority", default=None)
     p.add_argument("--out", default=None)
+    # reference-driver capture options (user-authorized host snapshot, not isolated VM)
+    p.add_argument("--template", default=None, help="credential-free launch template (work/B03/launch-template.txt)")
+    p.add_argument("--game-dir", default=None, help="snapshot copy used as --gameDir")
+    p.add_argument("--copy-from", default=None, help="optional snapshot source directory to copy into --game-dir")
+    p.add_argument("--world-flow", action="store_true", help="run the driver's world-flow interaction")
+    p.add_argument("--timeout", type=float, default=None, help="driver window-title timeout seconds")
+    p.add_argument("--driver-out", default=None, help="where the driver writes its result JSON")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("compare", help="compare expected and actual JSON observations")

@@ -1,0 +1,43 @@
+{
+  "driver": "openzeroday/reference_driver.py v1",
+  "probe": "startup_and_recovery",
+  "mode": "user-authorized host snapshot (NOT isolated VM)",
+  "started_local": "2026-12-31T23:35:19+0800",
+  "pid": 17900,
+  "template_xmx": "8192m",
+  "window_title": "ZeroDay B22.2",
+  "hwnd": 4852796,
+  "title_appeared_seconds": 9.84,
+  "client_width": 854,
+  "client_height": 480,
+  "frame_x": 8,
+  "frame_y": 31,
+  "startup_log_ms": 11746,
+  "stdout_startup_seen_after_seconds": 5.77,
+  "startup_screen": {
+    "path": "F:\\Projects\\openzeroday\\evidence\\B03-wired1\\driver-01-after-startup.png",
+    "sha256": "0255920150dc24e538082a375caa5af137140acca4103539ab05c579ae225297",
+    "bytes": 60851
+  },
+  "startup_screen_ocr": "ZeroDay 822.2 Out of memory! Minecraft has run out of memory, This could be caused by a bug in the game or by the Java Virtual Machine not being allocated enough memory, To prevent level corruption, the current game has quit, We've tried to free up enough memory to let you go back to the main menu and back to playing, but this may not have worked, r lease restart the game if see this message again, x Back to title screen Quit Game",
+  "startup_screen_contains_memory_error": true,
+  "recovery_button_screenshot_xy": [
+    195.7,
+    426.3
+  ],
+  "recovery_click_client_xy": [
+    208.5,
+    403.2
+  ],
+  "recovery_clicked": true,
+  "menu_screen": {
+    "path": "F:\\Projects\\openzeroday\\evidence\\B03-wired1\\driver-02-after-recovery.png",
+    "sha256": "60edf8767af3e334cbfaf20566010d3d38f4eb1df08c734dbab4d9be11ba63c4",
+    "bytes": 372044
+  },
+  "menu_ocr": "ZeroDay 822.2 SINGLE PLAYER x PMULTI PLAYER",
+  "main_menu_reached": true,
+  "result": "OBSERVED",
+  "stdout_path": "F:\\Projects\\openzeroday\\evidence\\B03-wired1\\driver-stdout.log",
+  "stderr_path": "F:\\Projects\\openzeroday\\evidence\\B03-wired1\\driver-stderr.log"
+}

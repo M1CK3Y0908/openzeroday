@@ -19,12 +19,12 @@
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。
-- **仍未满足 G3**：12 条 `UNTESTED`（见 `docs/parity-matrix.md`；golden 文件 `B03-startup-and-world.json`、`B03-modules-and-persistence.json`、`B03-error-and-multiplayer.json`、`B03-module-toggle.json`），3 条仍 `BLOCKED`（F-023-002 模块持久化、F-024-001/002 设置编辑）；0 PASS；没有实现通过或真实黄金负向对照；`run_parity.py run` 还没接 driver。环境是用户现有安装的副本（非隔离 VM/干净快照）；启动固定先出 `GuiMemoryErrorScreen`（NPE `iekfwgtfyplv.D48aWJBX9cM:1217`），需恢复操作；`-Xmx8192m` 与 PCL 的 12288m 不同；不能当 B09 干净机复现。
+- **仍未满足 G3**：12 条 `UNTESTED`（见 `docs/parity-matrix.md`；golden 文件 `B03-startup-and-world.json`、`B03-modules-and-persistence.json`、`B03-error-and-multiplayer.json`、`B03-module-toggle.json`），3 条仍 `BLOCKED`（F-023-002 模块持久化、F-024-001/002 设置编辑）；0 PASS；没有实现通过；真实黄金负向对照已做（EV-B03-028）；`run_parity.py run --target reference` 已接入参考 driver（EV-B03-029）。环境是用户现有安装的副本（非隔离 VM/干净快照）；启动固定先出 `GuiMemoryErrorScreen`（NPE `iekfwgtfyplv.D48aWJBX9cM:1217`），需恢复操作；`-Xmx8192m` 与 PCL 的 12288m 不同；不能当 B09 干净机复现。
 - B04 前置是 B03 `DONE`，当前不得开始 B04（不跳过前置）。
 
 ## 下一步（给代理）
 
 1. 读取 `AGENTS.md`、`PLAN.md` 本页和最近一份 `reports/`。
-2. 当前为 B03 `IN_PROGRESS`：driver 已实现（`parity/reference_driver.py`），12 条黄金为 `UNTESTED`；下一步把 `run_parity.py run` 接 driver，继续补 3 条 BLOCKED 的黄金（模块持久化、设置编辑等），并做真实黄金负向对照。
+2. 当前为 B03 `IN_PROGRESS`：driver 已实现（`parity/reference_driver.py`），12 条黄金为 `UNTESTED`；下一步继续补 3 条 BLOCKED 的黄金（模块持久化、设置编辑等），并做 OCR/截图容差比较。
 3. 只有满足 G3 后才能把 B03 改 `DONE` 并进入 B04。隔离 VM/干净快照仍是 3 次重跑与 B09 的要求；继续使用用户 PCL2 前先看 `docs/runtime-observations.md` 的边界。
 4. 一次只执行一个批次；完成后更新本页并推送。

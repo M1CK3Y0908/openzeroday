@@ -243,3 +243,9 @@
 
 - 提交：`bae91c69a841ebed03957a637b5a63d652e5c2e4` — `B03: add real golden negative control`（5 files changed, 19 insertions(+), 1 deletion(-)）。
 - 推送：`d83e227..bae91c6  main -> main`；本 §29 补记形成紧随其后的记录提交并再推送。
+
+## 30. 2026-12-31 23:35：`run --target reference` 接入 reference driver（EV-B03-029）
+
+- `parity/run_parity.py run --target reference` 支持 `--template/--game-dir/--copy-from/--world-flow/--timeout/--driver-out`，调用 `parity/reference_driver.py probe`；`scripts/test-parity.ps1` 透传这些参数。无 `--template/--game-dir` 时仍 BLOCKED。
+- 实际跑一次 startup/recovery wired 探针：`result=OBSERVED`、exit 0（capture 成功，**不是 PASS**）；`title_appeared_seconds=9.84`、`startup_log_ms=11746`、OOM→自动恢复→main menu。结果 `parity/results/B03-reference-driver-wired.json` / `.driver.json`；原始截图/日志移入 `evidence/B03-wired1/`（未入库）。
+- 新增 `EV-B03-029`；更新 `parity/README.md`、`docs/test-strategy.md` §16。矩阵仍 12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`；B03 仍 `IN_PROGRESS`（3 条 P0 黄金仍未知；wired world-flow 未重跑；截图/OCR 容差比较仍未做）。

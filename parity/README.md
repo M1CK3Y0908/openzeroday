@@ -10,7 +10,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `cases/p0-cases.json` | 15 条 P0 用例定义；12 条已有 `expected`（`UNTESTED`），3 条 `expected=null`（`BLOCKED`） |
-| `run_parity.py` | harness：`list`、`run --target reference\|candidate`、`compare`、`selftest`（`run` 还没接 `reference_driver.py`，仍 BLOCKED） |
+| `run_parity.py` | harness：`list`、`run --target reference\|candidate`、`compare`、`selftest`；`run --target reference --template ... --game-dir ...` 已接入 `reference_driver.py`（EV-B03-029） |
 | `reference_driver.py` | **已实现的 reference capture driver**：启动快照、等标题/`Startup took`、截图+OCR、自动点 `Back to title screen`、记录；`--world-flow` 建新世界、RSHIFT 开关、RIGHT 展开 TabGUI |
 | `tools/capture_window.ps1` | Win32 `PrintWindow` 抓指定窗口 PNG |
 | `tools/window_input.ps1` | PostMessage 客户端坐标 click/key（不是系统级键鼠） |
@@ -38,8 +38,11 @@ python parity\run_parity.py selftest --out parity\results\B03-selftest.json
 python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-equal.json    # exit 0
 python parity\run_parity.py compare --expected parity\selftest\expected.json --actual parity\selftest\actual-tampered.json # exit 1
 
-# 目标运行（run 还没接 driver；仍应 BLOCKED，exit 2）
-python parity\run_parity.py run --target reference --out parity\results\B03-reference-blocked.json
+# reference 捕获（需本地未入库模板；用户授权的 host-snapshot driver，不是隔离 VM）
+python parity\run_parity.py run --target reference --template work\B03\launch-template.txt `
+  --game-dir work\B03\wired1\game --copy-from D:\Minecraft\.minecraft\versions\ZeroDay `
+  --timeout 90 --out parity\results\B03-reference-driver-wired.json
+# candidate 仍未实现 → BLOCKED，exit 2
 python parity\run_parity.py run --target candidate --out parity\results\B03-candidate-blocked.json
 ```
 
@@ -64,7 +67,7 @@ python parity\reference_driver.py probe --template work\B03\launch-template.txt 
 
 ## 安全闸门
 
-`run --target reference` 只有在环境变量 `OPENZERODAY_ISOLATED_VM=1` 且操作者确认在可快照隔离 VM 中时才越过第一道闸门；`reference_driver.py` 是**单独实现**的用户授权宿主路径，不接受该隔离断言，也不自称隔离。**不要在没有用户明确授权时运行参考构建**（`AGENTS.md` §3、`docs/baseline.md`）。`candidate` 目标在 B04 之前没有实现，同样 `BLOCKED`。
+`run --target reference --template ... --game-dir ...` 调用用户授权的 host-snapshot driver（2026-12-30 用户明确授权 PCL2 动态调试；不是隔离 VM，也不自称隔离）；不传 `--template/--game-dir` 时：需 `OPENZERODAY_ISOLATED_VM=1` 否则 BLOCKED。**不要在没有用户明确授权时运行参考构建**（`AGENTS.md` §3、`docs/baseline.md`）。`candidate` 目标在 B04 之前没有实现，同样 `BLOCKED`。
 
 ## 限制（诚实声明）
 

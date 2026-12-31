@@ -1,0 +1,165 @@
+{
+  "result": "OBSERVED",
+  "exit_code": 0,
+  "target": "reference",
+  "mode": "reference-driver-capture (user-authorized host snapshot; NOT isolated VM)",
+  "started_utc": "2026-12-31T15:35:44Z",
+  "summary": {
+    "total": 15,
+    "by_status": {
+      "BLOCKED": 3,
+      "UNTESTED": 12
+    },
+    "by_priority": {
+      "P0": 15
+    },
+    "by_kind": {
+      "boundary": 1,
+      "error": 2,
+      "normal": 8,
+      "persistence": 4
+    },
+    "feature_ids": [
+      "F-001",
+      "F-002",
+      "F-003",
+      "F-020",
+      "F-023",
+      "F-024",
+      "F-036",
+      "F-041"
+    ]
+  },
+  "driver_result": "F:/Projects/openzeroday/parity/results/B03-reference-driver-wired.driver.json",
+  "driver": {
+    "result": "OBSERVED",
+    "window_title": "ZeroDay B22.2",
+    "title_appeared_seconds": 9.84,
+    "startup_log_ms": 11746,
+    "main_menu_reached": true,
+    "error": null
+  },
+  "blockers": [],
+  "results": [
+    {
+      "id": "T-F-001-001",
+      "feature_id": "F-001",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-001-002",
+      "feature_id": "F-001",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-002-001",
+      "feature_id": "F-002",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-003-001",
+      "feature_id": "F-003",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-020-001",
+      "feature_id": "F-020",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-020-002",
+      "feature_id": "F-020",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-023-001",
+      "feature_id": "F-023",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-023-002",
+      "feature_id": "F-023",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-024-001",
+      "feature_id": "F-024",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-024-002",
+      "feature_id": "F-024",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-036-001",
+      "feature_id": "F-036",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-036-002",
+      "feature_id": "F-036",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-001",
+      "feature_id": "F-041",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-002",
+      "feature_id": "F-041",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    },
+    {
+      "id": "T-F-041-003",
+      "feature_id": "F-041",
+      "status": "UNTESTED",
+      "reason": "driver capture only; see golden/case mapping",
+      "expected_captured": false,
+      "implementation_result": null
+    }
+  ]
+}

@@ -170,3 +170,9 @@ B03 仍 `IN_PROGRESS`（不是 DONE）；B04 继续保持 `TODO`，不进入。�
 
 - 复制真实黄金并篡改 `clickgui_module_toggle.after_enable.hud_top_right_ocr` 为 `TAMPERED-EXPECTED`；`compare` 返回 **FAIL (exit 1)**，pinned diff 见 `parity/results/B03-negative-golden.json`。此前只有合成 selftest；现在有真实黄金的负向对照。
 - 仍未做 OCR/截图像素容差比较；比较的是 JSON 字段。此负向对照只覆盖 `B03-module-toggle.json` 一条真实黄金。
+
+## 16. 2026-12-31 23:35：`run --target reference` 接入 reference driver（EV-B03-029）
+
+- `run_parity.py run --target reference` 新增 `--template/--game-dir/--copy-from/--world-flow/--timeout/--driver-out`；`scripts/test-parity.ps1` 透传。无这些参数时仍 BLOCKED（不自动在宿主运行）。
+- 实测一次 startup/recovery 探针：`result=OBSERVED`、exit 0（不是 PASS）；title 9.84s、`Startup took` 11746ms、OOM 屏自动点 Back、main menu reached。结果 `parity/results/B03-reference-driver-wired*.json`，原始截图/日志移到 `evidence/B03-wired1/`。
+- 仅验证了 startup 捕获路径；case 仍不因此变为 PASS/UNTESTED 以外的状态；world-flow 的 wired 路径未单独重跑。
