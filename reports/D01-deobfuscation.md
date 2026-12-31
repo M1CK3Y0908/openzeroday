@@ -182,3 +182,29 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `tools/deobf/apply_inferred_decls.py`：在包住用法的构造器/方法开头（super/this 之后）插入 `Type var = <default>;`，共插入 **438** 条声明。
 - **javac 结果：语义错误 11,485 → 10,955（−530）**；副作用：boolean→int 56→80、incomparable 73→75（推断类型不完全准，但净减）。0 语法错误。
 - 仍有 1,981 个变量未解析：915 个是“声明在别处/作用域不对”（如 `var9` 在另一构造器里声明、在 `this(...)` 里被引用），544 个是算术/方法调用等复杂 RHS，470 个是标识符/字段链。下一步：hoist 作用域错误的声明 + 按用法（`var.foo`、方法实参、比较）做约束式推断。
+
+## 17. 2027-01-02：JNIC 混淆的确认与专用工具调研（用户提示“客户端用了 jnic 混淆”）
+
+### 17.1 我们的 jar 里确有 JNIC 保护
+
+- `dev/jnic/lib/*.dat` 共 12 个原生库（未压缩，直接 ELF/PE/Mach-O）：3 个类 × 4 平台（Linux ELF x86_64：`034c…` 3.76MB / `06aa…` 0.83MB / `1f66…` 0.38MB；另有 PE 3.6MB/2.8MB/0.8MB/0.37MB、Mach-O 1.98MB/1.43MB/0.45MB/0.19MB）。
+- 3 个 JNIC 类（class 含 `$jnicClinit`）：`zeroday/U91ACdkw`（14 个 native 方法）、`zeroday/fryqoengdjbkepmuxe`（5 个）、`zeroday/iekfwgtfyplv`（1 个 native：`DInJJiqHqADAGzf()`）。共 **20 个 native 方法**——被 JNIC 抽走方法体（反编译里只剩 native 声明，不是 Vineflower 的锅）。
+- 每类 `<clinit>` 内含 JNICLoader 逻辑：读 `dev/jnic/lib/<uuid>.dat` → 临时文件 → `System.load` → `JNI_OnLoad` → `FindClass` + `RegisterNatives(nMethods=14, methods[])`。`JNI_OnLoad` 里的类名/方法名/签名用「栈上逐字节 imm + XOR 循环」混淆（不是明文串）。
+- 第 4 个 ELF `28de…` 是独立的 **HWID 库** `store.intent.hwid.HWID`（标准 `Java_store_intent_hwid_HWID_*` JNI 符号），不属于 jnic。
+
+### 17.2 方法与 jnic_N 的映射
+
+`JNI_OnLoad` 依次从 GOT 取 `jnic_0, jnic_1, …, jnic_13`（GOT 0x396fa8/0x396ff8/0x396f90/… 的顺序）填入 methods 数组 → `jnic_N` 即类文件 native 方法声明顺序的第 N 个（U91ACdkw）：
+`0 PJBpSG3xmzdDO2()V`、`1 gMZV3AYRhqbS([B)I`（3.56MB，最大）、`2 AMwtKG()V`、`3 PJBpSG3xmzdDO25134669()V`、`4 gMZV3AYRhqbS()V`、`5 XpM2HEd1Jguzpujkrqgvzajwxtd()V`、`6 gMZV3AYRhqbSBWJxcl1LZ()V`、`7 wY1IDyjPF62jednNIZZa()V`、`8 wY1IDyjPF()V`、`9 AMwtKGfvzgdobtjmjc()V`、`10 hrmikrlnmnhyj()V`、`11 $jnicClinit()V`、`12 XpM2HEd1Jg()V`、`13 a(Exception)Exception`。`fryqoengdjbkepmuxe` 5 个、`iekfwgtfyplv` 1 个同理（jnic_0..4 / jnic_0）。
+
+### 17.3 社区“专用”工具调研
+
+- `0x90sh/jnic-research`（Python，POC）：carve 原生库 / 恢复 RegisterNatives / x86 抽象解释 JNI trace / 线性 lift。**针对新版 JNIC**（JNICLoader 类 + LZMA2 压缩 .dat + `Java_...$jnicLoader` 导出）；我们的 jar 是旧变体（未压缩 .dat、`jnic_N` 导出、loader 内嵌 <clinit>）→ **该工具的 info 直接报 “input jar doesn't look JNIC-protected”**。
+- `YumeGod/JNIC370`（3.7.0 Windows 逆向/许可证分析）、`YumeGod/JNIC-Virtualization`（YumeCloud .ycvm 变体）、`gaoyu06/JNICRePacker`（去 JNICLoader）、`Exeos/JnicX`（压缩 jnic bin 提取）——均是压缩/新变体，不直接适用。
+- 适配尝试：用 jnic-research 的 x86_sim 模拟我们 ELF 的 `JNI_OnLoad`：能跑到 FindClass（vtable 0x30）但被 XOR 栈字符串拖垮 → 没解出 RegisterNatives 表（方法↔jnic_N 改由 GOT 顺序确定，见 17.2）。
+- 用 x86_sim 对较小 native 方法做 trace（`work/deobf/jnic_trace_small.py`）：jnic_0/2/3 等能得到 **部分 JNI 调用序列**（FindClass/GetMethodID/CallObjectMethod/NewString…，部分参数是 None）；jnic_1 3.56MB 过大未模拟。可作行为分析的辅助，但离“把 native 还原成 Java 源码”还很远。
+
+### 17.4 结论
+
+- JNIC 只影响 3 个类的 20 个方法；其余 ~3,973 个类的反编译修复线继续有效（buildcheck2 现回 10,955 语义错误）。
+- 真正还原这 20 个 native 方法需要：适配 x86 符号执行/反编译（trace → 重建 CFG/字节码 → 套回 class 用 Vineflower）或进行动态跟踪；这是独立的研究级工作。本轮完成的是：确认 JNIC、提取原生库、确定 jnic_N↔方法映射、验证专用工具可用性与差距。
