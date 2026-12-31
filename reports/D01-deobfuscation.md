@@ -133,3 +133,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 把 `private ... transient` 字段统一改为 `public`（13,981 处、3,005 个文件），消除 ~450 条 “has private access in FTt7Q9r1X06urLY” 报错。
 - 结果：**语义错误 12,273 → 11,680**（0 语法错误）。新的可见错误：non-static in static 235（+67/+54/+35/+31 等，之前被 private access 掩盖），ambiguous 112，illegal start of type 82，enum 构造器 74，incomparable boolean/int 73，boolean→int 54，String→Object[] 48 等。
 - 诊断：`wptrzxntvayav$FTt7Q9r1X06urLY` 等 enum 自身有泛型擦除 override 错误（`apply(Object)` 未 override `Predicate<T>.apply(T)`、name clash），javac 对成员失效后产生成批 “non-static variable / cannot find symbol” 连锁错误 → 后续需要先修这些 enum 的泛型方法签名。
+
+## 13. 2027-01-02 凌晨：泛型擦除 name clash 修复（11,680 → 11,562）
+
+- 针对 `name clash: M(Object) in X and M(T) in I have the same erasure` 类错误（99 条，98 文件）：从类头的 `implements/extends I<...>` 取类型实参，把方法声明里的 `Object` 参数改成该类型实参（`fix_generic_clash.py`，82 个方法）。
+- 期间一度把 `Function<A,B>` 的整个类型参数串（含逗号）替换进去造成 26 个语法错误 → 回滚 `src_backup_11680` 后改为只取第一个类型实参重做。
+- 结果：**语义错误 11,680 → 11,562**（0 语法错误）。剩余最大项仍是 `cannot find symbol` 7,639，其中 7,000 为未声明局部变量（如 `var138` 在 kblmlpHzy8yzrhE.java 中无任何声明，只有 3 处使用）——Vineflower 丢失了局部变量声明，类型需从赋值/用法反推，属于最难的一类。
+- 其它剩余：non-static in static ~400、ambiguous 112、illegal start of type 82、enum 构造器 ~300（分散在多个 enum）、incomparable boolean/int 73、boolean→int 54、String→Object[] 48、ThreadPoolExecutor→FTt7… 39 等。
