@@ -259,3 +259,8 @@
 
 - 用户指出“搜索 nofall 但点了其他（Baritone）”。此前 §22 的 Baritone 操作是错误目标；T-F-023-001 黄金已改写为 **NoFall 自身结果行**（截图标题框 (260,397)，客户区点击 (278,373)）。world18：点击后 HUD 无 NoFall，重开搜索且为空、再搜再点后 HUD OCR NoFall 回到 (730,33)；Configuration.txt 仍 true（内存态）。
 - 改写 parity/goldens/B03-module-toggle.json（新 SHA-256 $h）和 case expected；新增 EV-B03-030、evidence/B03-nofall-* 截图/notes，docs/runtime-observations.md §11、docs/test-strategy.md §17。矩阵仍 12 UNTESTED / 3 BLOCKED / 0 PASS。EV-B03-024 的 Baritone 交互仅作错误目标记录。
+
+## 33. Git（纠正 NoFall 目标）
+
+- 提交：`78d3b1297db20464f6521801ccf6314a2808d256` — `B03: correct F-023-001 golden to NoFall target`（8 files changed, 88 insertions(+), 73 deletions(-)）。
+- 推送：`fd53ebe..78d3b12  main -> main`；本 §33 补记形成紧随其后的记录提交并再推送。
