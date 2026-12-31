@@ -216,3 +216,19 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 结果：补 78 条声明（56 文件）→ **语义错误 10,955 → 10,846**（0 语法错误）。
 - 再迭代一轮（infer → apply）：解析出 230 个变量类型但插入 0 条 —— 剩下的“未声明变量”已不是单纯缺声明（例如 `var1.gMZV…` 里 `var1` 是另一个包的同名类 `net.minecraft.client.main.FTt7Q9r1X06urLY` 的字段，按名字归因到本类字段而误判）；此路收益已尽。
 - 剩余最大项：cannot find symbol 6,540；non-static in static ~420；ambiguous 111；boolean↔int 89+77；illegal start of type 79（未解析符号的连锁）；enum 构造器 ~300；String→Object[] 48 等。
+
+## 19. 2027-01-02：ACC_SYNTHETIC 发现——之前 10,846 是“被隐藏后的低估”
+
+### 19.1 关键发现
+
+- 例：`iekfwgtfyplv.java:4061 var1.gMZV3AYRhqbSBWJxcl1LZ` 报 cannot find symbol，但 `javap -p` 显示 `net.minecraft.client.main.FTt7Q9r1X06urLY` 明明有该 `public transient` 字段。复核发现：**jar 里所有类/字段/方法都被混淆器标了 ACC_SYNTHETIC**，javac 从源码引用时会忽略 synthetic 成员 → “cannot find symbol”。
+- 之前编译的 classpath 用的是启动模板 `.../versions/ZeroDay/ZeroDay.jar`（原 jar，synthetic）→ 大量本应报错的引用被隐藏，10,846 是不可靠的低估。
+
+### 19.2 解决：UnSynthetic
+
+- 新增 `tools/deobf/UnSynthetic.java`（ASM）：重写 ZeroDay.jar → `work/B02/ZeroDay_unsynth.jar`：清掉类/字段/方法的 ACC_SYNTHETIC，丢弃 ACC_BRIDGE 方法。
+- `compile_b2.py` 的 classpath 改为用 `ZeroDay_unsynth.jar`（并替换掉模板里的 `versions/ZeroDay/ZeroDay.jar`；否则仍会读到原 jar）。
+- 验证：最小测试 `T.java` 引用 `net.minecraft.client.main.FTt7Q9r1X06urLY.gMZV...` 用原 jar 编不过、用 unsynth jar 编过。
+- **真值基线：18,517 错误**（此前 10,843 被隐藏）。之后重跑已有效的批量修复：super 首语句 895 → 17,886；转换修复 1,850 行（int↔boolean 等）→ **17,216**（修了 1 处语法伤 Es6zSyziftJi.java:702）。
+- 现行错误（17,216）：cannot find symbol 8,547；int→boolean 2,393；boolean→int 430；non-static in static ~500；ambiguous 130；boolean→short 129；enum 实例化 124；incomparable 90；illegal start of type 89 等。
+- 注：`work/stubsrc`（0 error 骨架）不受影响；其编译不需 ZeroDay.jar。
