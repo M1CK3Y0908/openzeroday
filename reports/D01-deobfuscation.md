@@ -208,3 +208,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 
 - JNIC 只影响 3 个类的 20 个方法；其余 ~3,973 个类的反编译修复线继续有效（buildcheck2 现回 10,955 语义错误）。
 - 真正还原这 20 个 native 方法需要：适配 x86 符号执行/反编译（trace → 重建 CFG/字节码 → 套回 class 用 Vineflower）或进行动态跟踪；这是独立的研究级工作。本轮完成的是：确认 JNIC、提取原生库、确定 jnic_N↔方法映射、验证专用工具可用性与差距。
+
+## 18. 2027-01-02：方法感知的声明补全（10,955 → 10,846）
+
+- 之前“超类感知推断”回滚的原因定位：旧脚本只按“文件内首个使用点”所在方法补声明，同名 var（如 var10000）在多个方法里都未声明时会漏补/重复补（报 already defined）。
+- 改成 `apply_inferred2.py`：对每个未声明变量，枚举它的每个使用行 → 找所属方法（缩进 3 的行头）→ 检查该方法范围内是否已声明（含参数）→ 未声明才在 super/this 之后插入 `Type var = default;`。每个方法各自补。
+- 结果：补 78 条声明（56 文件）→ **语义错误 10,955 → 10,846**（0 语法错误）。
+- 再迭代一轮（infer → apply）：解析出 230 个变量类型但插入 0 条 —— 剩下的“未声明变量”已不是单纯缺声明（例如 `var1.gMZV…` 里 `var1` 是另一个包的同名类 `net.minecraft.client.main.FTt7Q9r1X06urLY` 的字段，按名字归因到本类字段而误判）；此路收益已尽。
+- 剩余最大项：cannot find symbol 6,540；non-static in static ~420；ambiguous 111；boolean↔int 89+77；illegal start of type 79（未解析符号的连锁）；enum 构造器 ~300；String→Object[] 48 等。
