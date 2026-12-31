@@ -217,3 +217,8 @@
 - world12：`NoFall` 搜索后**右键** Baritone 结果 → 打开设置面板（OCR：`Player / Baritone / … Break / Allow Sprint / … Assume Jesus`）；`Settings.json` 有 `Baritone:Allow Break:true`、`Allow Sprint:true`、`Assume Jesus:false`（SHA AC963D99…18E6，mtime 2026-12-30 22:58:07）。
 - 左键点 `Assume Jesus` 标签 (470,420)：`Settings.json` 不变，截图 OCR/像素计数无可验证变化（“w” 差异为 OCR 噪声），ESC x2 后仍不变 → **无编辑黄金**。world11 的 world-flow `PARTIAL`（in-world 已 Game menu），弃用；world12 OBSERVED。
 - 新增 `EV-B03-026`、`docs/runtime-observations.md` §9，证据 `evidence/B03-f24-settings-notes.txt`/`B03-f24-settings-panel.png`/`B03-f24-after-click-assume-jesus.png`/`B03-f24-Settings.json`。矩阵保持 12 UNTESTED / 3 BLOCKED / 0 PASS。
+
+## 25. Git（F-024 设置面板记录）
+
+- 提交：`7cca3c2f066bbc3c3ffbb95eb3911abdb45db248` — `B03: record F-024 settings panel discovery`（3 files changed, 15 insertions(+)）。
+- 推送：`5c014d9..7cca3c2  main -> main`；本 §25 补记形成紧随其后的记录提交并再推送。状态：12 `UNTESTED` / 3 `BLOCKED` / 0 `PASS`。
