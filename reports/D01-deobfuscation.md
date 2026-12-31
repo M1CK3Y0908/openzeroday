@@ -126,3 +126,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 杂项（fix_misc1.py）：给 30 个“常量不带参数但构造器要参数”的 enum 补 `private X(){}` 无参构造器（消除 ~293 条 enum 构造器错误）；全局删除 `@Override` 行 1,166 条（消除 128 条 override 错误）；`!int` → `(x == 0)` 73 行；int→byte/short/char 的 lossy conversion 赋加 cast 61 行。随后修复两处 `!` 替换误伤的调用形式（`(x == 0)()` → `(x() == 0)` 等）。
 - 结果：**语义错误 14,361 → 12,273**（0 语法错误；3,976 个 `.java`）。剩余：cannot find symbol 7,639（variable 7,000/method 595/ctor 30/class 14）；non-static in static 174；private access ~450；no suitable ctor 117；ambiguous 112；illegal start of type 82；enum ctor 74；incomparable boolean/int 73；boolean→int 54 等。
 - 观察：`uuOom...$FTt...` 这类 enum 同时被当成 enum 常量列表 + `new` 实例 + 赋值，属于 Vineflower 对 enum 结构还原错误（“Failed to inline enum fields” 注释），与 `FTt7Q9r1X06urLY` 等跨类引用互相纠缠，是后续要攻的根因型问题。仍未可构建。
+
+## 12. 2027-01-02 凌晨：无参 enum 构造器 + 字段可见性放开（12,273 → 11,680）
+
+- 对 “no suitable constructor found for X(no arguments)” 里属于 enum 的 16 个类型，同样补 `private X() {}` 无参构造器（`mcyuvitsf$FTt7Q9r1X06urLY` 等，117+50+42 条）。
+- 把 `private ... transient` 字段统一改为 `public`（13,981 处、3,005 个文件），消除 ~450 条 “has private access in FTt7Q9r1X06urLY” 报错。
+- 结果：**语义错误 12,273 → 11,680**（0 语法错误）。新的可见错误：non-static in static 235（+67/+54/+35/+31 等，之前被 private access 掩盖），ambiguous 112，illegal start of type 82，enum 构造器 74，incomparable boolean/int 73，boolean→int 54，String→Object[] 48 等。
+- 诊断：`wptrzxntvayav$FTt7Q9r1X06urLY` 等 enum 自身有泛型擦除 override 错误（`apply(Object)` 未 override `Predicate<T>.apply(T)`、name clash），javac 对成员失效后产生成批 “non-static variable / cannot find symbol” 连锁错误 → 后续需要先修这些 enum 的泛型方法签名。
