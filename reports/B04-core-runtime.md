@@ -61,3 +61,9 @@ B04 SHELL TEST PASS
 ## 6. 下一批入口条件
 
 B04 仍需满足 G4（candidate 按 README 构建启动、壳层与配置/持久化通过已有差分用例、无占位计入完成）后才能 `DONE`。当前仅达到“可构建可启动壳层 + 冒烟”。
+
+## 7. Git
+
+- `be202ae31b0c5a3c8051a4e4755781e05d79d06c` — `B04: bootstrap Java 8 Swing shell with build and smoke tests`（源码/脚本/报告/README）。
+- `6a1f83989623a47130285eb21cba94e6ed289ba0` — `B04: normalize shell documentation line endings`（README 与 architecture 行尾归一，清除 `git diff --check` 噪声）。
+- 已推送 `origin/main`；工作区干净由 `scripts/check.ps1 -RequireClean` 复核。
