@@ -287,3 +287,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_enum_comparable.py`：给 119 个由 enum 转成的 class 加 `implements Comparable<X>`（去掉 Enum 基类后丢了 Comparable → 一批 incompatible types: … cannot be converted to Comparable）→ 3,648。
 - 重跑 `fix_bool_casts.py`/`fix_bool_cmp_literals.py`/`fix_bool_conv.py`（新产生的 bool/int 报错）→ **3,559**（boolean→int 91、incomparable boolean/int 58、int→boolean 32）。
 - 仍未可构建：cannot find symbol 755（variable 455 / method 279 / class 21，很多是 `Object` 类型局部变量、泛型类型参数 T/S、以及 `next()/length()/append()` 这类因类型丢失的调用）；另有多类构造器不匹配、`bad operand types`、String→Object[] 等。
+
+## 26. 2027-01-02：继续修复（3,559 → 3,096）
+
+- 试过按全部赋值线索重推 `Object varN` 的 142 个变量 → 3,662（变差，净 +103），已回滚到 `work/deobf/src_backup_3559`。
+- `fix_dup_decls2.py`：对 407 条 `variable X is already defined in method ...` 删掉方法内**较早的（推断补的）声明**、保留原来的内层声明，267 处/199 文件 → **3,207**。
+- 清掉仍为 enum 的类里残留的重复 `values()` helper（105 个文件；上次 undo 的正则没覆盖 `new X[0]` 形式）→ **3,102**。
+- `fix_dup_methods.py` 删掉 2 个类里 6 个重复方法定义 → **3,096**。
+- 仍未可构建；cannot find symbol 747、bool/int 转换、构造器不匹配、String→Object[] 等仍在。
