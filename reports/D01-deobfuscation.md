@@ -513,3 +513,87 @@ rd_rename_Audit --orig src/main/java --renamed work\deobf\rd\rename\var_src ... 
 
 - 提交：`d60e34d` — `D01: recover string decryption model and rename placeholder variables`（26 files changed, 9,469 insertions(+), 6 deletions(-)）；包含工具 `tools/deobf/StringSiteInventory.java`、`rd_decrypt*.py`、`rd_seed_interp.java`、`rd_seed_scan.java`、`rd_manifest.py`、`run_string_inventory.ps1`、`verify_string_inventory.py`、`tools/deobf/rd_rename/`，以及 `docs/deobfuscation.md`、`docs/evidence-index.md`、`tools/README.md`、`STATUS.md`、本报告。
 - 本 §41.8 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。分支 `main`，远端 `origin`（未重写历史、未强推）；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（被 `.gitignore` 忽略；绝未 `git add -f`）。
+
+## 42. 2027-01-01 续做（第二轮）：内部类型/字段/方法 E3 重命名批次（仍非完整门）
+
+### 42.1 状态与一句话结论
+
+- **D01 仍 `IN_PROGRESS`，重命名完整门仍未通过。** 本轮没有继续解决 app-method 字符串（`EV-D01-036` 的未完成项保持不变：22,837 个 indy String 站点未写回）；只在**变量批次（§41）之后**追加了一个保守的“内部类型/字段/方法”改名批次，显著提高 E3 覆盖，但反射参数/潜在 override 组/占位源码仍留下明确缺口。
+- 一句话：通过外部 JAR 引用扫描 + 17 个占位类（classpath 上仍为旧二进制）补扫 + 全部硬/INFO 契约原因过滤，实际改名 **2,653 个类型（2,653 个文件改名）、7,425 个字段、4,552 个方法**（effective 17,791 声明）；副本/最终树均 `javac 0 errors`，归一化审计 PASS，最终树已同步/构建；**所有改名均为 E3 结构名，未达 100% 处置门，不能声称行为等价或重命名完成。**
+
+### 42.2 外部/占位契约依据（本轮新增）
+
+- `ExternalXrefs.java`（ASM tree）先扫描原 JAR 中 **`zeroday/` 之外**的类：捕获类型引用、`FieldInsn`、`MethodInsn`、方法句柄/indy 参数以及描述符/父类/接口/注解/异常类型。基础扫描：**105 类型、106 字段、447 方法**被外部类引用。
+- 发现源码有 **17 个无声明占位文件**（`// $VF: Couldn't be decompiled`），对应 classpath 的 `ZeroDay_unsynth.jar` 仍提供旧二进制；它们也是“外部”二进制调用方。`make_placeholder_list.py` 通过 `jar 类集合 − 源码声明类型集合` 找出 17 个类（清单 `work/deobf/rd/placeholder_classes.txt`）。把这 17 个也加入扫描后：**190 类型、461 字段、895 方法**被外部/占位类引用，全部 `KEEP_CONTRACT`。
+- 占位类引用是实际构建风险：首版成员 map 曾因 17 个占位类间的接口关系产生 **12 个 javac 错误**（如 `RestoredClass0187 cannot be converted to FTt7...`、`zsqdlq... cannot be converted to RestoredInterface...`）；把占位类当外部后降到 **4 个错误**（`o8Pv...`/`zsqdlq...`/`PtFH...` 通过旧接口 `dgozv...`/`o7sP7`/`ikaynqe...` 的关系仍漏）。ASM 扫描对这 17 个类漏掉部分 `interfaces`；`add_placeholder_xrefs.py` 用独立 Python classfile reader（`member_refs`）补出 **11 条**引用（含 `zeroday/o7sP7`、`zeroday/dgozv...`、`zeroday/ikaynqe...`、`zeroday/xbastw` 等），之后 javac 归零。因此最终映射器同时使用 ASM 与 Python fallback；这是本轮最关键的契约教训。
+
+### 42.3 映射生成与保留规则
+
+文件：`tools/deobf/rd_rename/{make_member_mapping.py,add_placeholder_xrefs.py,make_placeholder_list.py,ExternalXrefs.java}`；输入盘点 `work/deobf/rd/rename/{symbols.jsonl,candidate_actions.jsonl,contract_candidates.jsonl,reflection_sites.jsonl,summary.json}`，输出 `work/deobf/rd/rename/member_mapping.tsv` / `member_mapping_debug.tsv`。
+
+候选仅 **CLASS/INTERFACE、非 enum FIELD、METHOD**；其他 kind 不改。逐项排除（数字为候选阶段保留计数，部分重叠）：
+
+- `candidate_actions.jsonl` 非 `RENAME_LIKELY`：`KEEP_MEANINGFUL_HINT` 11,808、`KEEP_CONTRACT` 11,182；即已可读的成员名保留。
+- 硬/INFO 契约原因：`KEEP_CONTRACT_CANDIDATE` 全部；`hides_supertype_field`/`same_name_field_in_supertype` 1,882；`name_in_string_literals` 118；enum/annotation 类型与 enum 常量；native 方法/含 native 的类（3 个 JNIC 类）；`SerializedName`/`@Expose` 字段；source override 组（`overrides_supertype` 等，包含外部 override）。
+- 外部/占位类引用：type 89、field 7,338、method 162（name+desc 全局保守匹配）。
+- **24 个含 `reflection_sites.jsonl` 站点的文件**内所有声明：572 个符号（含类型、成员等）；反射参数仍加密，先整文件保留。
+- **潜在 override 组**：同一 `name+desc` 在源码多类声明的 METHOD 共 **14,077 个**不改（Apply 会按 override group 传播；首版 map 曾在 3 个组上出现 `override group conflict`，因此收紧为“多声明签名不改”）。最终 Apply 仍报告 `overridesAuto=17`，表示仍有 17 个非共享签名方法的组员由工具自动传播；已由最终 `javac 0` + Audit 覆盖。
+- 枚举类型/常量、annotation 等虽为 E3 候选但本轮保留；17 个占位文件本身无声明，不在映射内。
+
+通过上述过滤后的 **显式映射 14,630 条**：T 2,653、F 7,425、M 4,552。命名：`RestoredClassNNNN` / `RestoredInterfaceNNNN` / `restoredFieldNNNNNN` / `restoredMethodNNNNNN`；E3 仅陈述“类型种类/序号/成员类别/序号”，不声称业务含义。E1=0、E2=0。
+
+### 42.4 应用、编译错误与审计
+
+- Apply 于副本 `work/deobf/rd/rename/member_src`：**edits 153,395 / filesChanged 3,815 / explicitMappings 14,630 / mappedDeclarations 17,791 / fileRenames 2,653 / autoDerivedConstructors 3,144 / autoPropagatedOverrides 17 / errors 0**；effective map：T 2,653 / F 7,425 / M 4,569 / C 3,144。
+- 副本 `verify_restored.py`：`rc 0 seconds 44.7 errors 0 files 3977`。
+- 副本 `rd_rename_Audit`：**AUDIT PASS files=3977 textsEqual=3977 changedTokens=153395 declsMatched=480531 refsMatched=970986 errors=0**。
+- 审计通过后把 `member_src/zeroday` 同步到 `src/main/java/zeroday` 与 `build/zeroday-src/src/main/java/zeroday`；保留 `work/deobf/d01-rd-before-member-rename/` 检查点（变量批次后的 53,992,352 B 树）；起点仍是 `work/deobf/d01-rd-before/`。
+
+### 42.5 最终树与验证（本轮）
+
+| 项 | 值 |
+|---|---:|
+| 起点（本续做前） | 3,977 `.java` / 43,020,683 B / agg `cf9bff64…b7e` |
+| 变量批次后（本轮前） | 3,977 / 53,992,352 B / agg `835f3a2e…f445a` |
+| **最终** | **3,977 `.java` / 54,763,841 B / agg `40c73406b002af6c0bbc7360b69f41d760b9b9d592b795ed97489abe06074ff7`** |
+| 最终 `verify_restored.py` | `rc 0 seconds 43.5 errors 0 files 3980` |
+| 最终 `build\zeroday-src\build.ps1` | `sources: 3977`、`build OK`（exit 0）、3,960 `.class`、jar 21,030,161 B、SHA-256 `95A344BFE2B88528BBB1C63FF8E264D1A5C592683BE4080C38257A2FAB0E4E20` |
+| 最终 manifest | `work/deobf/rd/manifest-final2-name0.txt`；sha256 `40c73406…4ff7` |
+| 5,651 stub / 2,240 文件 | 未减少；行为仍不等价 |
+| E3 累计（变量+成员） | 变量 411,994（T/F/M/TP/类 0） + 类型 2,653 + 字段 7,425 + 方法 4,569（含 auto 17）+ 构造器 3,144（随类自动）= 429,785 个声明（按 effective 口径 17,791 + 411,994）；**E1=0、E2=0** |
+| 仍未改名 | 1,307 个源码声明类型（枚举/注解、外部/占位引用、KEEP_MEANINGFUL/CONTRACT、反射站点文件等保留）；大量字段/方法（14,077 潜在 override 组方法、KEEP_MEANINGFUL/CONTRACT 等） |
+
+注：jar 大小 12,959,288 → 21,030,161 B 是 E3 类/成员名和常量池字符串变长所致，不是新增业务代码；`.class` 数仍 3,960。`docs/parity-matrix.md` 未改，D01 仍 `IN_PROGRESS`，不把“javac 0 / Audit PASS”当作行为通过。`src/main/java/zeroday` 未入 git（被忽略），只提交工具/文档/报告。
+
+### 42.6 运行命令（可复现）
+
+```powershell
+# 1) 占位类清单 + 外部/占位扫描
+python tools\deobf\rd_rename\make_placeholder_list.py
+& 'C:\Program Files\Java\jdk-17\bin\javac.exe' -cp 'work\tools\asm-9.7.1.jar;work\tools\asm-tree-9.7.1.jar' -d work\deobf\rd work\deobf\rd\ExternalXrefs.java
+& 'C:\Program Files\Java\jdk-17\bin\java.exe' -cp 'work\deobf\rd;work\tools\asm-9.7.1.jar;work\tools\asm-tree-9.7.1.jar' ExternalXrefs work\B02\ZeroDay.jar work\deobf\rd\external_xrefs.tsv work\deobf\rd\placeholder_classes.txt
+python tools\deobf\rd_rename\add_placeholder_xrefs.py
+# 2) 映射 + 副本应用 + 编译 + 审计
+python tools\deobf\rd_rename\make_member_mapping.py
+& "$jdk8\bin\java.exe" -Xmx10g -cp "work\deobf\rd\rename\classes;$jdk8\lib\tools.jar" rd_rename_Apply --src src/main/java --out work\deobf\rd\rename\member_src --mapping work\deobf\rd\rename\member_mapping.tsv --report work\deobf\rd\rename\member_apply_report.json --include-prefix zeroday/ --template work/B03/launch-template.txt --unsynth work/B02/ZeroDay_unsynth.jar --sdk work/B02/deps/ZeroDevelopSDK-1.3.0.jar
+python tools\deobf\verify_restored.py --src work\deobf\rd\rename\member_src --out work\deobf\rd\rename\member_build
+& "$jdk8\bin\java.exe" -Xmx10g -cp "work\deobf\rd\rename\classes;$jdk8\lib\tools.jar" rd_rename_Audit --orig src/main/java --renamed work\deobf\rd\rename\member_src --effective work\deobf\rd\rename\member_src\mapping_effective.json --report work\deobf\rd\rename\member_audit_report.json --include-prefix zeroday/ --template work/B03/launch-template.txt --unsynth work/B02/ZeroDay_unsynth.jar --sdk work/B02/deps/ZeroDevelopSDK-1.3.0.jar
+# 3) 同步后最终树
+python tools\deobf\verify_restored.py
+python tools\deobf\rd_manifest.py --src src\main\java\zeroday --out work\deobf\rd\manifest-final2-name0.txt
+powershell -NoProfile -ExecutionPolicy Bypass -File build\zeroday-src\build.ps1
+```
+
+（`$jdk8` 见 `tools/deobf/rd_rename/README.md` / 之前报告；`work/` 全部被忽略。）
+
+### 42.7 风险/未完成与下一步
+
+- **反射**：58 个站点的参数仍是 `b(...)`/`a(...)` 加密表达式；24 个站点文件内声明全部保留，但其他类的名字仍可能被反射/字符串动态引用。没有解密出的反射参数，不能证明其余 2,653 个 E3 类型/7,425 字段/4,569 方法不被反射到。必须先在字节码/调用上下文里解出反射目标，或逐一证明其指向外部类/安全名字，再决定 `KEEP_CONTRACT`；否则不能把重命名当“安全完成”。
+- **override**：14,077 个多声明同名同 desc 方法未改（含外部 override）；17 个 override 组由 Apply 自动传播。后续若要改，需要对整组统一生成同一新名并重跑 Audit；不能逐个改。
+- **其他 KEEP**：`KEEP_MEANINGFUL_HINT` 11,808（保留已可读名）、`KEEP_CONTRACT` 11,182、hides-supertype 1,882、string-literal 118、enum/annotation/native/SerializedName 等；全部需要逐类输出处置理由，当前只是“未改”而非逐项结论。
+- **字符串门未变**：本轮未物化任何字符串；`22,837` app indy 站点、`2,555` clinit 明文未写回、`331 NO_BLOB`+`1,188 NO_SEED_KEY_PATTERN`、`528` 个源码缺失种子表达式、5,651 stub 都仍是缺口。下一步仍是先做 app-method `(idx,key)` 跨过程解析/动态白名单与 clinit 非解密副作用恢复；字符串做完后再用明文更新反射/序列化 KEEP 表和重命名候选。
+- 计划外：为修正首版 12+4 个 javac 契约错误，新增 `ExternalXrefs`/placeholder 补扫工具与重生成映射；没有修改 `D01 stub` 或用 `--allow-contract` 绕过契约（全程默认拒绝契约映射）。
+
+### 42.8 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033` 不变；不重写历史、不强制推送。

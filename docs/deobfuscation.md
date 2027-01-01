@@ -144,8 +144,18 @@
 - **未改名**：全部类名、字段名、方法名、类型参数名仍是原混淆名；`javac` 0 error **只证明编译**，不能证明反射/序列化/JNI/外部调用契约安全。没有达到 2.4 的“100% 候选有处置”门，不能声称重命名完成。源码已同步该子集（见 §11.5）。
 - 当前源码不能安全完成全量改名：字符串反射参数未全解密（`reflection_sites.jsonl` 仍 58 个反射站点，多为加密参数）、外部包（`net/minecraft/*` 等）对 `zeroday` 成员的二进制/调用契约未接入映射规则、17 个 `// $VF: Couldn't be decompiled` 占位文件无声明。需要先完成字符串/外部 xref/保留规则，再做类型/成员批次。
 
-### 11.5 最终状态与回退/验证
+### 11.5 追加批次：类型/字段/方法 E3 重命名（`EV-D01-039`，仍非完整门）
 
-- 工作树起点：`d01-rd-before/`（3,977 / 43,020,683 B / agg `cf9bff64…b7e`）；改名前检查点：`work/deobf/d01-rd-before-rename/`；最终：**3,977 `.java` / 53,992,352 B / agg `835f3a2e9b5dbde223cdd73a5d7c588b63fa92e0dcdff34c7134e25c5f6f445a`**（`tools/deobf/rd_manifest.py`，manifest `work/deobf/rd/manifest-final-name0.txt`）。
-- `python tools\deobf\verify_restored.py` → `rc 0 seconds 42.8 errors 0 files 3980`；`build\zeroday-src\build.ps1`（同步后）→ `sources: 3977`、`build OK`（exit 0），`build\classes` 3,960 个 .class，`build\zeroday-restored.jar` 12,959,288 B SHA-256 `86192E957C0A1A7BA154DC6DAAD9C6E5ED2AB0ED1CB152E795520582873134F7`。
+- 变量批次之后又做了保守的“内部类型/成员”批次。生成器 `tools/deobf/rd_rename/make_member_mapping.py`（另见 `add_placeholder_xrefs.py`、`ExternalXrefs.java`）：
+  - **外部契约**：用 `ExternalXrefs` 扫描原 JAR 中 `zeroday/` 之外的全部类（105 类型/106 字段/447 方法引用）；再把 17 个只有占位源码、实际由未改 JAR 提供的 `zeroday` 类作为外部契约补扫（合计 190 类型/461 字段/895 方法引用）。被外部/占位类引用的类型、name+desc 被引用的字段/方法一律不改。
+  - **契约/语义保留**：排除所有 `KEEP_CONTRACT` 与 `hides_supertype_field`/`same_name_field_in_supertype`/`name_in_string_literals`；排除 enum 类型与 enum 常量、annotation；排除持有 native 方法的类（3 个 JNIC 类）；排除 24 个含 `reflection_sites.jsonl` 站点的文件内全部声明（737 个符号）；只对 `candidate_actions.jsonl` 为 `RENAME_LIKELY` 的名字改名；排除 `name+desc` 在源码中多处声明（潜在 override 组）的方法 14,077 个。方法/字段/类型的具体保留原因计数见 `member_mapping_debug` 与报告 §42。
+  - **映射规模**：显式 14,630 条（T 2,653 / F 7,425 / M 4,552），加自动构造器 3,144、自动 override 传播 17 → **effective 17,791 条**（T 2,653 / F 7,425 / M 4,569 / C 3,144）。全部为 E3：`RestoredClassNNNN`、`RestoredInterfaceNNNN`、`restoredFieldNNNNNN`、`restoredMethodNNNNNN`；名称只陈述类型种类/位置序号，不声称业务语义。类型名带 `$` 的顶层类也按普通 E3 重命名；文件随之改名（2,653 个）。
+  - **应用结果**：`edits=153,395`、`filesChanged=3,815`、`mapped=17,791`、`fileRenames=2,653`、`overridesAuto=17`；`verify_restored.py` 对副本 rc 0/errors 0；`rd_rename_Audit` PASS：textsEqual=3977、changedTokens=153,395、declsMatched=480,531、refsMatched=970,986、errors=0。审计后同步到 `src` 与 `build/zeroday-src/src`；最终验证见 §11.6。
+  - **编译中实际发现并修正的契约缺口**：首版 map 曾让 Apply 拒绝（`hides_supertype_field` 等 INFO 原因与 SDK 外部 override `setSprinting` 等 4 个）；随后发现占位类 `o8PvWO6vkYqqWpJg4`/`zsqdlq...`/`PtFH...` 通过未改 JAR 的父接口/类（`dgozv...`、`o7sP7`、`ikaynqe...` 等）被引用，ASM 扫描遗漏这些接口，导致 4 个 `incompatible types`；补扫 17 个占位类后归零。这是关键的“占位类在 classpath 上仍是旧二进制”契约。
+  - **仍未完成**：24 个含反射站点的文件内声明全部保留（未解密，未知是否指向其他文件）；`reflection_sites.jsonl` 的 58 个加密反射参数没有解析；其他未含反射站的类仍可能被外部反射/字符串动态引用。类/成员改名数虽大，**仍不能声称 100% 候选有处置或重命名门通过**；下一步需要解密反射参数并对每个 `KEEP` 给出证据，再处理剩余 14,077 个潜在 override 方法组（需按组统一映射）。
+
+### 11.6 最终状态与回退/验证
+
+- 工作树起点：`d01-rd-before/`（3,977 / 43,020,683 B / agg `cf9bff64…b7e`）；变量批次后检查点 `work/deobf/d01-rd-before-rename/`（53,992,352 B / agg `835f3a2e…f445a`）；成员批次前检查点 `work/deobf/d01-rd-before-member-rename/`；**最终：3,977 `.java` / 54,763,841 B / agg `40c73406b002af6c0bbc7360b69f41d760b9b9d592b795ed97489abe06074ff7`**（`work/deobf/rd/manifest-final2-name0.txt`）。
+- `python tools\deobf\verify_restored.py` → `rc 0 seconds 43.5 errors 0 files 3980`；`build\zeroday-src\build.ps1`（同步后）→ `sources: 3977`、`build OK`（exit 0），`build\classes` 3,960 个 .class，`build\zeroday-restored.jar` 21,030,161 B SHA-256 `95A344BFE2B88528BBB1C63FF8E264D1A5C592683BE4080C38257A2FAB0E4E20`（jar 变大是 E3 类/成员名与常量池字符串变长，不是新增业务代码）。
 - 限制不变：**5,651 个 `D01 stub` 仍在**，行为不等价；`D01` 保持 `IN_PROGRESS`；B03/B04–B09 状态未改；没有改 `docs/parity-matrix.md` 的 `UNTESTED`/`PASS`。本任务距完成口径仍有：全部静态站点物化/动态白名单、完整重命名与契约、全量对照与报告门。
