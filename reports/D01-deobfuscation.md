@@ -301,3 +301,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_outer_not0.py`：一批 `incomparable types: <Class> and int` 其实是早先 bool cast 修复把 `Foo varN = call();` 误包成 `((call()) != 0)`；剥掉 119 处外层 `!=0` → **2,977**。
 - 重跑 `fix_synth_vars.py`（0 条可推）、`fix_ctor_args.py`（0）、`fix_bool_casts.py`/`fix_bool_cmp_literals.py`/`fix_bool_conv.py`（45+22 行）→ **2,933**。
 - 仍未可构建：cannot find symbol 747、boolean→int 91、String→Object[] 48（如 `(Object[])var10000` 但 var10000 被推断成 String）、多种构造器不匹配、`bad operand types` 等。
+
+## 28. 2027-01-02：继续修复（2,933 → 2,739）
+
+- 修正类型推断的一个 bug：`new String[..]` 被推断成 `String`（数组维度丢了）→ 修了 2 处声明，并修了 `fix_synth_vars` 的 `new` 分支；String→Object[] 的 48 条消失 → **2,885**。
+- `fix_bool_conv_multi.py`：语句级（跨多行）bool↔int 赋值/return 包装 107 处 → **2,787**。
+- `fix_byte_bool_casts.py`：`(boolean)` 强转来源为 byte/short/char/int/long 的 12 行改 `(expr != 0)`；9 个 `$vfClinit$` 由 void 改回 boolean（`return true;`），修 9 条 `void cannot be converted to boolean` → **2,772**。
+- `fix_this_first.py`：22 个构造器的 `this(...)` 调用前面有 prelude 语句；把前置简单赋值内联进实参后，将调用移回构造器首行 → **2,739**。
+- 仍未可构建：cannot find symbol 747、构造器不匹配、Boolean→int 27、lossy 34、ambiguous 27 等。
