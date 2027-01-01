@@ -342,3 +342,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_incomparable_cond.py`：`incomparable types: boolean and int` 的 `if (boolVar == intVar)` 等 22 处，把 boolean 侧包成 `(?1:0)` → 2,025。
 - `fix_list_to_array.py`：`ArrayList cannot be converted to T[]` 的赋值 16 处，RHS 改为 `(expr).toArray(new T[0])`；随后 `fix_cast_assignments.py` 把返回的 raw `Object[]` 再 `(T[])` 强转 → **2,009**。
 - 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、incompatible 各类（RKJ…→ydwg… 13、String→bresztzoob 13 等）。
+
+## 34. 2027-01-02：继续修复（2,009 → 1,953）
+
+- `fix_super_defaults.py`：上一轮补出的构造器隐式 `super()` 但父类只有带参构造器 —— 读 `required: T1,T2,…` 在构造器首行插 `super(默认值…)`（42 处）。首版把 `super(...)` 插到了 class 头（报 implicit super 的行就是 class 头），改回从 `work/deobf/src_backup_2009` 后按 class 级补 `X() { super(defaults); }` 重做 → 1,967。
+- `fix_missing_noarg_ctors.py`：`new X()` 但 X 只有带参构造器的 7 个类，补无参构造器 `X() { this(defaults…); }` → **1,953**。
+- 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、RKJ…→ydwg… 13、String→bresztzoob 13 等。
