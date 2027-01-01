@@ -1175,4 +1175,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`f22ee80` — `D01: fill missing decompile classes and restore four more methods`（6 files changed, 131 insertions(+)）；新增 `tools/deobf/restore_chunk_missing.py`，更新 `docs/deobfuscation.md` §23、`docs/evidence-index.md` `EV-D01-063…064`、`tools/README.md`、`STATUS.md`、本报告 §56。
 - 首次 `git push origin main` 失败（原始错误）：`error: RPC failed; curl 28 Recv failure: Connection was reset` / `send-pack: unexpected disconnect while reading sideband packet` / `fatal: the remote end hung up unexpectedly` / `fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Recv failure: Connection was reset`。按规则记录原始错误并稍后重试，不假装已推送。
+- 重试 `git push origin main` 仍失败（原始错误）：`fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Failed to connect to github.com port 443 after 21038 ms: Could not connect to server`。继续等待后重试。
 - 本 §56.4 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `47d3cd2`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
