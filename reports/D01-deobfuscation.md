@@ -322,3 +322,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_missing_ctors.py`：对 `constructor X in class C cannot be applied` 读 javac 的 `found: T1,T2` 类型列表，给类补对应构造器（类原本无构造器时再补一个显式无参构造器）；`<null>` 参数类型改 `Object`（55 处），`CAP#1` 捕获类型改 `?`（2 文件）→ **2,242**。
 - `fix_missing_ctors2.py`：对 `no suitable constructor found for X(...)` 同样补构造器；`no arguments` 占位改回真正的无参构造器（15 处）→ **2,173**。
 - 仍未可构建：cannot find symbol 728、ambiguous 27、Boolean→int 27、`bad operand types` ~55、ArrayList→数组 16、incomparable boolean/int 16 等。
+
+## 31. 2027-01-02：继续修复（2,173 → 2,083）
+
+- `fix_boxed_bool_conv.py`：`Boolean cannot be converted to int/byte/short/char/long` 的赋值/return 改为 `(EXPR) ? 1 : 0`（窄类型加 cast）41 处 → 2,132。
+- 尝试过通用的“binary operator 一侧 boolean 一侧 int”包裹（`fix_bool_binary_ops.py`），但 `|=` 复合赋值与带 `=` 的表达式边界判断出错 → 编译崩溃，已回滚（`work/deobf/src_backup_2132`）。
+- `fix_bool_cond_ops.py`：只处理 `if (...)`/`while (...)` 条件里顶层比较运算的 boolean↔int，把 boolean 侧包成 `(?1:0)`，50 处 → **2,083**。
+- 仍未可构建：cannot find symbol 728、ambiguous 27、`bad operand types '+'` 16、ArrayList→数组 16、incomparable boolean/int 16、`bad operand type int for unary '!'` 11 等。
