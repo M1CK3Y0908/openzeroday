@@ -348,3 +348,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_super_defaults.py`：上一轮补出的构造器隐式 `super()` 但父类只有带参构造器 —— 读 `required: T1,T2,…` 在构造器首行插 `super(默认值…)`（42 处）。首版把 `super(...)` 插到了 class 头（报 implicit super 的行就是 class 头），改回从 `work/deobf/src_backup_2009` 后按 class 级补 `X() { super(defaults); }` 重做 → 1,967。
 - `fix_missing_noarg_ctors.py`：`new X()` 但 X 只有带参构造器的 7 个类，补无参构造器 `X() { this(defaults…); }` → **1,953**。
 - 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、RKJ…→ydwg… 13、String→bresztzoob 13 等。
+
+## 35. 2027-01-02：兜底占位 + 接口残留（1,953 → 471）
+
+- 机械修复进入长尾（每轮仅几十条）。本轮首次**兜底**：`stub_error_methods.py` 把仍有 javac 错误的 651 个方法（546 个文件）方法体整体替换为
+  `throw new RuntimeException("D01 stub: decompiled body had javac errors");`（**签名全部保留**，行为丢失），1,953 → **535**。回滚点：`work/deobf/src_backup_1953`（所有替换前的完整状态，可继续修）。
+- `del_stub_dups.py`：30 个此前为满足接口自动生成的单行 `throw new RuntimeException("stub")` 重复方法（与真实方法同签名）删掉 → 505。
+- 放宽泛型上界：`rBNnRRBfE.java` 中 `T extends Enum<T> & bhqwbdcugl` → `T extends bhqwbdcugl`（enum 转 class 后不再满足 Enum 上界）→ **471**。
+- 剩余 471 条几乎全是接口/重写相关：`is not abstract and does not override` 235、`cannot override/cannot implement` 149、`name clash` 74（泛型擦除签名不一致）；另有 5 构造器、2 非静态类型变量等。
