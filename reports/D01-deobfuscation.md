@@ -817,3 +817,38 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 - 提交：`d4ce1c2` — `D01: fix helper overload counting and materialize constructor string sites`（7 files changed, 115 insertions(+), 15 deletions(-)）；修改 `tools/deobf/{rd_materialize_app_sites.py,rd_verify_materialization.py}`（2-arg 过滤/构造器/verifier），更新 `docs/deobfuscation.md` §14、`docs/evidence-index.md` `EV-D01-045…046`、`tools/README.md`、`STATUS.md`、本报告 §45。
 - 本 §45.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05`、`dca4d90`、`40075ba` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 46. 2027-01-01 第六轮：local-seed `<clinit>` 模板，VALID 1,221 → 1,465
+
+### 46.1 当前结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮发现并实现第二种 layer-1 密钥模板（种子留在栈/局部变量、`ldc2_w K; lxor; lstore_N`），把**全 JAR VALID 类从 1,221 提升到 1,465（+244）**：新增 241 个 `zeroday` 类、3 个外部类、2,060 个 `j[]` chunk、4 个 clinit 站点；selftest 65/65 PASS。
+- 但**app 字面量写回没有增加**：以新 `j_all2`/`seeds2` 重跑解析/传播，concrete 仅 2,760→**2,761（+1）**，该新增站点因 `helper` 元数据缺失（`no_helper`）未物化；1,832 个写回站点、最终源码与构建结果保持上一轮。本轮增量主要是**解密算法覆盖**，不是更多源码字面量；字符串门/重命名门仍未过。
+
+### 46.2 新模板与实现
+
+- 旧 `seed_key_candidates` 只识别 `getstatic own.seed:J; ldc2_w K; lxor`。`zeroday/AbjwjI`（原 NO_SEED）显示：
+  `foggy1107.a(A,B,lookupClass()).a(C)` 结果留在栈上（中间可插 HashMap 初始化）→ `ldc2_w K; lxor; lstore_N`，**无 static seed 字段**。实测 seed=119002657311844、`K=125161269033939`、`lstore_0`；`--check` → **VALID chunks=3 ok=3 field=None key_xor=125161269033939**。
+- `tools/deobf/rd_decrypt.py`：`seed_key_candidates` 在 clinit 存在 `zeroday/promise2462.a(J)J` 时额外产生 local 候选（`field=None`、`key_xor`、`pc`、`seed_local`）；`choose_seed_candidate` 把 `seed_field='?'` 当未指定；`trace_clinit` 对 local 候选传 `seed_promise_result=True`。
+- `tools/deobf/rd_decrypt_eval.py`：`Trace`/`trace_method` 新增可选 `seed_promise_result`；为真且调用 `zeroday/promise2462.a(J)J` 时返回已知 `seed_value`；不传时行为不变。
+- `tools/deobf/rd_decrypt_selftest.py`：新增 `live.abjwji.local_seed_valid`/`local_seed_negative`（负向用 seed+2，因为 +1 只翻 DES parity），**checks=65 failed=0 ALL PASS**。
+- 批量重跑 `work/deobf/rd/decrypt_all2.py`（8 worker，50.9 s，2,740 行 seeds）：`VALID=1465, NO_BLOB=396, NO_SEED_KEY_PATTERN=879`。原先 1,221 个 VALID 全部仍在；新增 **244** 类（241 zeroday + 3 external；如 AbjwjI、BUvrTnxx1x、DbOFWwWeN0WW06m 等），共 **2,060 个 j[] chunk**；`clinit_sites2.tsv` 2,559 站点（原 2,555，+4）。
+- 产物：`work/deobf/rd/decrypt/j_all2.jsonl`（1,916,898 B，SHA-256 `085A4A6671A9D1FE2CCA8F42269E8460BC0C633A4AA9605FCEA437AAE0BD1738`）、`clinit_sites2.tsv`、`decrypt_local_summary.txt`；`work/deobf/rd/seed/seeds2.tsv`；原 `j_all.jsonl`/`seeds.tsv` 保留。
+
+### 46.3 app 站点与最终源码（本轮无写回增量）
+
+- 重跑 `rd_app_sites_resolve.py`（seeds2/j_all2）：1,465 类、4,280 个含 String indy 方法、`seen=19,137`、局部常量仍 1,472。
+- 重跑 `rd_callgraph_stats.py`：reverse closure 7,999（实际 trace 7,685）；`rd_app_sites_propagate.py` 11 轮、`inferred_methods=1,483`、errors=22 → **2,761 concrete / 413 类 / 893 方法**（仅 +1；新增类 app 站点大多是运行时参数 key，单值传播无解）。
+- 唯一新增站点：`zeroday/RfmU678d7$FTt7Q9r1X06urLY0164282406508866#AMwtKG(J)Ljava/lang/String;` pc26，明文 `step.`；其 helper 元数据缺失，物化器 `no_helper` 跳过。
+- 从干净 var 树重跑物化：仍 **1,832 站点 / 314 类 / 666 方法 / 18 构造器**（`materialize_iter5.log`；`materialized.tsv` 1,832 行）；未物化 concrete 929（新增 1 个 no_helper）。
+- **最终源码未变**：仍为 §45 的 **3,977 `.java` / 54,654,775 B / agg `441b48ef…bcef`**；`verify_restored` rc0/49.8 s/0 errors、`build OK`、jar 21,020,144 B / SHA-256 `921E33EB…27C554` 保持。检查点 `work/deobf/d01-rd-before-2arg-fix/` 仍为上一 src 状态。
+
+### 46.4 边界/下一步
+
+- 剩余 NO_BLOB 396 + NO_SEED_KEY_PATTERN 879（1,275 个种子类）是未覆盖模板/无 cipher 类；1,465 VALID 中仅 241 个 zeroday 新类，app 字面量覆盖未增，说明“能解 j[]”不等于“能静态写回”。
+- 5,651 stub 未减少；clinit 2,559 明文未写回；1,832/22,837 写回（约 8.0%）；反射 58 参数/24 文件 572 声明/14,077 override 组未动；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`，字符串门/重命名门未过。
+- 下一步：归类剩余 NO_SEED/NO_BLOB 模板（如静态字段类型/内联 key/无 cipher 类）；对新增 241 类的参数 key 做调用上下文/多值分析（不强行单值）；再处理 missing_key/mismatch、clinit 与反射。
+
+### 46.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e182f18`）不变；不重写历史、不强制推送。

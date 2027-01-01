@@ -4,11 +4,13 @@ sys.path.insert(0,'tools/deobf')
 from rd_decrypt_classfile import ClassFile, member_refs
 z=zipfile.ZipFile('work/B02/ZeroDay.jar')
 seeds={}
-for l in Path('work/deobf/rd/seed/seeds.tsv').read_text(encoding='utf-8').splitlines()[1:]:
+sp = Path('work/deobf/rd/seed/seeds2.tsv') if Path('work/deobf/rd/seed/seeds2.tsv').exists() else Path('work/deobf/rd/seed/seeds.tsv')
+for l in sp.read_text(encoding='utf-8').splitlines()[1:]:
  if l.strip():
   p=l.split('\t'); seeds[p[0]]=p[6]
 jmap=set()
-for l in Path('work/deobf/rd/decrypt/j_all.jsonl').open(encoding='utf-8'):
+jp = Path('work/deobf/rd/decrypt/j_all2.jsonl') if Path('work/deobf/rd/decrypt/j_all2.jsonl').exists() else Path('work/deobf/rd/decrypt/j_all.jsonl')
+for l in jp.open(encoding='utf-8'):
  if l.strip(): jmap.add(json.loads(l)['class'])
 valid=[c for c,v in seeds.items() if v=='VALID' and c in jmap]
 sitekeys=set()

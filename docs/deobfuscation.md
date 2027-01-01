@@ -256,3 +256,41 @@
 - 2-arg 过滤修正的是**计数口径**，不会使旧 626 组出错（审计证明 0 danger）；但不改变“ordinal 映射基于计数相等+源码顺序”的静态假设，仍非行为等价。
 - clinit 2,555 明文未写回；5,651 stub 未减少；反射/重命名缺口未变；D01 `IN_PROGRESS`，本批仍非完整门。
 - 下一步：分析 `missing_key_synthetic` 52 组（可能 lambda/桥接）与 8 个剩余 mismatch；placeholder 17 类需其它反编译器；后再 clinit 与反射参数。
+
+## 15. 2027-01-01：local-seed `<clinit>` 模板——VALID 1,221 → 1,465（`EV-D01-047`、`EV-D01-048`）
+
+### 15.1 模板
+
+此前 `seed_key_candidates` 只识别 `getstatic own.seed:J; ldc2_w K; lxor` 的 **static 字段**模板。检查 NO_SEED helper 类（如 `zeroday/AbjwjI`）发现第二种模板：种子结果留在**操作数栈/局部变量**，没有 static seed 字段：
+
+```text
+foggy1107.a(A,B,lookupClass()).a(C)   -> long seed on stack
+...                                   (中间可有 HashMap 等初始化，种子仍在栈上)
+ldc2_w K; lxor; lstore_N              -> 局部种子密钥
+```
+
+`AbjwjI` 实测：seed=119002657311844、`K=125161269033939`、`lstore_0`；修复后 `--check --class zeroday/AbjwjI --seed 119002657311844` → **VALID chunks=3 ok=3 expected=3 field=None key_xor=125161269033939**。
+
+### 15.2 实现
+
+- `tools/deobf/rd_decrypt.py` `seed_key_candidates`：在存在 `zeroday/promise2462.a(J)J` 调用时，额外收集 `ldc2_w; lxor; lstore_N` 候选（`field=None`、`key_xor`、`pc`、`seed_local`）；`choose_seed_candidate` 将 `seed_field='?'` 视为未指定（NO_SEED 行没有 static 字段名）；`trace_clinit` 对 local 候选走 `trace_method(..., seed_promise_result=True)`。
+- `tools/deobf/rd_decrypt_eval.py`：`Trace`/`trace_method` 新增可选 `seed_promise_result`；当其为真且调用 `zeroday/promise2462.a(J)J` 时，将返回值替换为已知 `seed_value`（其余执行逻辑不变；不传时行为不变）。
+- `tools/deobf/rd_decrypt_selftest.py`：新增 `live.abjwji.local_seed_valid` 与 `live.abjwji.local_seed_negative`（+1 只翻转 DES parity，故负向用 seed+2），**65 checks / 0 failed**；旧 63 项仍通过。
+- 批量重跑 `work/deobf/rd/decrypt_all2.py`（2,740 行 seeds.tsv，8 worker，50.9 s）：
+  - **VALID 1,465**（原 1,221，**+244**；含 241 个 `zeroday` 类、3 个外部类）
+  - NO_BLOB 396、NO_SEED_KEY_PATTERN 879；
+  - 新增 244 类共 **2,060 个 `j[]` chunk**；`clinit_sites2.tsv` 2,559 个 clinit 站点（+4）；旧 1,221 类全部仍在 VALID；
+  - `work/deobf/rd/decrypt/j_all2.jsonl`（1,916,898 B，SHA-256 `085A4A6671A9D1FE2CCA8F42269E8460BC0C633A4AA9605FCEA437AAE0BD1738`）、`clinit_sites2.tsv`、`decrypt_local_summary.txt`；旧 `j_all.jsonl` 保留未改。`work/deobf/rd/seed/seeds2.tsv` 将新 VALID 标为 VALID（2,740 行）。
+
+### 15.3 对 app 站点的影响（诚实记录）
+
+以 `seeds2.tsv` / `j_all2.jsonl` 重跑 `rd_app_sites_resolve.py`：1,465 类、4,280 个含站点方法、`seen=19,137`、局部常量仍 **1,472**。
+重跑 `rd_callgraph_stats.py`（closure 7,999，trace 7,685）与 `rd_app_sites_propagate.py`（11 轮、`inferred_methods=1,483`、`errors=22`）：最终 **2,761 concrete / 413 类 / 893 方法**（相对原 2,760 仅 **+1**；新增类的大部分站点是 key 参数运行时决定，单值传播没有解出）。新增的 1 个站点在 `zeroday/RfmU678d7$FTt7Q9r1X06urLY0164282406508866#AMwtKG(J)String pc26`（明文 `step.`），其 `helper` 元数据缺失，物化器报 `no_helper` 跳过。
+
+物化从干净 `var_src` 重跑：仍 **1,832 站点 / 314 类 / 666 方法 / 18 构造器**（`materialized_iter5.log`；+1 concrete 未物化，故写回数不变）；未物化 concrete 变 929（新增 1 个 no_helper）。最终源码仍为上一轮 **3,977 `.java` / 54,654,775 B / agg `441b48ef…bcef`**（`d01-rd-before-2arg-fix/` 之后无 src 改动）；`verify_restored`/`build` 结果沿用 §14.3 的 final5。**本轮增量主要是解密算法覆盖（+244 类、+2,060 j chunk、VALID 1,465），不是更多 app 字面量。**
+
+### 15.4 边界与下一步
+
+- 剩余 NO_BLOB 396、NO_SEED 879（共 1,275 个种子类）仍是不同模板/无 cipher 的未覆盖集合；新增 244 个 VALID 类的 app 站点仍多为动态 key，静态物化未增加（+1 concrete/no_helper）。全量字符串门仍未过。
+- 2,555→2,559 个 clinit 站点仍只在本地，未写回；5,651 stub、反射、override 组等重命名缺口不变。
+- 下一步：按类归类剩余 NO_SEED/NO_BLOB 模板（`ldc2_w/lxor/lstore` 之外）；对新增类的参数 key 做调用上下文/多值分析；再回到 missing_key/mismatch 与 clinit/反射。

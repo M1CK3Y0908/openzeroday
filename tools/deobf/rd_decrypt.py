@@ -138,13 +138,44 @@ def seed_key_candidates(cf: ClassFile, clinit) -> list[dict]:
         if e is None or e.kind != "Long":
             continue
         out.append({"field": name, "key_xor": e.value, "pc": i.pc})
+    # A second template keeps the seed only on the operand stack/local slot:
+    #   foggy1107.a(A,B,class).a(C) -> seed on stack
+    #   ldc2_w K; lxor; lstore_N
+    # There is no static seed field to substitute, so mark the candidate as
+    # local; trace_clinit then supplies the promise.a(J)J result directly.
+    seed_calls = []
+    for j in range(len(ins)):
+        jn = ins[j]
+        if jn.mnemonic not in ("invokeinterface", "invokevirtual", "invokestatic"):
+            continue
+        try:
+            jcls, jname, jdesc = cf.member_ref(jn.cp_index)
+        except Exception:
+            continue
+        if jdesc == "(J)J" and jname == "a" and jcls == "zeroday/promise2462":
+            seed_calls.append(jn.pc)
+    if seed_calls:
+        for k in range(len(ins) - 2):
+            i = ins[k]
+            if i.mnemonic != "ldc2_w":
+                continue
+            n1, n2 = ins[k + 1], ins[k + 2]
+            if n1.mnemonic != "lxor" or not (n2.mnemonic.startswith("lstore_")):
+                continue
+            if i.pc <= seed_calls[0]:
+                continue
+            e = cf.cp[i.cp_index]
+            if e is None or e.kind != "Long":
+                continue
+            out.append({"field": None, "key_xor": e.value, "pc": i.pc,
+                        "seed_local": int(n2.mnemonic.rsplit("_", 1)[-1])})
     return out
 
 
 def choose_seed_candidate(cands: list[dict], seed_field: str | None) -> dict | None:
     if not cands:
         return None
-    if seed_field:
+    if seed_field and seed_field != "?":
         for c in cands:
             if c["field"] == seed_field:
                 return c
@@ -202,8 +233,12 @@ def trace_clinit(cf: ClassFile, seed: int | None, seed_field: str | None = None,
         return None, None, "NO_SEED_KEY_PATTERN" + (
             " (candidates=%r)" % [c["field"] for c in cands] if cands else ""
         )
-    trace = trace_method(cf, clinit, seed_field=cand["field"],
-                         seed_value=seed, max_steps=max_steps)
+    if cand.get("field"):
+        trace = trace_method(cf, clinit, seed_field=cand["field"],
+                             seed_value=seed, max_steps=max_steps)
+    else:
+        trace = trace_method(cf, clinit, seed_field=None, seed_value=seed,
+                             max_steps=max_steps, seed_promise_result=True)
     params = dict(cand)
     params["candidates"] = cands
     return params, trace, None

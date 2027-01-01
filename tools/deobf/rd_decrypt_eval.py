@@ -91,7 +91,8 @@ for _prefix, _short_tag in (("i", "i"), ("l", "l"), ("f", "f"), ("d", "d"), ("a"
 class Trace:
     def __init__(self, cf: ClassFile, method: MethodInfo, seed_field: str | None = None,
                  seed_value: int | None = None, max_steps: int = 500000,
-                 initial_locals: dict[int, Any] | None = None):
+                 initial_locals: dict[int, Any] | None = None,
+                 seed_promise_result: bool = False):
         self.cf = cf
         self.method = method
         self.ins = method.code.instructions
@@ -100,6 +101,7 @@ class Trace:
         self.seed_value = seed_value
         self.max_steps = max_steps
         self.initial_locals = dict(initial_locals) if initial_locals else {}
+        self.seed_promise_result = seed_promise_result
         self.unknown_branches: list[int] = []
         self.string_loads: list[tuple[int, int]] = []  # (pc, cp index)
         self.substring_calls: list[dict] = []
@@ -508,6 +510,15 @@ class Trace:
                         st.append(("i", ord(s[idx]))); return pc + ins.size
                 if name == "substring" and len(args) > 2 and _int_val(args[1]) is not None and _int_val(args[2]) is not None:
                     st.append(("s", s[_int_val(args[1]):_int_val(args[2])])); return pc + ins.size
+            # Some class initialisers keep the seed only in a local slot:
+            #   foggy1107.a(A,B,lookupClass()).a(C)  -> seed on stack
+            #   ldc2_w key_xor; lxor; lstore_N
+            # When asked, treat the promise.a(J)J result as the class seed.
+            if (self.seed_promise_result and self.seed_value is not None
+                    and cls == "zeroday/promise2462" and name == "a"
+                    and desc == "(J)J"):
+                st.append(("l", _s64(self.seed_value)))
+                return pc + ins.size
             if ret == "V":
                 return pc + ins.size
             st.append((_desc_tag(ret), None))
@@ -566,6 +577,8 @@ class Trace:
 
 def trace_method(cf: ClassFile, method: MethodInfo, seed_field: str | None = None,
                  seed_value: int | None = None, max_steps: int = 500000,
-                 initial_locals: dict[int, Any] | None = None) -> Trace:
+                 initial_locals: dict[int, Any] | None = None,
+                 seed_promise_result: bool = False) -> Trace:
     return Trace(cf, method, seed_field=seed_field, seed_value=seed_value,
-                 max_steps=max_steps, initial_locals=initial_locals).run()
+                 max_steps=max_steps, initial_locals=initial_locals,
+                 seed_promise_result=seed_promise_result).run()

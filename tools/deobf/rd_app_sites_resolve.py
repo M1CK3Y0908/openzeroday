@@ -21,12 +21,14 @@ def _load():
     if G:
         return
     G['seeds'] = {}
-    for l in (ROOT / 'work/deobf/rd/seed/seeds.tsv').read_text(encoding='utf-8').splitlines()[1:]:
+    seeds_path = ROOT / ('work/deobf/rd/seed/seeds2.tsv' if (ROOT / 'work/deobf/rd/seed/seeds2.tsv').exists() else 'work/deobf/rd/seed/seeds.tsv')
+    for l in seeds_path.read_text(encoding='utf-8').splitlines()[1:]:
         if l.strip():
             p = l.split('\t'); G['seeds'][p[0]] = (p[1], int(p[5]), p[6])
     G['jmap'] = {}
     G['jzip'] = {}
-    for l in (ROOT / 'work/deobf/rd/decrypt/j_all.jsonl').open(encoding='utf-8'):
+    jpath = ROOT / ('work/deobf/rd/decrypt/j_all2.jsonl' if (ROOT / 'work/deobf/rd/decrypt/j_all2.jsonl').exists() else 'work/deobf/rd/decrypt/j_all.jsonl')
+    for l in jpath.open(encoding='utf-8'):
         if l.strip():
             d = json.loads(l); G['jmap'][d['class']] = d; G['jzip'][d['class']] = d['j']
     G['sites'] = collections.defaultdict(list)

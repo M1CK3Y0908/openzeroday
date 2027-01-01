@@ -231,6 +231,21 @@ def test_live() -> None:
           R.slot_for(25668, 2136215106702311572, 32767, 25814) == 6
           and R.slot_for(4394, 7823885311767868926, 32767, 25814) == 2)
 
+    # Local-seed clinit template: no static seed field; seed is kept on the
+    # operand stack and xor'ed into a local slot (ldc2_w; lxor; lstore_N).
+    data, _ = R.read_class_bytes(str(jar), "zeroday/AbjwjI", None)
+    res = R.extract_layer1(ClassFile(data), 119002657311844)
+    check("live.abjwji.local_seed_valid",
+          res["status"] == "VALID" and res["n"] == 3 and res["n_ok"] == 3
+          and res.get("seed_field") is None
+          and res.get("key_xor") == 125161269033939,
+          "%s n=%s ok=%s field=%s kx=%s" % (res["status"], res.get("n"),
+                                            res.get("n_ok"), res.get("seed_field"),
+                                            res.get("key_xor")))
+    res_bad = R.extract_layer1(ClassFile(data), 119002657311846)
+    check("live.abjwji.local_seed_negative", res_bad["status"] != "VALID",
+          res_bad["status"])
+
 
 def main() -> int:
     test_des()
