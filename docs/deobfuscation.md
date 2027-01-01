@@ -294,3 +294,38 @@ ldc2_w K; lxor; lstore_N              -> 局部种子密钥
 - 剩余 NO_BLOB 396、NO_SEED 879（共 1,275 个种子类）仍是不同模板/无 cipher 的未覆盖集合；新增 244 个 VALID 类的 app 站点仍多为动态 key，静态物化未增加（+1 concrete/no_helper）。全量字符串门仍未过。
 - 2,555→2,559 个 clinit 站点仍只在本地，未写回；5,651 stub、反射、override 组等重命名缺口不变。
 - 下一步：按类归类剩余 NO_SEED/NO_BLOB 模板（`ldc2_w/lxor/lstore` 之外）；对新增类的参数 key 做调用上下文/多值分析；再回到 missing_key/mismatch 与 clinit/反射。
+
+## 16. 2027-01-01：`lstore` 带操作数模板——VALID 1,465 → 1,673（`EV-D01-049`、`EV-D01-050`）
+
+### 16.1 发现
+
+上一节 local-seed 检测只匹配 `lstore_0..3`（无操作数形式），漏掉 **`lstore <operand>`**。`zeroday/bwJHl4hC4`：
+
+```text
+foggy...a(C)                         -> seed on stack
+ldc2_w 87796820764756; lxor; lstore 9
+lload 9; dup2; ldc2_w 49534162443818; lxor; lstore 11; pop2
+```
+
+首个候选 key_xor=87796820764756 / seed_local=9；第二个为派生 key（候选也记录）。`--check --class zeroday/bwJHl4hC4 --seed 82292108424021` → **VALID chunks=4 ok=4 expected=4 field=None key_xor=87796820764756**。
+
+### 16.2 实现与批量结果
+
+- `rd_decrypt.py` 的 local 模板检测放宽为 `lstore*`（含 `lstore` 操作数形式；`seed_local` 从 mnemonic 后缀或 operand 读取）。
+- `rd_decrypt_selftest.py` 增加 bwJHl4hC4 正/负向 2 项 → **67 checks / 0 failed / ALL PASS**（负向 seed+2）。
+- `rd_decrypt_all2.py` 重跑 2,740 seeds：**VALID = 1,673**（1,465 → +208；相对旧 1,221 共 +452）、NO_BLOB = 424、NO_SEED_KEY_PATTERN = 643。
+  - 新增 208 类：178 个 `zeroday`；其中 **10 个带 helper 的类**（新增约 90 个 app indy 站点）和 168 个无 helper 类；其余为外部/未在 inventory 类。
+  - 新增 3,016 个 `j[]` chunk；`clinit_sites2.tsv` 2,586 个 clinit 站点（+27）。
+  - **helper 类覆盖：1,355 / 1,357**；仅剩 2 个 JNIC 类（`fryqoengdjbkepmuxe`、`iekfwgtfyplv`，使用 `$jnicClinit`，按边界不处理）。
+  - `j_all2.jsonl`：2,018,048 B，SHA-256 `EE2348CAF1E9FB154D2C427209CB7CADB57E425960AEAC233E3CE7C7A6F9C0A9`；`seeds2.tsv` 更新为 1,673 VALID；旧 `j_all2_iter1.jsonl` 保留。
+
+### 16.3 对 app 站点的影响（仍无写回增量）
+
+- 以新 seeds2/j_all2 重跑：局部解析 1,673 类、4,300 个含站点方法、`seen=19,170`、局部 concrete 仍 1,472；callgraph closure 8,018（trace 7,724）；传播 11 轮、inferred_methods=1,484、errors=22 → **2,761 concrete / 413 类 / 893 方法**（与上轮相同！新增 10 个 helper 类的 app 站点仍全部是运行时 key/未被单值推断）。
+- 物化/最终源码**未变**：1,832 站点 / 314 类 / 666 方法 / 18 构造器；最终 3,977 `.java` / 54,654,775 B / agg `441b48ef…bcef`（verify rc0、build OK、jar `921E33EB…27C554` 沿用 §14.3 / §15.3）。
+- 本轮增量是**解密侧覆盖**：VALID +208、j chunk +3,016、clinit 站点 +27、helper 类覆盖 1,355/1,357；不是 app 字面量写回。
+
+### 16.4 边界与下一步
+
+- 剩余 NO_BLOB 424、NO_SEED 643（1,067 个种子类）仍未覆盖；其中 helper 仅剩 2 个 JNIC。app 静态写回仍 1,832/22,837（8.0%）；重命名门、5,651 stub、反射/override 缺口未变。
+- `clinit_sites2` 2,586 个明文未写回；后续先按类核对剩余 NO_* 是否还有模板（非 helper 类多已无 app 站点），再把重点放回 missing_key_synthetic 52/99、mismatch 8/31、placeholder 17/74，以及 clinit/反射。

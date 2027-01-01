@@ -160,15 +160,20 @@ def seed_key_candidates(cf: ClassFile, clinit) -> list[dict]:
             if i.mnemonic != "ldc2_w":
                 continue
             n1, n2 = ins[k + 1], ins[k + 2]
-            if n1.mnemonic != "lxor" or not (n2.mnemonic.startswith("lstore_")):
+            if n1.mnemonic != "lxor" or not (n2.mnemonic.startswith("lstore")):
                 continue
             if i.pc <= seed_calls[0]:
                 continue
             e = cf.cp[i.cp_index]
             if e is None or e.kind != "Long":
                 continue
+            seed_local = 0
+            if "_" in n2.mnemonic:
+                seed_local = int(n2.mnemonic.rsplit("_", 1)[-1])
+            elif isinstance(n2.operand, int):
+                seed_local = n2.operand
             out.append({"field": None, "key_xor": e.value, "pc": i.pc,
-                        "seed_local": int(n2.mnemonic.rsplit("_", 1)[-1])})
+                        "seed_local": seed_local})
     return out
 
 

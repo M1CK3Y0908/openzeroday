@@ -246,6 +246,21 @@ def test_live() -> None:
     check("live.abjwji.local_seed_negative", res_bad["status"] != "VALID",
           res_bad["status"])
 
+    # The same local template can store via `lstore <operand>` and immediately
+    # derive another local key (bwJHl4hC4: lstore 9 / lload 9 / xor / lstore 11).
+    data, _ = R.read_class_bytes(str(jar), "zeroday/bwJHl4hC4", None)
+    res = R.extract_layer1(ClassFile(data), 82292108424021)
+    check("live.bwjh.local_seed_operand_valid",
+          res["status"] == "VALID" and res["n"] == 4 and res["n_ok"] == 4
+          and res.get("seed_field") is None
+          and res.get("key_xor") == 87796820764756,
+          "%s n=%s ok=%s field=%s kx=%s" % (res["status"], res.get("n"),
+                                            res.get("n_ok"), res.get("seed_field"),
+                                            res.get("key_xor")))
+    res_bad = R.extract_layer1(ClassFile(data), 82292108424023)
+    check("live.bwjh.local_seed_operand_negative", res_bad["status"] != "VALID",
+          res_bad["status"])
+
 
 def main() -> int:
     test_des()

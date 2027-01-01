@@ -853,3 +853,36 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 - 提交：`382cb25` — `D01: decrypt local-seed clinit template and validate new classes`（12 files changed, 233 insertions(+), 18 deletions(-)）；修改 `tools/deobf/{rd_decrypt.py,rd_decrypt_eval.py,rd_decrypt_selftest.py,rd_app_sites_resolve.py,rd_app_sites_propagate.py,rd_callgraph_stats.py}` 并新增 `rd_decrypt_all2.py`，更新 `docs/deobfuscation.md` §15、`docs/evidence-index.md` `EV-D01-047…048`、`tools/README.md`、`STATUS.md`、本报告 §46。
 - 本 §46.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e182f18`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 47. 2027-01-01 第七轮：`lstore` 操作数模板，VALID 1,465 → 1,673；helper 覆盖 1,355/1,357
+
+### 47.1 当前结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮把 local-seed 模板检测从 `lstore_0..3` 放宽到 `lstore <operand>`（含随后 `lload;dup2;ldc2_w;lxor;lstore` 的派生 key），全量 VALID 从 **1,465 → 1,673（+208；相对最初 1,221 +452）**；新增 3,016 个 `j[]` chunk、27 个 clinit 站点；**helper 类覆盖 1,355 / 1,357，仅剩 2 个 JNIC 类**。
+- app 字面量**仍无写回增量**：局部 concrete 仍 1,472、传播后 2,761、写回 1,832；最终源码/hash/build 与上一轮相同。本轮还是解密覆盖进展，不是更多源码替换。
+
+### 47.2 新模板与批量结果
+
+- 旧 local 检测要求 `lstore_0..3`，漏掉 `lstore <operand>`。`zeroday/bwJHl4hC4` 序列：
+  `foggy...a(C)` → `ldc2_w 87796820764756; lxor; lstore 9` → `lload 9; dup2; ldc2_w 49534162443818; lxor; lstore 11; pop2`。
+  候选 key_xor=87796820764756 / seed_local=9（另记录派生候选 49534162443818，选择第一个）；`--check --class zeroday/bwJHl4hC4 --seed 82292108424021` → **VALID chunks=4 ok=4 expected=4 field=None key_xor=87796820764756**。
+- `rd_decrypt.py` local 检测接受 `lstore*`，`seed_local` 从 mnemonic 后缀或 `operand` 读取。`rd_decrypt_selftest.py` 增加 bwJHl4hC4 正/负 2 项 → **67 checks / 0 failed**。
+- `decrypt_all2.py` 2,740 seeds（50.9 s）：**VALID 1,673、NO_BLOB 424、NO_SEED 643**（上一轮 1,465 / 396 / 879）。
+  - 新增 208 类：178 zeroday（**10 个带 helper 类** + 168 无 helper 类）+ 其余外部/未在 inventory 的类；新增 3,016 j[] chunk；`clinit_sites2` 2,586（+27）。
+  - **helper 类覆盖 1,355 / 1,357**；只剩 JNIC `fryqoengdjbkepmuxe`/`iekfwgtfyplv`（`$jnicClinit`，不处理）。
+  - `j_all2.jsonl` 2,018,048 B SHA-256 `EE2348CAF1E9FB154D2C427209CB7CADB57E425960AEAC233E3CE7C7A6F9C0A9`；`seeds2.tsv` 更新（1,673 VALID）；`j_all2_iter1.jsonl` 保留。
+
+### 47.3 对 app 站点/最终树的影响
+
+- 新 seeds2/j_all2 重跑：局部解析 1,673 类、4,300 含站点方法、`seen=19,170`、local concrete 1,472（不变）；callgraph closure 8,018 / trace 7,724；传播 11 轮、inferred=1,484、errors=22 → **2,761 concrete / 413 类 / 893 方法**（与上轮相同）。
+- 新增 10 个 helper 类的 app 站点均为运行时 key/未被单值推断；没有新增可物化 site。物化从干净 var 树仍 **1,832 / 314 类 / 666 方法 / 18 构造器**；最终源码仍 **3,977 `.java` / 54,654,775 B / agg `441b48ef…bcef`**；`verify_restored` rc0/49.8 s/0 errors、`build OK`、jar 21,020,144 B / `921E33EB…27C554`（final5）。
+
+### 47.4 边界/下一步
+
+- 剩余 NO_BLOB 424 + NO_SEED 643（1,067 个种子类）；helper 仅剩 2 个 JNIC，大多数剩余是无 helper/无 app 站点类。
+- 写回仍 1,832/22,837（8.0%）；concrete 2,761/22,837（12.1%）；clinit 2,586 未写回；5,651 stub、missing_key_synthetic 52/99、mismatch 8/31、placeholder 17/74、反射 58/24 文件 572 声明、14,077 override 组均未完成；字符串门/重命名门未过。
+- 下一步：核对剩余 NO_* 是否还有非 helper 模板（优先级降低，因 app 站点已基本只在 helper 类）；把重点放回 missing_key_synthetic/mismatch/placeholder 与 clinit/反射；对新增 helper 类做调用上下文分析（单值无解，需要多值特化）。
+
+### 47.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `a925094`）不变；不重写历史、不强制推送。
