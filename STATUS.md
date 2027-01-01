@@ -23,6 +23,12 @@
 - 起始树同 §50：**3,977 `.java` / 55,716,649 B / agg `f40943dd…0bf3`**、`verify_restored` rc0/43.2 s、jar 21,132,069 B / `F655E1F0…C8358`。当前完整文件树已打包（本地忽略）：`work/deliverables/d01-src-current.zip` 11,158,953 B，SHA-256 `8f6d17bd065fda5924bbfcc71841723bfc17ce1ce30167aceaa234a2f182827e`（3,977 `.java` + manifest + verify 日志）。
 - 盘点：5,651 stubs / 2,240 文件：5,538 `decompiled body had javac errors` + 113 `missing override`；`$vfClinit$` 1,937、`a` 890、`b` 364、`gMZV...` 286 等；17 占位类只有 Vineflower 失败注释；`vine_clean` 3,975 文件/101,190,954 B，其中 `Couldn't be decompiled` 1,584 行/728 文件。**本轮已试但不采用**：CFR 0.152 对 17 占位产出 31 文件（含新嵌套类）但套入后 javac **1008 errors**（非法 Java/伪块/`void var`），未合并；Procyon 全 JAR 仅处理 4 个 zeroday 类、占位 0；Vineflower 1.10.1/1.12.0 对占位仍失败注释；CFR `KaKNDHzPeDmRB` 仅 7/220 方法。**没有减少 stub/占位，没有新源码同步**；下一步先建立老名→当前 E3 名符号重映射 + ASM Remapper 逐方法恢复 raw 有实体的逻辑方法。详见报告 §51（未完成，D01 仍 `IN_PROGRESS`）。
 
+### 第 9 轮（2027-01-01 18:xx）：old→current 映射 + ASM 重映射 JAR 管线（未改源码）
+
+- `tools/deobf/build_old_to_current.py`：old `symbols.jsonl` 经四层 mapping 组合出 old→current：类型 2,653、字段 22,850（`rename_cur2` 校验 0 miss）、方法 35,154（7,388 在旧 inventory 的 miss 正好是 method3b 改名，映射含之）；TSV owner 改为 internal slash（第一次 dotted owner 导致 ASM 未命中，已修）。
+- `tools/deobf/rd_restore_RemapJar.java`（ASM 9.6 commons）：原 `work/B02/ZeroDay.jar` → `work/deobf/remap/ZeroDay-currentnames.jar`（59,621,831 B）；javap 验证字段/方法/descriptor 已为当前名（`restoredField001758` 等）。`restore_scan.py`/`restore_apply.py` 已写好，可按名匹配重映射 Vineflower 方法体并写副本（尚未对 src 应用）。
+- 重映射 JAR 的 Vineflower 反编译需 `--no-remove-synthetic --no-remove-bridge`（否则 synthetic 方法被删→空壳）；`--only` 单类测试只出壳，需整 JAR；整 JAR `work/deobf/remap/vine_out4` 后台 job `pwsh-0cb8558c603a4590` 进行中（排除卡住的 `zeroday/qhwxfxdnbdjrcou`），**本轮结束时尚未落地输出**，src 仍未变（final8，5,651 stub/17 占位不变）。详见报告 §52。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

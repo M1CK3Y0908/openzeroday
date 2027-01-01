@@ -1044,3 +1044,29 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 需要先建立**老名→当前 E3 名的符号重映射**（旧/新 inventory + 各批 mapping 组合），再用 ASM `Remapper` 把原 JAR 类重映射到当前符号名并尝试逐方法反编译/比对；优先恢复 raw `vine_clean` 中存在且非 `Couldn't be decompiled` 的逻辑方法（而非先动 `$vfClinit$`/crypto），每批必须 `verify_restored` + build + Audit 才能同步；占位类需逐类手工修 CFR/其他输出或逐方法写实现；20 native/JNIC 需另立边界。
 - 本轮只完成目标扩展、盘点与反编译器可行性实验；**没有减少 stub/占位，没有新源码同步**；D01 仍 `IN_PROGRESS`，完整 src 目标远未完成。
+
+## 52. 2027-01-01 18:xx：完整 src 续做（第 9 轮）——老名→E3 名组合映射与 ASM JAR 重映射管线（未改源码）
+
+### 52.1 已完成的可复跑管线（工具已入库）
+
+1. `tools/deobf/build_old_to_current.py`：把 `work/deobf/rd/rename/symbols.jsonl`（原混淆名，35,154 方法 / 22,850 字段）经 `member_src/mapping_effective.json` → `third_src` → `method2_src` → `method3b_src` 四层组合，得到 old key → 当前 E3 名；输出 `work/deobf/old_to_current_maps.json` 与 `remap/{type_map,field_map,method_map}.tsv`。
+   - 类型映射：2,653 个；字段 22,850，当前 inventory `rename_cur2` 校验 **0 miss**；方法 35,154 在 method2 旧 inventory 上校验 7,388 "miss" 正好是 method3b 改名的 7,388 个方法（`rename_cur2` 在 method3b 前生成），映射本身包含它们。
+   - 字段/方法 TSV 的 owner 必须是 **internal slash** 形式（第一次 export 用 dotted owner 导致 ASM `mapFieldName` 未命中；已修复重导）。
+2. `tools/deobf/rd_restore_RemapJar.java`（ASM 9.6 commons）：对原 `work/B02/ZeroDay.jar` 做类/字段/方法/descriptor 重映射，输出 `work/deobf/remap/ZeroDay-currentnames.jar`（59,621,831 B）；owner 精确查 + superclass/interface 链 fallback。`javap` 验证 `a1lW8d9wtnNoeG4Y$FTt7Q9r1X06urLY` 的 `b`→`restoredField001758`、`gMZV...B...`→`restoredField001757`、`a`→`restoredFieldSecond05414`，类名/descriptor 均已为当前名。
+3. `tools/deobf/restore_scan.py` / `restore_apply.py`：token/brace 扫描当前源码与重映射 Vineflower 输出的方法体（按方法名+参数个数/参数类型匹配），跳过 `Couldn't be decompiled`/`stub` 方法体；可生成候选恢复副本与 `restore_report`。**尚未对 src 应用任何恢复。**
+
+### 52.2 解码器试验与当前状态
+
+- 对重映射 JAR 用 Vineflower 1.12.0 需传 `--no-remove-synthetic --no-remove-bridge`（否则大量 synthetic 方法被删除，输出空壳），且需保证 `--included/--only` 选项顺序在输入之前、输出包目录预先创建；`--only` 单类测试只得到壳，说明需要整 JAR 运行。
+- 整 JAR 运行 `work/deobf/remap/vine_out4` 正在后台（job `pwsh-0cb8558c603a4590`），输出尚未落地（Vineflower 在结束才批量写文件）；上一轮未传正确 `--excluded-classes` 格式时卡在 `zeroday/qhwxfxdnbdjrcou`，已改整 JAR 排除该非 stub 类重跑。**本轮结束时未拿到 decompile 输出，没有修改/同步 src。**
+- 当前 src 保持 final8：3,977 `.java` / 55,716,649 B / agg `f40943dd…0bf3`；verify rc0/43.2 s；build OK / jar 21,132,069 B / `F655E1F0…C8358`；5,651 stub / 17 占位 / 20 native 不变。
+
+### 52.3 下一步（第 10 轮）
+
+1. 检查后台 `vine_out4` 完成情况；用 `restore_scan.py` 统计可匹配的非失败方法体数量（先 read-only）。
+2. `restore_apply.py` 写副本 → `verify_restored`；按编译错误筛选/回退，优先小批（先非 crypto/clinit、raw body 有效的方法）；不直接覆盖 src，直到副本 0 errors + Audit。
+3. 占位 17 类不在 Vineflower 输出中（仍是 `Couldn't be decompiled`）——后续单独逐类处理；20 native/JNIC 另立边界。
+
+### 52.4 Git 提交摘要
+
+- 本轮工具/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e34ea81`）不变；不重写历史、不强制推送。
