@@ -1,6 +1,6 @@
 """Replace current D01 stub method bodies with bodies from remapped-Vineflower
 output (current E3 names). Writes a copy + report; no changes to src."""
-import sys, json, collections
+import sys, json, collections, re
 from pathlib import Path
 from restore_scan import scan
 
@@ -26,6 +26,39 @@ def main():
                 rb = cands[0]['body']
                 if 'Couldn\'t be decompiled' in rb or 'couldn\'t be decompiled' in rb: stats['remap_failed_body'] += 1; continue
                 if 'throw new RuntimeException("stub")' in rb: stats['remap_stub_body'] += 1; continue
+                # Map raw Vineflower parameter names to the current signature names.
+                rawp = cands[0].get('param_names') or []
+                curp = st.get('param_names') or []
+                if any(not re.fullmatch(r'[A-Za-z_$][\w$]*', a or '') for a in rawp):
+                    # Vineflower leaves invalid (numeric/keyword) LVT parameter
+                    # names in the header while body uses varN aliases; skip
+                    # these ambiguous methods in this conservative batch.
+                    stats['invalid_raw_param'] += 1
+                    continue
+                if len(rawp) == len(curp):
+                    # Vineflower sanitizes invalid LVT names (e.g. "1") to
+                    # varN and leaves "varN/* $VF was: 1 */" in the body while
+                    # the header may still show the original name. Build alias map.
+                    aliases = {}
+                    for mm in re.finditer(r'([A-Za-z_$][\w$]*)\s*/\*\s*\$VF was:\s*([^*]+?)\s*\*/', rb):
+                        aliases[mm.group(2).strip()] = mm.group(1)
+                    for a, b in zip(rawp, curp):
+                        if not (a and b and a != b):
+                            continue
+                        if re.fullmatch(r'[A-Za-z_$][\w$]*', a):
+                            rb = re.sub(r'(?<![\w$])' + re.escape(a) + r'(?![\w$])', b, rb)
+                        elif a in aliases:
+                            rb = re.sub(r'(?<![\w$])' + re.escape(aliases[a]) + r'(?![\w$])', b, rb)
+                # Earlier pipeline's known Vineflower quirk: explicit generic call
+                # with a string literal type argument, e.g. a<"r">(x) -> a(x).
+                rb2 = re.sub(r'([A-Za-z_$][\w$]*)\s*<\s*"[^"]*"\s*>\s*\(', r'\1(', rb)
+                if rb2 != rb:
+                    rb = rb2; stats['generic_call_fixed'] += 1
+                # Prior sanitize_all renamed Java-keyword method calls to name_.
+                for kw in ('volatile', 'class', 'short', 'protected', 'throws'):
+                    rb2 = re.sub(r'(?<![\w$])' + kw + r'(?=\s*\()', kw + '_', rb)
+                    if rb2 != rb:
+                        rb = rb2; stats['keyword_call_fixed'] += 1
                 # replace body text only (keep current signature)
                 edits.append((st['body_start'], st['body_end'], rb))
                 stats['restored'] += 1

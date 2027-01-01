@@ -438,3 +438,26 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 方法剩余约 **15,800 个非 E3**：未入组的 meaningful 名称、反射文件内方法、外部 override/contract、入口名、`z_` 26 方法组（为保持隐藏接口实现未改）等；反射 58 参数/24 文件 572 声明/KEEP 表未逐项；字段/方法可能被未解密反射访问；`javac 0`/Audit PASS 不证明行为等价。
 - 字符串：写回 1,832/22,837（8.0%）、VALID 1,673、helper 1,355/1,357、clinit 2,586 未写回；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+
+## 20. 2027-01-01 晚：完整源码续做——首批 79 个 stub 方法体从重映射 JAR 恢复（`EV-D01-057`、`EV-D01-058`）
+
+### 20.1 管线修正（使重映射反编译可用）
+
+- old→current 的字段/方法映射 TSV owner 必须是 **internal slash**（首次 dotted owner 造成 ASM 未命中；已修，见 §52）。
+- ASM 重映射 JAR 需要把 zip entry 名也改成 remapped 类名（`rd_restore_RemapJar.java` 已改）；否则 `--only`/筛选/输出文件名仍是旧名。
+- 重映射 JAR 的 Vineflower 必须显式 `--remove-synthetic=false --remove-bridge=false`（`--no-remove-synthetic` 不生效）；否则该 JAR 的大量 synthetic 类/方法被删，输出空壳。
+- 全 JAR 反编译会被个别类（`qhwxfxdnbdjrcou`、`qmrblkgvxxbvona` 等）长时间卡住；改为**按 stub 类分块**（先试 80 类/块、超时 90 s 自动二分、跳过已知卡类），并用外部 `ext-deps.jar` 方式反编译 `stub-only.jar`。脚本见 `tools/deobf/restore_chunk_decompile.py`。
+
+### 20.2 首批恢复（仅非 crypto/clinit 的逻辑方法）
+
+- 当前已获得的 stub 类块输出合并为 `work/deobf/remap/vine_partial2/zeroday`（**1,369 个类**；分块任务仍在收尾时取当前快照）。`restore_scan.py`：当前源码 stub 3,279（这 1,369 文件范围内）中 `matched_body=1,257`、`no_candidate=1,218`、`remap_failed_body=730`、`ambiguous=74`；候选中有 1,158 个因 Vineflower 参数名是无效 Java 标识符（数字/关键字，body 用 varN 别名）被保守跳过。
+- `restore_apply.py` 只替换**当前 stub 方法体**：保留当前签名，用 remapped body；做了三件事：原始参数名→当前 `methodParam...`；`a<"r">(x)` 形式的 Vineflower 伪泛型调用→`a(x)`；`volatile()/class()/short()/protected()/throws()` 这类旧 sanitize 过的关键字调用→`name_()`。
+- 第一次应用 99 个匹配 body；`verify_restored` 暴露语法/类型错误，逐文件回退（`RestoredClass0501` 语法错误；后续 35 类类型错误由逐文件回退处理）→ **保留 79 个方法（79 个文件）**：`call` 69、`next` 2、其余 8 个方法（含 `restoredMethodSecond00065`、`XpM2HEd1Jguzpujkrqgvzajwxtd` 等）；**stub 5,651 → 5,572（-79）**。没有改动任何 stub 以外的方法。
+- 同步到 `src` 与 `build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-stub-restore1/` 保留（前一棵树）。
+- 最终（首批恢复后）：**3,977 `.java` / 54,569,312 B / agg SHA-256 `aacc635d4ccb7c0b2eb7ec0b786e6b23965e65b8516404adfde83d090c988696`**（manifest `manifest-final9-name0.txt`）；`verify_restored.py` **rc 0 / 55.3 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,134,767 B** SHA-256 `8FDBD61F6A5AD846A5EEC4AF2A7C83B1D719FBDFCB4422FF0B912D81EB9BAB83`。
+
+### 20.3 未完成（仍远未达到完整 src）
+
+- stub 仍 **5,572**；其中 `$vfClinit$`/crypto helper/占位类/无效参数名方法大多尚未恢复；17 占位类未动；20 native/JNIC 未动；分块反编译仍有大量 `remap_failed_body`（Vineflower 失败）与 no_candidate。
+- 恢复方法只是 99 个尝试中剔除编译失败文件后的 79 个；**没有行为等价测试**（B03 仍未满足）；`javac 0`/build OK 只证明语法/类型/构建通过；`docs/parity-matrix.md` 未改。
+- 下一步：继续合并分块输出→扩展候选（处理无效参数名/别名、更多语法 quirk）；优先恢复非 crypto/clinit；对剩余 17 占位类与 20 native 单独立项。

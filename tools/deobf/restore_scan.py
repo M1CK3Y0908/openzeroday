@@ -78,8 +78,13 @@ def scan(text):
                 mm = re.search(r'([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*(?:throws\s+[^{]+)?$', hh, re.S)
                 if mm:
                     name = mm.group(1); params = split_params(mm.group(2))
+                    pnames = []
+                    for pp in params:
+                        nm = re.search(r'([A-Za-z_$][\w$]*|\d+)\s*$', norm_param(pp))
+                        pnames.append(nm.group(1) if nm else '')
                     body = text[i+1:j]
                     out.append({'name': name, 'params': [norm_param(x) for x in params],
+                                'param_names': pnames,
                                 'nparams': len(params), 'body': body,
                                 'body_start': i+1, 'body_end': j, 'start': boundary})
                 i = j + 1; boundary = i; continue

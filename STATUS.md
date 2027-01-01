@@ -29,6 +29,12 @@
 - `tools/deobf/rd_restore_RemapJar.java`（ASM 9.6 commons）：原 `work/B02/ZeroDay.jar` → `work/deobf/remap/ZeroDay-currentnames.jar`（59,621,831 B）；javap 验证字段/方法/descriptor 已为当前名（`restoredField001758` 等）。`restore_scan.py`/`restore_apply.py` 已写好，可按名匹配重映射 Vineflower 方法体并写副本（尚未对 src 应用）。
 - 重映射 JAR 的 Vineflower 反编译需 `--no-remove-synthetic --no-remove-bridge`（否则 synthetic 方法被删→空壳）；`--only` 单类测试只出壳，需整 JAR；整 JAR `work/deobf/remap/vine_out4` 后台 job `pwsh-0cb8558c603a4590` 进行中（排除卡住的 `zeroday/qhwxfxdnbdjrcou`），**本轮结束时尚未落地输出**，src 仍未变（final8，5,651 stub/17 占位不变）。详见报告 §52。
 
+### 第 10 轮（2027-01-01 晚）：首批 **79 个 stub 方法体**恢复（5,651 → 5,572）
+
+- 管线修正：映射 owner 改 internal slash；remapped JAR 的 zip entry 名同步改；Vineflower 必须显式 `--remove-synthetic=false --remove-bridge=false`；全 JAR 会被 `qhwxfxdnbdjrcou`/`qmrblkgvxxbvona` 卡住，改为 `tools/deobf/restore_chunk_decompile.py`（stub-only JAR + `ext-deps.jar`，80 类/块、90 s 超时二分、跳过已知卡类）。当前 1,369 个 stub 类块输出合并 `work/deobf/remap/vine_partial2`；scan：matched_body 1,257、invalid_raw_param 1,158、remap_failed 730、ambiguous 74、no_candidate 1,218。
+- `restore_apply.py` 首轮恢复 99 个，verify 报语法/类型错误逐文件回退，最终保留 **79 个方法 / 79 文件**（`call` 69、`next` 2、8 个其它逻辑方法）；**stub 5,651 → 5,572（-79）**；同步到 `src`/`build`。恢复只替换 stub 方法体（保留签名）；无行为等价测试（B03 仍未满足）；17 占位、20 native、剩余 crypto/clinit helper 仍在；D01 仍 `IN_PROGRESS`。
+- 最终（首批恢复后）：**3,977 `.java` / 54,569,312 B / agg `aacc635d…8696`**（`manifest-final9-name0.txt`）；`verify_restored` **rc0 / 55.3 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,134,767 B** SHA-256 `8FDBD61F…BAB83`；检查点 `work/deobf/d01-rd-before-stub-restore1/`。详见报告 §53、`EV-D01-057…058`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

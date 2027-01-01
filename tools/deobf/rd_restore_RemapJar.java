@@ -91,6 +91,7 @@ public class rd_restore_RemapJar {
                 while (en.hasMoreElements()) {
                     ZipEntry e = en.nextElement();
                     byte[] data = readAll(zf.getInputStream(e));
+                    String outName = e.getName();
                     if (e.getName().endsWith(".class") && !e.getName().startsWith("META-INF/")) {
                         try {
                             ClassReader cr = new ClassReader(data);
@@ -100,12 +101,13 @@ public class rd_restore_RemapJar {
                                 ClassRemapper cm = new ClassRemapper(cw, rem);
                                 cr.accept(cm, 0);
                                 data = cw.toByteArray();
+                                outName = rem.map(o) + ".class";
                             }
                         } catch (Exception ex) {
                             // keep original if remap fails
                         }
                     }
-                    ZipEntry ne = new ZipEntry(e.getName());
+                    ZipEntry ne = new ZipEntry(outName);
                     zo.putNextEntry(ne); zo.write(data); zo.closeEntry();
                 }
             }

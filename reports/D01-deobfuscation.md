@@ -1070,3 +1070,37 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 52.4 Git 提交摘要
 
 - 本轮工具/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e34ea81`）不变；不重写历史、不强制推送。
+
+## 53. 2027-01-01 晚：完整源码续做（第 10 轮）——首批 79 个 stub 方法体恢复成功
+
+### 53.1 一句话结论
+
+- **首次真正减少 `D01 stub`：5,651 → 5,572（-79）**，在 79 个文件中恢复方法体（`call` 69、`next` 2、其余 8 个逻辑方法）；最终树 `verify_restored` **rc 0 / 55.3 s / errors 0**，`build.ps1` OK。D01 仍 `IN_PROGRESS`，完整源码目标远未达成；5,572 stub、17 占位、20 native、未恢复 helper/clinit 等仍在。
+
+### 53.2 管线修正（从 §52 的未完成到可运行）
+
+- `rd_restore_RemapJar.java`：字段/方法映射 owner 改为 internal slash；zip entry 名同步改成 remapped 类名。否则 ASM 不重命名字段/方法，或输出仍按旧名。
+- Vineflower 对重映射 JAR 必须显式 `--remove-synthetic=false --remove-bridge=false`（`--no-remove-synthetic` 不生效；否则 synthetic 类只剩空壳）。
+- 全 JAR 会被个别类（`qhwxfxdnbdjrcou`、`qmrblkgvxxbvona` 等）卡住；改用 **stub-only JAR + 80 类/块 + 90 s 超时二分 + 跳过卡类** 的 `tools/deobf/restore_chunk_decompile.py`；外部依赖 `ext-deps.jar`。当前已有 1,369 个 stub 类的块输出（`work/deobf/remap/vine_partial2/zeroday`）。
+- `restore_scan.py` 记录 `param_names`；`restore_apply.py`：
+  - 跳过 Vineflower 参数名为数字/关键字的歧义方法（`invalid_raw_param=1,158`）；
+  - 将 raw 参数名替换为当前 `methodParam...`；
+  - 修复 `a<"r">(x)` 伪泛型调用→`a(x)`（3 次）；
+  - 修复关键字方法调用 `volatile()/class()/short()/protected()/throws()`→`name_()`（14 次）。
+
+### 53.3 首批应用/回退/验证
+
+- 扫描快照（1,369 个类）：`stub_methods=3,279`、`matched_body=1,257`、`no_candidate=1,218`、`remap_failed_body=730`、`ambiguous=74`、`invalid_raw_param=1,158`。
+- `restore_apply.py` 第一轮恢复 99 个；`verify_restored` 先报语法错误（`RestoredClass0501` 等），逐文件回退后仍暴露 35 个类型错误，继续逐文件回退；最终保留 **79 个方法 / 79 个文件**（`call` 69、`next` 2、8 个其它方法），**stub 5,651 → 5,572**。其余文件保持原 stub。
+- 同步到 `src` 与 `build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-stub-restore1/`（前一棵树）保留。
+- 最终：**3,977 `.java` / 54,569,312 B / agg SHA-256 `aacc635d4ccb7c0b2eb7ec0b786e6b23965e65b8516404adfde83d090c988696`**（manifest `manifest-final9-name0.txt`）；`verify_restored.py` **rc 0 / 55.3 s / errors 0 / 3980 files**；`build.ps1` → **build OK**、3,960 `.class`、jar **21,134,767 B** SHA-256 `8FDBD61F6A5AD846A5EEC4AF2A7C83B1D719FBDFCB4422FF0B912D81EB9BAB83`。
+- 当前 stub 统计：`D01 stub` 5,572 / 2,160 左右文件（由 5,651 减 79）；尚未恢复的 `$vfClinit$`/crypto helper 与占位类仍是绝大多数。
+
+### 53.4 边界、未完成与下一步
+
+- **不是完整源码**：5,572 stubs、17 占位类、20 native/JNIC、大量 remap_failed/no_candidate 方法；本次仅证明“老名→E3 重映射 + Vineflower 分块 + body 替换”对首批 79 个方法可行，且未做行为等价测试（B03 仍未满足）；`docs/parity-matrix.md` 未改。
+- 下一步：合并更多块输出（当前 chunk 任务收尾后）；处理无效参数/别名与剩余语法 quirk，扩大可恢复逻辑方法；优先非 crypto/clinit；占位 17 类与 20 native 另项处理；每批必须保留 verify rc0/build/回退点。
+
+### 53.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `7ba39ca`）不变；不重写历史、不强制推送。
