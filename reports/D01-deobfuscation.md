@@ -316,3 +316,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 缺 import：3 个文件加 `java.nio.IntBuffer`，`vWQJwfSbzx9DW2k9JV` 的 `org.objectweb.asm.Scanner` 改为 `java.util.Scanner`；新增 `zeroday/LogSeverity.java` 占位（原 CEF 类不在 classpath）→ 2,723。
 - `fix_cast_assignments.py`：`Object[] cannot be converted to X[]` 19 与 `possible lossy conversion from int to byte/short/char` 34 的赋值/return 加 `(X)` 强转；共 96 处 → **2,627**。
 - 仍未可构建：cannot find symbol 727、构造器不匹配、Boolean→int 27、ambiguous 27、`bad operand types` 等。
+
+## 30. 2027-01-02：继续修复（2,627 → 2,173）
+
+- `fix_missing_ctors.py`：对 `constructor X in class C cannot be applied` 读 javac 的 `found: T1,T2` 类型列表，给类补对应构造器（类原本无构造器时再补一个显式无参构造器）；`<null>` 参数类型改 `Object`（55 处），`CAP#1` 捕获类型改 `?`（2 文件）→ **2,242**。
+- `fix_missing_ctors2.py`：对 `no suitable constructor found for X(...)` 同样补构造器；`no arguments` 占位改回真正的无参构造器（15 处）→ **2,173**。
+- 仍未可构建：cannot find symbol 728、ambiguous 27、Boolean→int 27、`bad operand types` ~55、ArrayList→数组 16、incomparable boolean/int 16 等。
