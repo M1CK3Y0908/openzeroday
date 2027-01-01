@@ -287,4 +287,3 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_enum_comparable.py`：给 119 个由 enum 转成的 class 加 `implements Comparable<X>`（去掉 Enum 基类后丢了 Comparable → 一批 incompatible types: … cannot be converted to Comparable）→ 3,648。
 - 重跑 `fix_bool_casts.py`/`fix_bool_cmp_literals.py`/`fix_bool_conv.py`（新产生的 bool/int 报错）→ **3,559**（boolean→int 91、incomparable boolean/int 58、int→boolean 32）。
 - 仍未可构建：cannot find symbol 755（variable 455 / method 279 / class 21，很多是 `Object` 类型局部变量、泛型类型参数 T/S、以及 `next()/length()/append()` 这类因类型丢失的调用）；另有多类构造器不匹配、`bad operand types`、String→Object[] 等。
-
