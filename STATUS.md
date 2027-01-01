@@ -40,6 +40,11 @@
 - `vine_chunks3` 142 块合并 → **1,844 个唯一 stub 类**（`vine_partial3`）；在 5,572 stub 树上 `restore_apply` 得 53 候选，逐文件回退语法/类型错误文件（22+3 个）后保留 **16 个新方法 / 15 文件**（`call` 10、`computeNext` 2、`toString`/`AMwtKG`/`restoredMethodThird01283`/`restoredMethodSecond00557`）；**stub 5,572 → 5,556**；未同步任何失败文件。
 - 最终：**3,977 `.java` / 54,570,867 B / agg `65b5271c…decd`**（`manifest-final10-name0.txt`）；`verify_restored` **rc0 / 61.3 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,134,819 B** SHA-256 `F05F0320…CE7C`；检查点 `work/deobf/d01-rd-before-stub-restore2/`。17 占位、20 native、5,556 stubs 仍在；B03 未满足；D01 `IN_PROGRESS`。详见报告 §54、`EV-D01-059…060`。
 
+### 第 12 轮（2027-01-01 21:xx）：参数别名/lambda 修复，第三批 **59 个非 crypto 方法**恢复（5,556 → 5,497；累计 -154）
+
+- `restore_apply.py` 解析数字/关键字参数名（`$VF was` 别名、排除已声明局部）→ `invalid_raw_param` 1,538→264、`restored` 53→1,311；lambda 参数 quirk 修复 7 次；新增 `skip_crypto_body`（Cipher/SecretKey/DESKeySpec/IvParameterSpec/MessageDigest 或 `$vfClinit$`，跳过 1,092）→ 219 候选。
+- 219 候选逐文件回退后保留 **59 方法 / 59 文件**（`apply` 47、`compareTo` 3、`load`/`onSuccess`/`gMZV...` 等）；**stub 5,556 → 5,497**；try8/try9 的 1,311 候选未同步。最终：**3,977 `.java` / 54,588,797 B / agg `353585c7…2d02`**（`manifest-final11-name0.txt`）；`verify_restored` **rc0 / 53.8 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,136,725 B** SHA-256 `36878A09…DD27`；检查点 `work/deobf/d01-rd-before-stub-restore3/`。17 占位、20 native、crypto/clinit 大量未恢复、5,497 stubs 仍在；B03 未满足；D01 `IN_PROGRESS`。详见报告 §55、`EV-D01-061…062`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

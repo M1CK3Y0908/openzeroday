@@ -487,3 +487,29 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 继续从 `vine_partial3` 中处理 `invalid_raw_param`（1,538：Vineflower 参数名数字/关键字、body 用 `varN/* $VF was: N */` 别名）与 `remap_failed_body`（1,056）；可尝试按参数位置/类型 + `$VF was` 别名解析；但必须每批 verify。
 - 剩余 `no_remap_file=1,131` 表示分块反编译尚未产出这些 stub 类（chunk job 跳过/卡住类或未覆盖）；`no_candidate=1,684` 需另做方法签名匹配；占位 17 类需单独处理。
+
+## 22. 2027-01-01 21:xx：完整源码续做——数字参数别名/lambda 修复 + 第三批 59 个非 crypto 方法（`EV-D01-061`、`EV-D01-062`）
+
+### 22.1 参数别名与 lambda 修复
+
+- `restore_apply.py` 处理 Vineflower 数字/关键字参数名（`final Type 0`，body 使用 `varN/* $VF was: 0 */`）：从 body 中找所有带该 `$VF was` 注释的 `varN`，**排除已在 body 中声明的局部变量**，唯一未声明者即参数别名 → 替换为当前 `methodParam...`。结果：`invalid_raw_param` 从 1,538 降至 264，候选 `restored` 从 53 升至 **1,311**。
+- 发现另一类 Vineflower 语法 quirk：lambda 参数名也可能为数字/关键字（如 `filter(0x -> { return var1/* $VF was: 0x */ ...})`）；新增 lambda 参数修复（`lambda_param_fixed=7`），并将数字参数别名解析应用到 1,311 候选，语法错误计数从 368 降至 174。
+- 由于候选大量是 crypto/clinit 方法（`a`/`b`/`$vfClinit$`），恢复这些 body 会引入受检异常等错误且并非本轮目标；`restore_apply.py` 新增 `skip_crypto_body`（body 含 `Cipher/SecretKey/SecretKeyFactory/DESKeySpec/IvParameterSpec/MessageDigest` 或方法名 `$vfClinit$` 的跳过），跳过 1,092 个；剩余 `restored=219`。
+
+### 22.2 第三批保留结果（非 crypto 逻辑方法）
+
+- 对 219 候选做 verify/回退：初次 174 语法错误（4 个文件），回退后 1,392 类型/符号错误（109 个文件），再回退 `RestoredClass2225` 类等 1 个文件/轮，最终 **59 个新方法 / 59 个文件**：
+  - `apply` 47、`compareTo` 3、`load` 1、`onSuccess` 1、`gMZV3AYRhqbS`/`gMZV3AYRhqbSBWJxcl1LZ` 各 1、其余 restoredMethod 若干。
+  - **stub 5,556 → 5,497（本轮 -59；累计 -154）**。
+- 注意：try8/try9 的 1,311/1,311 候选包含大量 crypto 与类型不匹配，未同步；仅保留 try10 的 59 个方法。
+- 同步 `restore_try10` 到 `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore3/` 保留（第二批恢复后树）。
+
+### 22.3 当前最终状态
+
+- **3,977 `.java` / 54,588,797 B / agg SHA-256 `353585c7672214a9817f9de2d665bc3ac16e3743e1a178f6128a0bf59ea82d02`**（manifest `manifest-final11-name0.txt`）。
+- `verify_restored.py` **rc 0 / 53.8 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,136,725 B** SHA-256 `36878A09CF55B859D346E6FC4955DA3E791D313CBFC10A51069283CC0387DD27`。
+- stub **5,497**；17 占位、20 native、crypto/clinit helper 大量未恢复；B03 未满足；D01 `IN_PROGRESS`。
+
+### 22.4 下一步
+
+- 继续恢复剩余非 crypto 候选（`invalid_raw_param=264`、`remap_failed_body=1,056`、`no_remap_file=1,131`、`no_candidate=1,684`、`ambiguous=110`）；处理更多 Vineflower 语法 quirk。Crypto/clinit body 后续需另立“受检异常/初始化”恢复批次（不能简单跳过）。

@@ -26,34 +26,59 @@ def main():
                 rb = cands[0]['body']
                 if 'Couldn\'t be decompiled' in rb or 'couldn\'t be decompiled' in rb: stats['remap_failed_body'] += 1; continue
                 if 'throw new RuntimeException("stub")' in rb: stats['remap_stub_body'] += 1; continue
+                if st['name'] == '$vfClinit$' or re.search(r'\b(Cipher|SecretKey|SecretKeyFactory|DESKeySpec|IvParameterSpec|MessageDigest)\b', rb):
+                    stats['skip_crypto_body'] += 1
+                    continue
                 # Map raw Vineflower parameter names to the current signature names.
                 rawp = cands[0].get('param_names') or []
                 curp = st.get('param_names') or []
-                if any(not re.fullmatch(r'[A-Za-z_$][\w$]*', a or '') for a in rawp):
-                    # Vineflower leaves invalid (numeric/keyword) LVT parameter
-                    # names in the header while body uses varN aliases; skip
-                    # these ambiguous methods in this conservative batch.
-                    stats['invalid_raw_param'] += 1
-                    continue
                 if len(rawp) == len(curp):
                     # Vineflower sanitizes invalid LVT names (e.g. "1") to
                     # varN and leaves "varN/* $VF was: 1 */" in the body while
                     # the header may still show the original name. Build alias map.
                     aliases = {}
                     for mm in re.finditer(r'([A-Za-z_$][\w$]*)\s*/\*\s*\$VF was:\s*([^*]+?)\s*\*/', rb):
-                        aliases[mm.group(2).strip()] = mm.group(1)
+                        aliases.setdefault(mm.group(2).strip(), []).append(mm.group(1))
+                    ok_params = True
                     for a, b in zip(rawp, curp):
                         if not (a and b and a != b):
                             continue
                         if re.fullmatch(r'[A-Za-z_$][\w$]*', a):
                             rb = re.sub(r'(?<![\w$])' + re.escape(a) + r'(?![\w$])', b, rb)
-                        elif a in aliases:
-                            rb = re.sub(r'(?<![\w$])' + re.escape(aliases[a]) + r'(?![\w$])', b, rb)
+                        else:
+                            # Parameter aliases are the varN identifiers with this
+                            # "$VF was" comment that are NOT declared in the body.
+                            cands_alias = []
+                            for ident in aliases.get(a, []):
+                                decl = re.search(r'(?:^|[;{}])\s*(?:final\s+)?(?:[A-Za-z_$][\w$.]*(?:<[^;=()]*>)?(?:\[\])*)\s+' + re.escape(ident) + r'\s*(?:=|;|,)', rb)
+                                if not decl:
+                                    cands_alias.append(ident)
+                            cands_alias = list(dict.fromkeys(cands_alias))
+                            if len(cands_alias) == 1:
+                                rb = re.sub(r'(?<![\w$])' + re.escape(cands_alias[0]) + r'(?![\w$])', b, rb)
+                            else:
+                                stats['invalid_raw_param'] += 1
+                                ok_params = False
+                                break
+                    if not ok_params:
+                        continue
                 # Earlier pipeline's known Vineflower quirk: explicit generic call
                 # with a string literal type argument, e.g. a<"r">(x) -> a(x).
                 rb2 = re.sub(r'([A-Za-z_$][\w$]*)\s*<\s*"[^"]*"\s*>\s*\(', r'\1(', rb)
                 if rb2 != rb:
                     rb = rb2; stats['generic_call_fixed'] += 1
+                # Vineflower may leave numeric/keyword lambda parameters, e.g.
+                # filter(0x -> { return var1/* $VF was: 0x */ ... }).
+                bad_lambdas = []
+                for lmm in re.finditer(r'(?<![\w$])([0-9][\w$]*|[A-Za-z_$][\w$]*)\s*->', rb):
+                    nm = lmm.group(1)
+                    if not re.fullmatch(r'[A-Za-z_$][\w$]*', nm) or nm in ('this', 'super'):
+                        bad_lambdas.append(nm)
+                for j, bad in enumerate(dict.fromkeys(bad_lambdas)):
+                    new = 'lambdaParam%d' % j
+                    rb = re.sub(r'(?<![\w$])[A-Za-z_$][\w$]*(?=\s*/\*\s*\$VF was:\s*' + re.escape(bad) + r'\s*\*/)', new, rb)
+                    rb = re.sub(r'(?<![\w$])' + re.escape(bad) + r'(?=\s*->)', new, rb)
+                    stats['lambda_param_fixed'] += 1
                 # Prior sanitize_all renamed Java-keyword method calls to name_.
                 for kw in ('volatile', 'class', 'short', 'protected', 'throws'):
                     rb2 = re.sub(r'(?<![\w$])' + kw + r'(?=\s*\()', kw + '_', rb)

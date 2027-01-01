@@ -1125,3 +1125,28 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`56b5505` — `D01: restore second batch of 16 stub methods`（5 files changed, 54 insertions(+))；更新 `docs/deobfuscation.md` §21、`docs/evidence-index.md` `EV-D01-059…060`、`tools/README.md`、`STATUS.md`、本报告 §54。
 - 本 §54.3 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `c8a503d`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 55. 2027-01-01 21:xx：完整源码续做——参数别名/lambda 修复，第三批 59 个非 crypto 方法（累计 stub 5,497）
+
+### 55.1 修复与尝试
+
+- `restore_apply.py` 新增数字/关键字参数别名解析：对 raw 头里的 `final Type 0` 等，在 body 找带 `$VF was: 0` 注释的 `varN`，排除已声明局部变量，唯一未声明者视作参数别名→当前 `methodParam...`。`invalid_raw_param` 1,538 → **264**，`restored` 53 → **1,311**。
+- 新增 lambda 参数修复：`filter(0x -> { ... var1/* $VF was: 0x */ ...})` 这类数字 lambda 参数；`lambda_param_fixed=7`；语法错误 368 → 174。
+- `restore_apply.py` 加 `skip_crypto_body`：body 含 `Cipher/SecretKey/SecretKeyFactory/DESKeySpec/IvParameterSpec/MessageDigest` 或方法名 `$vfClinit$` 跳过（**1,092** 个）；剩余 219 候选。原因：恢复 crypto body 需受检异常/初始化处理，不能简单塞进当前签名。
+
+### 55.2 第三批保留 59 个方法
+
+- 219 候选 verify：首次 174 语法错误（4 文件回退）；随后 1,392 类型/符号错误（109 文件回退）；再逐轮回退 1 个文件，最终 **rc 0**，保留 **59 个新方法 / 59 文件**：
+  - `apply` 47、`compareTo` 3、`load` 1、`onSuccess` 1、`gMZV3AYRhqbS`/`gMZV3AYRhqbSBWJxcl1LZ` 各 1、`restoredMethodSecond...` 等。
+- **stub 5,556 → 5,497（本轮 -59；累计 5,651→5,497，-154）**。try8/try9 的 1,311 候选（含大量 crypto/类型不匹配）**未同步**；仅 try10 的 59 个保留。
+- 同步 `restore_try10` 到 `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore3/`（第二批后树）。
+- 最终：**3,977 `.java` / 54,588,797 B / agg SHA-256 `353585c7672214a9817f9de2d665bc3ac16e3743e1a178f6128a0bf59ea82d02`**（`manifest-final11-name0.txt`）；`verify_restored.py` **rc 0 / 53.8 s / errors 0 / 3980 files**；`build.ps1` → **build OK**、3,960 `.class`、jar **21,136,725 B** SHA-256 `36878A09CF55B859D346E6FC4955DA3E791D313CBFC10A51069283CC0387DD27`。
+
+### 55.3 未完成
+
+- **5,497 stub**、17 占位、20 native；crypto/clinit helper 大量未恢复（`skip_crypto_body=1,092`）；`invalid_raw_param=264`、`remap_failed_body=1,056`、`no_remap_file=1,131`、`no_candidate=1,684`、`ambiguous=110` 仍未处理；B03 未满足、`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`，完整行为源码未达到。
+- 下一步：继续非 crypto 候选与更多 quirk；把 crypto/clinit 的 `throws`/初始化恢复单独立项（不能把受检异常 body 硬塞进当前签名）；占位 17 类/20 native 另项。
+
+### 55.4 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `d976f69`）不变；不重写历史、不强制推送。
