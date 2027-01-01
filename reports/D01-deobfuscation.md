@@ -329,3 +329,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 尝试过通用的“binary operator 一侧 boolean 一侧 int”包裹（`fix_bool_binary_ops.py`），但 `|=` 复合赋值与带 `=` 的表达式边界判断出错 → 编译崩溃，已回滚（`work/deobf/src_backup_2132`）。
 - `fix_bool_cond_ops.py`：只处理 `if (...)`/`while (...)` 条件里顶层比较运算的 boolean↔int，把 boolean 侧包成 `(?1:0)`，50 处 → **2,083**。
 - 仍未可构建：cannot find symbol 728、ambiguous 27、`bad operand types '+'` 16、ArrayList→数组 16、incomparable boolean/int 16、`bad operand type int for unary '!'` 11 等。
+
+## 32. 2027-01-02：继续修复（2,083 → 2,047）
+
+- `fix_ambiguous2.py`：重载歧义里非 `null` 的实参（多为 `this`）——按候选签名差异位置加 `(Type)` 强转（25 个调用）→ 2,064。
+- `fix_missing_return_value.py`：6 个非 void 方法里裸 `return;` → 返回该类型的默认值 → 2,058。
+- `fix_int_not.py`：11 条 `bad operand type int for unary operator '!'` 的 `!x` 改写成 `(x == 0)` → **2,047**。
+- 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、ArrayList→数组 16、incomparable boolean/int 16 等。
