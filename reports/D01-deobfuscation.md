@@ -851,4 +851,5 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 ### 46.5 Git 提交摘要
 
-- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e182f18`）不变；不重写历史、不强制推送。
+- 提交：`382cb25` — `D01: decrypt local-seed clinit template and validate new classes`（12 files changed, 233 insertions(+), 18 deletions(-)）；修改 `tools/deobf/{rd_decrypt.py,rd_decrypt_eval.py,rd_decrypt_selftest.py,rd_app_sites_resolve.py,rd_app_sites_propagate.py,rd_callgraph_stats.py}` 并新增 `rd_decrypt_all2.py`，更新 `docs/deobfuscation.md` §15、`docs/evidence-index.md` `EV-D01-047…048`、`tools/README.md`、`STATUS.md`、本报告 §46。
+- 本 §46.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `e182f18`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
