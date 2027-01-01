@@ -17,19 +17,24 @@ for l in open('work/deobf/rd/decrypt/j_all.jsonl', encoding='utf-8'):
 mlines = {}
 for l in open('work/deobf/rd/rename/symbols.jsonl', encoding='utf-8'):
     d = json.loads(l)
-    if d.get('kind') == 'METHOD': mlines[d['key']] = (d['line'], d['file'])
+    if d.get('kind') in ('METHOD', 'CONSTRUCTOR'): mlines[d['key']] = (d['line'], d['file'])
 groups = collections.defaultdict(list)
 for r in rows:
     groups[(r['class'], r['method'], r['desc'])].append(r)
 files = {}
 changed_files = set()
 for (cls, meth, desc), rs in groups.items():
-    line, file = mlines['M:%s#%s%s' % (cls.replace('/', '.'), meth, desc)]
+    if meth == '<init>':
+        line, file = mlines['C:%s#%s' % (cls.replace('/', '.'), desc)]
+        mname = cls.rsplit('/', 1)[-1]
+    else:
+        line, file = mlines['M:%s#%s%s' % (cls.replace('/', '.'), meth, desc)]
+        mname = meth
     if file not in files:
         files[file] = (base / file).read_text(encoding='utf-8')
     text = files[file]
-    body = M.find_body(text, line, meth)
-    calls = M.helper_calls(text, body[0], body[1], helpers[cls])
+    body = M.find_body(text, line, mname)
+    calls = [c for c in M.helper_calls(text, body[0], body[1], helpers[cls]) if c[2] == 2]
     edits = []
     for r in rs:
         cr = conc[(cls, meth, desc, r['pc'])]

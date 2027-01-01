@@ -161,11 +161,14 @@ def main():
     rows = list(csv.DictReader(SITES.open(encoding='utf-8'), delimiter='\t'))
     groups = {}
     for r in rows:
-        if r['method'].startswith('<'): continue
+        if r['method'].startswith('<') and r['method'] != '<init>': continue
         groups.setdefault((r['class'], r['method'], r['desc']), []).append(r)
     byfile = {}
     for (cls, meth, desc), rs in groups.items():
-        key = 'M:%s#%s%s' % (cls.replace('/', '.'), meth, desc)
+        if meth == '<init>':
+            key = 'C:%s#%s' % (cls.replace('/', '.'), desc)
+        else:
+            key = 'M:%s#%s%s' % (cls.replace('/', '.'), meth, desc)
         if key not in mlines:
             byfile.setdefault(('missing_key',), 0)
             continue
@@ -185,10 +188,14 @@ def main():
             helper = helpers.get(cls)
             if not helper:
                 skipped.append((cls, meth, 'no_helper')); continue
-            body = find_body(text, line, meth)
+            mname = cls.rsplit('/', 1)[-1] if meth == '<init>' else meth
+            body = find_body(text, line, mname)
             if not body:
-                skipped.append((cls, meth, 'no_body')); continue
-            calls = helper_calls(text, body[0], body[1], helper)
+                skipped.append((cls, mname, 'no_body')); continue
+            # Only 2-arg calls are string-helper calls. Same-name 1-arg helper
+            # overloads (e.g. the exception-message helper) are NOT indy String
+            # sites and must not shift the ordinal mapping.
+            calls = [c for c in helper_calls(text, body[0], body[1], helper) if c[2] == 2]
             expected = int(rs[0]['method_site_count'])
             if len(calls) != expected:
                 skipped.append((cls, meth, 'count_mismatch source=%d expected=%d' % (len(calls), expected))); continue

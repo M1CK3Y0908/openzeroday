@@ -762,3 +762,57 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 - 提交：`dca4d90` — `D01: propagate single-valued parameters to resolve more app string sites`（10 files changed, 402 insertions(+), 11 deletions(-)）；新增 `tools/deobf/{rd_app_sites_propagate.py,rd_callgraph_stats.py}`，修改 `rd_decrypt_eval.py`（可选 `initial_locals`）、`rd_materialize_app_sites.py`（接受 sites TSV 参数）、`rd_verify_materialization.py`（读 propagated 表），更新 `docs/deobfuscation.md` §13、`docs/evidence-index.md` `EV-D01-043…044`、`tools/README.md`、`STATUS.md`、本报告 §44。
 - 本 §44.6 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 45. 2027-01-01 第五轮：helper 重载计数修正 + 构造器物化（1,832 个 app 字面量）
+
+### 45.1 状态与一句话结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮不新增传播范围，而是修正物化器的**计数口径**并补上构造器：此前按目标 helper 名字统计所有调用，混入了同名 1 参 helper 重载（异常消息 helper），导致 40 个组被 `count_mismatch` 误跳过，且理论上存在 ordinal 错位风险；改为先过滤 `argc==2` 后恢复 **163 个站点**，加 **18 个构造器站点**，写回总数 **1,651 → 1,832**。上一轮 626 个已物化方法组经独立审计 **全部安全（0 错位危险）**，所以之前写回没有因此出错。
+- 最终树编译/构建/重放/成员 audit 全部通过；覆盖仍只有 1,832/22,837（约 8.0%）；其余 20,077 个 app 站点未解析，clinit 2,555 未写回，5,651 stub 未减少；字符串门/重命名门未过。
+
+### 45.2 问题、修正与安全审计
+
+- 旧逻辑：`helper_calls()` 返回目标 helper 名字的所有调用（1 参异常消息 helper、2 参 String helper、可能更多）；`len(calls)` 与 `method_site_count` 比较后按 ordinal 取调用。若 source 有 2 个字符串调用 + 1 个异常 helper，`source=3 expected=2` → 跳过（安全漏掉）；若 source 恰少一个字符串调用并多一个异常 helper，`source` 可能与 `expected` 相等而 ordinal 错位（未观察到，但必须排除）。
+- 修正：`rd_materialize_app_sites.py` 与 `rd_verify_materialization.py` 在计数前过滤 `argc == 2`；仅 2 参 helper 调用参与 count/ordinal。`rd_verify_materialization.py` 同样只重放 2 参 ordinal。
+- **回溯审计**：对上一轮已物化的 **626 个方法组**，重放检查 `len(all_calls)`、`len(2-arg calls)` 与 `method_site_count`：
+  - `len(2-arg)==expected`：626/626；
+  - `len(all)==expected 且 len(2-arg)<expected` 的错位危险组：**0**；
+  - 其它：0。
+  因此上轮 1,651 个已写回站点未受此问题影响；本轮仅恢复此前被误跳过的组，不改旧站点语义。
+
+### 45.3 构造器支持与结果
+
+- 物化器现在处理 `method == '<init>'`：用 `C:<dotted-class>#<desc>` 查 CONSTRUCTOR 行号；`find_body` 的构造器名取类 simple name（含 `$` 的顶层类也用完整 simple name）；其余规则（2 参 helper 计数==bytecode String indy 站点数、PC ordinal 替换）不变。verifier 同步支持构造器。
+- 从干净 `var_src` 重新物化（输入 `propagated_sites.tsv` 2,760 concrete）：
+  - **1,832 站点 / 314 类 / 666 方法 / 18 个构造器站点**；前 1,651 全保留；本轮 +181（2-arg 过滤 +163、构造器 +18）；`+1,818/-1,818` 行。
+  - 未物化 **928 站点 / 226 组**：`missing_key_synthetic` 52/99、`source0` 147/722、`missing_key_placeholder` 17/74、`mismatch` 8/31、`constructor` 2/2。
+  - mismatch 组 48 → 8（40 组/163 站点由 2-arg 过滤恢复并物化）；剩余 8 组是源码确有额外 2 参 helper 调用（分支复制/lambda 等），仍拒绝猜。
+- 验证：
+
+```text
+verify_restored.py --src work\deobf\rd\src_var_strings → rc 0 / 49.8 s / errors 0 / files 3977
+rd_verify_materialization.py → checked files 314 mismatches 0 sites 1832
+  → changed files 314 diff added lines 1818 diff removed lines 1818
+
+Apply member_mapping.tsv → string_member_src3
+  analyzed refs=965491 errors=0
+  edits=153395 filesChanged=3815 mapped=17791 fileRenames=2653 overridesAuto=17
+verify_restored.py --src string_member_src3 → rc 0 / 50.3 s / errors 0
+rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src3
+  → PASS files=3977 textsEqual=3977 changedTokens=153395 declsMatched=480531
+    refsMatched=965491 errors=0
+```
+
+  refs 966,034 → **965,491**（-543；181 个新替换约 3 refs/站点）。
+- 同步到 `src` 与 `build/zeroday-src/src`；最终：**3,977 `.java` / 54,654,775 B / agg `441b48ef2cad7965824bf88259b16188bdcefda5d99d9f3b309372717d04bcef`**（manifest `work/deobf/rd/manifest-final5-name0.txt`）；`verify_restored.py` **rc 0 / 49.8 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,020,144 B** SHA-256 `921E33EBF8CBF074C982269E5166A9D4C3D4978BD550DD09AA9385845927C554`。检查点 `work/deobf/d01-rd-before-2arg-fix/` 保留。
+
+### 45.4 边界与下一步
+
+- 覆盖：**1,832 / 22,837（约 8.0%）写回；2,760 / 22,837（12.1%）concrete；20,077 个 app 站点未解析**。source0 722（stub）、placeholder 74（17 个未反编译类）、missing_key_synthetic 99（可能 lambda/桥接）、剩余 mismatch 31 是明确缺口。
+- `ordinal` 映射仍是“计数一致 + 源码顺序”的静态假设；本轮修的是计数口径，不改变这个假设；编译/重放/审计不等于行为等价。
+- clinit 2,555 明文未写回；5,651 stub 未减少；反射 58 参数/24 文件 572 声明、14,077 潜在 override 组、17 占位类、20 JNIC native 等未完成；`docs/parity-matrix.md` 未改，D01 `IN_PROGRESS`；字符串门/重命名门未过。
+- 下一步：分析 `missing_key_synthetic` 52 组（lambda/桥接）和剩余 8 组 mismatch；17 个 placeholder 类考虑其它反编译器/手工；再处理 clinit 与反射参数；不要重复已验证的传播/重载修正。
+
+### 45.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05`、`dca4d90`、`40075ba` 不变；不重写历史、不强制推送。

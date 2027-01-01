@@ -225,3 +225,34 @@
 - 1,109 个 concrete 未物化（其中 722 个站点在 stub 方法）仍是显式缺口；`missing_key 69` 组提示源码方法/描述符需再核对；constructor 16 组未处理。
 - clinit 2,555 个明文未写回；5,651 stub 未减少；反射 58 参数/24 文件 572 声明、14,077 潜在 override 组等重命名缺口全部仍在；`docs/parity-matrix.md` 未改，D01 `IN_PROGRESS`。
 - 下一步：处理多值上下文（按调用上下文/调用点特化）、扩展到未命中 closure 的方法；对 69 个 missing_key 方法核对方法声明；constructors；之后 clinit 与反射。
+
+## 14. 2027-01-01：helper 重载计数修正 + 构造器物化（1,832 个 app 字面量；`EV-D01-045`、`EV-D01-046`）
+
+### 14.1 发现与修正（重要）
+
+前几轮的物化器把「目标 helper 名字的所有调用」都计入调用数/ordinal，但同一类里还可能有**同名的 1 参数 helper 重载**（例如异常消息 helper `a(Exception)`），它们不是 String indy 站点。这会造成两种结果：
+
+- 绝大多数情况下 `source` 计数大于 bytecode 站点数 → 被 `count_mismatch` 跳过（安全，但漏掉可物化站点）；
+- 极小概率下 source 缺一个 2 参调用却多出一个 1 参调用，可能使计数相等而 ordinal 错位。**必须排除第二种风险。**
+
+本轮修改 `rd_materialize_app_sites.py` 与 `rd_verify_materialization.py`：先对 helper 调用列表按 `argc == 2` 过滤，再比较 `len(calls)` 与 bytecode `method_site_count`、再按 `ordinal` 取调用。独立审计上一轮已物化的 **626 个方法组**：全部满足 `2-arg 调用数 == method_site_count`，且 **0 个**“all-calls 数==expected 但 2-arg 数<expected”的错位危险组。即前几轮已写回的 1,651 个站点没有被这个重载问题影响；本轮只是恢复被误跳过的站点。
+
+### 14.2 构造器支持
+
+此前 `<init>` 行直接跳过。现在物化器对 `method == '<init>'` 使用 `C:<dotted-class>#<desc>` 在 `symbols.jsonl` 找 CONSTRUCTOR 行号，构造函数名用类 simple name（含 `$` 的顶层类亦然），其余规则不变。共物化 **18 个构造器站点**。另有 2 个构造器组（含 1 个 inner `$` 类 missing_key、1 个 stub/mismatch）仍跳过。
+
+### 14.3 数字（从干净 `var_src` 重新物化）
+
+- 输入仍为 `work/deobf/rd/app_sites/propagated_sites.tsv`（2,760 concrete / 412 类 / 892 方法）。
+- 2-arg 过滤 + 构造器支持后：**1,832 个站点 / 314 类 / 666 方法 / 18 个构造器**写回（本轮前 1,651；**+181**：2-arg 过滤恢复 163 个，构造器 18 个；旧 1,651 全保留）。
+- 未物化 concrete：**928 站点 / 226 组**：`missing_key_synthetic` 52 组/99 站点、`source0` 147 组/722 站点、`missing_key_placeholder` 17 组/74 站点、`mismatch` 8 组/31 站点、`constructor` 2 组/2 站点。mismatch 组从 48 降到 8（40 组被 2-arg 过滤修正后纳入）；remaining 8 是 source 中确实有额外 2 参 helper 调用（可能是分支复制/lambda），拒绝猜。
+- `src_var_strings`：`verify_restored.py` rc 0 / 49.8 s / errors 0；`rd_verify_materialization.py` → **checked files 314, mismatches 0, sites 1832**；+1,818/-1,818 行。
+- 重新应用 `member_mapping.tsv` → `string_member_src3`：`refs=965,491`（上轮 966,034，-543；181 新站点×3 refs 的近似）、edits=153,395、mapped=17,791、fileRenames=2,653；`verify_restored.py` rc 0 / 50.3 s / errors 0；`rd_rename_Audit` **PASS texts=3977/changedTokens=153,395/decls=480,531/refs=965,491/errors=0**。
+- 最终源码：**3,977 `.java` / 54,654,775 B / agg SHA-256 `441b48ef2cad7965824bf88259b16188bdcefda5d99d9f3b309372717d04bcef`**（`work/deobf/rd/manifest-final5-name0.txt`）；`verify_restored.py` rc0 / 49.8 s / errors 0；`build.ps1` → `build OK`、3,960 `.class`、jar **21,020,144 B** SHA-256 `921E33EBF8CBF074C982269E5166A9D4C3D4978BD550DD09AA9385845927C554`。检查点 `work/deobf/d01-rd-before-2arg-fix/`（1,651 字面量树）保留。
+
+### 14.4 边界
+
+- 覆盖仍只有 **1,832 / 22,837（约 8.0%）**写回；2,760 / 22,837（12.1%）解析为 concrete；其余 20,077 个 app 站点未解析。`source0` 722 是 stub；placeholder 74 在 17 个未反编译类；synthetic missing_key 99 与剩余 mismatch 31 需要 lambda/方法对应研究。
+- 2-arg 过滤修正的是**计数口径**，不会使旧 626 组出错（审计证明 0 danger）；但不改变“ordinal 映射基于计数相等+源码顺序”的静态假设，仍非行为等价。
+- clinit 2,555 明文未写回；5,651 stub 未减少；反射/重命名缺口未变；D01 `IN_PROGRESS`，本批仍非完整门。
+- 下一步：分析 `missing_key_synthetic` 52 组（可能 lambda/桥接）与 8 个剩余 mismatch；placeholder 17 类需其它反编译器；后再 clinit 与反射参数。
