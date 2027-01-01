@@ -45,6 +45,11 @@
 - `restore_apply.py` 解析数字/关键字参数名（`$VF was` 别名、排除已声明局部）→ `invalid_raw_param` 1,538→264、`restored` 53→1,311；lambda 参数 quirk 修复 7 次；新增 `skip_crypto_body`（Cipher/SecretKey/DESKeySpec/IvParameterSpec/MessageDigest 或 `$vfClinit$`，跳过 1,092）→ 219 候选。
 - 219 候选逐文件回退后保留 **59 方法 / 59 文件**（`apply` 47、`compareTo` 3、`load`/`onSuccess`/`gMZV...` 等）；**stub 5,556 → 5,497**；try8/try9 的 1,311 候选未同步。最终：**3,977 `.java` / 54,588,797 B / agg `353585c7…2d02`**（`manifest-final11-name0.txt`）；`verify_restored` **rc0 / 53.8 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,136,725 B** SHA-256 `36878A09…DD27`；检查点 `work/deobf/d01-rd-before-stub-restore3/`。17 占位、20 native、crypto/clinit 大量未恢复、5,497 stubs 仍在；B03 未满足；D01 `IN_PROGRESS`。详见报告 §55、`EV-D01-061…062`。
 
+### 第 13 轮（2027-01-01 21:xx）：定向补齐 384 个缺失类，第四批 **4 个方法**（5,497 → 5,493；累计 -158）
+
+- 含 stub 的 2,144 文件中有 396 个无块输出；`tools/deobf/restore_chunk_missing.py`（10 类/块、45 s 超时二分）产出 **384 类**，10 个单类超时跳过；合并 `vine_partial4` **2,228 唯一类**。restore_apply：`restored=222`、`skip_crypto_body=1,322`、`remap_failed=1,379`、`invalid_raw_param=327`、`no_candidate=2,042`、`ambiguous=163`、`no_remap_file=42`。
+- 222 候选 verify 回退后保留 **4 方法 / 4 文件**（`restoredMethodSecond00557`、`restoredMethodSecond04237`、`getObject`、`restoredMethodThird01283`）；**stub 5,497 → 5,493**；其余 218 未同步。最终 **3,977 `.java` / 54,591,734 B / agg `cd137ffc…038b`**（`manifest-final12-name0.txt`）；`verify_restored` **rc0 / 45.9 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,137,436 B** SHA-256 `AA9939D6…9EC7`；检查点 `work/deobf/d01-rd-before-stub-restore4/`。5,493 stubs、crypto/clinit 1,322 跳过、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §56、`EV-D01-063…064`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

@@ -97,3 +97,5 @@ python tools\deobf\verify_restored.py  # javac 校验，产物 work/buildcheck3�
 完整源码续做第 11 轮：`vine_chunks3` 142 块合并（`vine_partial3`，1,844 个唯一 stub 类）；`restore_apply` 53 候选，回退后保留 **16 个新方法 / 15 文件**（`call` 10、`computeNext` 2 等），**stub 5,572 → 5,556（累计 -95）**；最终源码 **54,570,867 B / agg `65b5271c…decd`**，verify rc0/61.3、build OK、jar 21,134,819 B / `F05F0320…CE7C`。详见报告 §54、`docs/deobfuscation.md` §21、`EV-D01-059…060`。
 
 完整源码续做第 12 轮：`restore_apply.py` 解析 `$VF was` 数字参数别名（invalid 1,538→264，restored 53→1,311）+ lambda 参数 quirk 修复 + `skip_crypto_body`（跳过 1,092）→ 219 候选；回退后保留 **59 个非 crypto 方法 / 59 文件**（`apply` 47、`compareTo` 3 等），**stub 5,556 → 5,497（累计 -154）**；最终源码 **54,588,797 B / agg `353585c7…2d02`**，verify rc0/53.8、build OK、jar 21,136,725 B / `36878A09…DD27`。详见报告 §55、`docs/deobfuscation.md` §22、`EV-D01-061…062`。
+
+完整源码续做第 13 轮：`restore_chunk_missing.py` 定向补齐 396 个缺失类中的 **384 个**（10 类/块、45 s 超时、10 个超时单类跳过），合并 `vine_partial4` **2,228 唯一类**；restore_apply 222 候选，回退后保留 **4 个方法 / 4 文件**，**stub 5,497 → 5,493（累计 -158）**；最终源码 **54,591,734 B / agg `cd137ffc…038b`**，verify rc0/45.9、build OK、jar 21,137,436 B / `AA9939D6…9EC7`。详见报告 §56、`docs/deobfuscation.md` §23、`EV-D01-063…064`。

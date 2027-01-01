@@ -513,3 +513,23 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 22.4 下一步
 
 - 继续恢复剩余非 crypto 候选（`invalid_raw_param=264`、`remap_failed_body=1,056`、`no_remap_file=1,131`、`no_candidate=1,684`、`ambiguous=110`）；处理更多 Vineflower 语法 quirk。Crypto/clinit body 后续需另立“受检异常/初始化”恢复批次（不能简单跳过）。
+
+## 23. 2027-01-01 21:xx：完整源码续做——定向补齐缺失类反编译，第四批 4 个方法（stub 5,493）
+
+### 23.1 定向补齐 396 个缺失 stub 类
+
+- 当前 2,144 个含 stub 的文件中，1,748 个已有块输出，**396 个缺失**（`work/deobf/remap/missing_stub_classes.txt`）。
+- 新增 `tools/deobf/restore_chunk_missing.py`（复用分块机制，10 类/块、超时 45 s、二分、跳过超时单类；外部 `ZeroDay-currentnames2.jar`）。运行结果：**384 个类输出**（`vine_missing_out`），10 个单类超时跳过（`iVMBJuPxc`、`mcyuvitsf$FTt7Q9r1X06urLY`、`onsefwjgsxc`、`qNQRmmsB1FblJnwikdmxbomgmrqjpcen$FTt7Q9r1X06urLY`、`CKhUmM`、`RestoredClass0507`、`RestoredClass0679`、`RestoredClass1963`、`RestoredClass2026`、`h2zFT3b3`）。
+- 合并 `vine_partial3` + `vine_missing_out` → **`vine_partial4` 2,228 个唯一类**（覆盖全部 2,144 含 stub 文件中约 2,134 个；剩余 10 类超时）。
+
+### 23.2 第四批结果
+
+- `restore_apply.py`（当前 5,497 stub）在 partial4 上：`restored=222`、`skip_crypto_body=1,322`、`remap_failed_body=1,379`、`invalid_raw_param=327`、`no_candidate=2,042`、`no_remap_file=42`、`ambiguous=163`、`keyword_call_fixed=95`、`generic_call_fixed=63`、`lambda_param_fixed=10`。
+- 222 候选 verify 后：首次 176 语法错误（5 文件）、回退后 1,659 类型/符号错误（136 文件）、再逐轮回退 5 个文件；最终 **rc 0**，只保留 **4 个新方法 / 4 文件**：`restoredMethodSecond00557`、`restoredMethodSecond04237`、`getObject`、`restoredMethodThird01283`（其余 218 个候选未同步）。
+- **stub 5,497 → 5,493（本轮 -4；累计 5,651→5,493，-158）**。同步 `restore_try11` 到 `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore4/`。
+- 最终：**3,977 `.java` / 54,591,734 B / agg SHA-256 `cd137ffcb52560238bccb8cf2d8ac91d85c96895b69324588827f9419570038b`**（`manifest-final12-name0.txt`）；`verify_restored.py` **rc 0 / 45.9 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,137,436 B** SHA-256 `AA9939D6D22FD9D309B8514CE679C109ED746E9A0990F68EE597D92A881A9EC7`。
+
+### 23.3 边界/下一步
+
+- 仍 **5,493 stub**、17 占位、20 native；`skip_crypto_body=1,322`、`remap_failed_body=1,379`、`no_candidate=2,042`、`ambiguous=163`、`invalid_raw_param=327` 待处理；10 个超时类未产出；B03 未满足、`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一步：crypto/clinit 单独做 `try/catch` 受检异常包装（需验证语义/编译）以利用 1,322 个 skip_crypto 候选；或继续处理 `remap_failed_body` 的 Vineflower 失败方法（换用 CFR 局部方法/手写）；10 个超时类单独处理。

@@ -1151,3 +1151,26 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`1701901` — `D01: restore 59 non-crypto methods after parameter alias fixes`（6 files changed, 94 insertions(+), 9 deletions(-)）；修改 `tools/deobf/restore_apply.py`，更新 `docs/deobfuscation.md` §22、`docs/evidence-index.md` `EV-D01-061…062`、`tools/README.md`、`STATUS.md`、本报告 §55。
 - 本 §55.4 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `d976f69`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 56. 2027-01-01 21:xx：完整源码续做——定向补齐 384 个缺失类输出，第四批仅 4 个方法（stub 5,493）
+
+### 56.1 定向缺失类
+
+- 当前 5,497 stub 的 2,144 个文件中，1,748 已有块输出、**396 缺失**（`missing_stub_classes.txt`）。新增 `tools/deobf/restore_chunk_missing.py`（10 类/块、45 s 超时二分、skip 超时单类、外部 `ZeroDay-currentnames2.jar`）→ **384 类输出**（`vine_missing_out`），10 个单类超时跳过：`iVMBJuPxc`、`mcyuvitsf$FTt7Q9r1X06urLY`、`onsefwjgsxc`、`qNQRmmsB1FblJnwikdmxbomgmrqjpcen$FTt7Q9r1X06urLY`、`CKhUmM`、`RestoredClass0507`、`RestoredClass0679`、`RestoredClass1963`、`RestoredClass2026`、`h2zFT3b3`。
+- 合并 partial3 + missing_out → **partial4 2,228 个唯一类**。
+
+### 56.2 第四批：222 候选 → 4 保留
+
+- `restore_apply`：`restored=222`、`skip_crypto_body=1,322`、`remap_failed_body=1,379`、`invalid_raw_param=327`、`no_candidate=2,042`、`no_remap_file=42`、`ambiguous=163`、`keyword_call_fixed=95`、`generic_call_fixed=63`、`lambda_param_fixed=10`。
+- 222 候选 verify：176 语法错误（5 文件）→ 回退后 1,659 类型/符号错误（136 文件）→ 再逐轮回退 5 个文件 → **rc 0**；只保留 **4 个新方法 / 4 文件**：`restoredMethodSecond00557`、`restoredMethodSecond04237`、`getObject`、`restoredMethodThird01283`。其余 218 个未同步。
+- **stub 5,497 → 5,493（-4；累计 -158）**；同步 `restore_try11`；检查点 `work/deobf/d01-rd-before-stub-restore4/`。
+- 最终：**3,977 `.java` / 54,591,734 B / agg SHA-256 `cd137ffcb52560238bccb8cf2d8ac91d85c96895b69324588827f9419570038b`**（`manifest-final12-name0.txt`）；`verify_restored.py` **rc 0 / 45.9 s / errors 0 / 3980 files**；`build.ps1` → **build OK**、3,960 `.class`、jar **21,137,436 B** SHA-256 `AA9939D6D22FD9D309B8514CE679C109ED746E9A0990F68EE597D92A881A9EC7`。
+
+### 56.3 未完成与下一步
+
+- 仍 **5,493 stub**、17 占位、20 native；crypto/clinit `skip_crypto_body=1,322` 未恢复；`remap_failed_body=1,379`、`no_candidate=2,042`、`ambiguous=163`、`invalid_raw_param=327` 待处理；10 个超时类无输出；B03 未满足、`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一批方向：crypto/clinit 单独做 `try/catch` 受检异常包装（需验证语义/编译）；或用 CFR/Procyon 针对 `remap_failed_body` 的失败方法补；10 个超时类单独处理。
+
+### 56.4 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `47d3cd2`）不变；不重写历史、不强制推送。
