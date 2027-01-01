@@ -682,4 +682,6 @@ python tools\deobf\rd_verify_materialization.py
 ### 43.7 Git 提交摘要
 
 - 提交：`e1ee1cc` — `D01: resolve and materialize locally constant app string sites`（8 files changed, 543 insertions(+), 6 deletions(-)）；新增供提交的 `tools/deobf/{rd_app_sites_resolve.py,rd_materialize_app_sites.py,rd_verify_materialization.py}`，并更新 `docs/deobfuscation.md` §12、`docs/evidence-index.md` `EV-D01-041…042`、`tools/README.md`、`STATUS.md`、本报告 §43。
-- 本 §43.7 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+- **推送失败（实记，不假装已推送）**：hash 记录提交 `3df76a9` 之后执行 `git push origin main` 失败两次（rc 128）：
+  `fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Failed to connect to github.com port 443 after 21042 ms: Could not connect to server`；
+  重试同为 `Failed to connect to github.com port 443 after 21049 ms: Could not connect to server`；`git ls-remote origin refs/heads/main` 也失败。`git status -sb` 显示 `## main...origin/main [ahead 2]`，远端仍是上一轮 `9fa34cd49cb8000e8b99d491a48ce34e0fc8f89b`。因此 **`e1ee1cc`、`3df76a9` 及本注记提交只是本地提交，未推送**；恢复网络后需 `git push origin main`，不得把本轮写成已推送。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd` 不变；未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
