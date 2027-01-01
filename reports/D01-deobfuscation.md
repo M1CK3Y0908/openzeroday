@@ -362,3 +362,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_override_returns.py`：135 条 `cannot override/cannot implement` 的 `return type A is not compatible with B` —— 把声明行的方法返回类型改成接口要求的 B → **214**。
 - `fix_missing_impls.py`：111 条 `X is not abstract and does not override abstract method M(...) in I` —— 从 javac 消息取参数类型、用 `lookup_method_ret` 查接口方法返回类型，补一个 `throw new RuntimeException("D01 stub: missing override")` 的 public 方法（如 58 个 `compareTo(...)`、24 个 `apply(...)`）。1 个 `Map.put(String,V)` 有类型变量未补 → **175**。
 - 剩余：name clash 132（泛型擦除签名不一致，含新引入的 compareTo 冲突）、override/implement 19、not abstract 8、already defined 2、构造器 5 等。
+
+## 37. 2027-01-02：收尾（175 → 42）
+
+- `fix_compareto_param.py`：基类 `dpvqoewndyrily.compareTo(Object)` 的参数类型改为 `pG5JyOfLExbF10wm797512`（它实现的那个接口的 compareTo 实参），一批 compareTo 重载冲突消失 → **116**。
+- `del_nameclash_methods.py`：73 个 `name clash` 报错行声明的方法删除（同一擦除签名的另一个方法保留）→ **46**。
+- 重跑 `fix_missing_ctors2.py`（先修好它对 `(no arguments)` 的处理）给 m2Mv3tQX1 / mfozvitjalx / O2DuJf63… 补无参构造器 → **42**。
+- 剩余 42：若干 override（`cannot override gMZV3AYRhqbS(T,float)` 等 20 上下）、`non-static type variable String` 2、`type FTt7… does not take parameters` 2、`ambiguous` 2、`already defined` 2、`float cannot be converted to CQy…` 2、`cannot find symbol` 1 等。
