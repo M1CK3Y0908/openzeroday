@@ -336,3 +336,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_missing_return_value.py`：6 个非 void 方法里裸 `return;` → 返回该类型的默认值 → 2,058。
 - `fix_int_not.py`：11 条 `bad operand type int for unary operator '!'` 的 `!x` 改写成 `(x == 0)` → **2,047**。
 - 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、ArrayList→数组 16、incomparable boolean/int 16 等。
+
+## 33. 2027-01-02：继续修复（2,047 → 2,009）
+
+- `fix_incomparable_cond.py`：`incomparable types: boolean and int` 的 `if (boolVar == intVar)` 等 22 处，把 boolean 侧包成 `(?1:0)` → 2,025。
+- `fix_list_to_array.py`：`ArrayList cannot be converted to T[]` 的赋值 16 处，RHS 改为 `(expr).toArray(new T[0])`；随后 `fix_cast_assignments.py` 把返回的 raw `Object[]` 再 `(T[])` 强转 → **2,009**。
+- 仍未可构建：cannot find symbol 734、`bad operand types '+'` 16、incompatible 各类（RKJ…→ydwg… 13、String→bresztzoob 13 等）。
