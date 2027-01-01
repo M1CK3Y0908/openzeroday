@@ -19,7 +19,7 @@ ROOT = Path('.')
 VSRC = ROOT / 'work/deobf/rd/rename/var_src'
 OUT = ROOT / 'work/deobf/rd/src_var_strings'
 SYMS = ROOT / 'work/deobf/rd/rename/symbols.jsonl'
-SITES = ROOT / 'work/deobf/rd/app_sites/concrete_sites.tsv'
+SITES = ROOT / (sys.argv[1] if len(sys.argv) > 1 else 'work/deobf/rd/app_sites/concrete_sites.tsv')
 
 def java_literal(s: str) -> str:
     out = ['"']

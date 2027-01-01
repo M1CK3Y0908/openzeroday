@@ -90,7 +90,8 @@ for _prefix, _short_tag in (("i", "i"), ("l", "l"), ("f", "f"), ("d", "d"), ("a"
 
 class Trace:
     def __init__(self, cf: ClassFile, method: MethodInfo, seed_field: str | None = None,
-                 seed_value: int | None = None, max_steps: int = 500000):
+                 seed_value: int | None = None, max_steps: int = 500000,
+                 initial_locals: dict[int, Any] | None = None):
         self.cf = cf
         self.method = method
         self.ins = method.code.instructions
@@ -98,6 +99,7 @@ class Trace:
         self.seed_field = seed_field
         self.seed_value = seed_value
         self.max_steps = max_steps
+        self.initial_locals = dict(initial_locals) if initial_locals else {}
         self.unknown_branches: list[int] = []
         self.string_loads: list[tuple[int, int]] = []  # (pc, cp index)
         self.substring_calls: list[dict] = []
@@ -113,6 +115,10 @@ class Trace:
         m = self.method
         assert m.code is not None
         self.locals: list[Any] = [None] * max(1, m.code.max_locals)
+        for slot, value in self.initial_locals.items():
+            if slot >= len(self.locals):
+                self.locals.extend([None] * (slot + 1 - len(self.locals)))
+            self.locals[slot] = value
         self.stack: list[Any] = []
         pc = 0
         steps = 0
@@ -559,6 +565,7 @@ class Trace:
 
 
 def trace_method(cf: ClassFile, method: MethodInfo, seed_field: str | None = None,
-                 seed_value: int | None = None, max_steps: int = 500000) -> Trace:
+                 seed_value: int | None = None, max_steps: int = 500000,
+                 initial_locals: dict[int, Any] | None = None) -> Trace:
     return Trace(cf, method, seed_field=seed_field, seed_value=seed_value,
-                 max_steps=max_steps).run()
+                 max_steps=max_steps, initial_locals=initial_locals).run()

@@ -686,3 +686,78 @@ python tools\deobf\rd_verify_materialization.py
   `fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Failed to connect to github.com port 443 after 21042 ms: Could not connect to server`；
   重试同为 `Failed to connect to github.com port 443 after 21049 ms: Could not connect to server`；`git ls-remote origin refs/heads/main` 也失败。`git status -sb` 显示 `## main...origin/main [ahead 2]`，远端仍是上一轮 `9fa34cd49cb8000e8b99d491a48ce34e0fc8f89b`。**当时 `e1ee1cc`、`3df76a9` 及本注记提交只是本地提交，未推送。**
 - **网络恢复后重试成功**：在本地提交 `b162a72`（push failure 记录）之后再次执行 `git push origin main`，成功输出 `9fa34cd..b162a72  main -> main`；随后 `git status -sb` 为 `## main...origin/main`（无 ahead 标记）。最终远端已包含 `e1ee1cc`、`3df76a9`、`b162a72`（以及其后的本报告状态补记提交）；先前两次失败作为真实中间状态保留在本节，不再声称“未推送”。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd` 不变；未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 44. 2027-01-01 第四轮：跨方法单值参数传播 + 1,651 个 app 字面量物化
+
+### 44.1 状态与一句话结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮把 app-method 静态解析从“方法内常量”扩展到**跨方法单值实参传播**：在源码可达调用闭包内，观察调用点 concrete 实参，仅把**唯一值**作为目标方法形参种子，迭代 11 轮；最终解析出 **2,760 个 app String site / 412 类 / 892 方法**（较上轮 1,472 增加 1,288），并把其中 **1,651 个站点 / 287 类 / 612 方法**写回源码为字面量（上轮 1,063；新增 588）。最终树编译/构建通过、重放校验 0 mismatch、成员 audit PASS。
+- 仍然**不是完整字符串门**：app 站点覆盖 2,760/22,837（12.1% 解析）/ 1,651/22,837（7.2% 写回）；clinit 2,555 明文未写回；传播是单值欠近似、11 轮未证明达到完全不动点；1,109 个 concrete 未物化。5,651 stub 未减少；重命名缺口未变。
+
+### 44.2 本轮数据
+
+| 项 | 值 |
+|---|---:|
+| 反向调用闭包（`rd_callgraph_stats.py`） | 7,890 个方法（含 helper；实际 trace 6,958） |
+| String indy 方法（inventory） | 4,594 |
+| 传播轮数 | 11 轮（round 11 仍有 2 个 inferred 变化，非完全不动点） |
+| 每轮 inferred_changed | 951→271→123→102→48→24→12→5→7→5→2 |
+| inferred 方法数 | 1,477 |
+| 最终 trace 方法错误 | 22 个方法（方法级 `t.errors`） |
+| **传播后 concrete 站点** | **2,760 / 412 类 / 892 方法** |
+| 上一轮局部常量站点 | 1,472 / 276 类 / 570 方法 |
+| 新增站点 | 1,288（旧集合严格子集；1,472 共有站点明文 0 冲突） |
+| **写回源码的 site** | **1,651 / 287 类 / 612 方法**（旧 1,063 全部保留，新增 588） |
+| 行变化 | +1,637 / -1,637 行 |
+| 未物化 concrete | 1,109 站点 / 280 组：missing_key 69 组/173 站点、source0 147 组/722、mismatch 48 组/194、constructor 16 组/20 |
+| 最终 refs（Apply 分析） | 966,034（上轮 967,797，再 -1,763） |
+| 最终源码 | **3,977 `.java` / 54,663,792 B / agg `f319e39035695830a9c4c9cac76974f52b1c2e53efdb4ad33d60065f8d66aa9e`** |
+| 最终 `verify_restored.py` | `rc 0 / 49.2 s / errors 0 / files 3980` |
+| 最终 `build.ps1` | `build OK`，3,960 `.class`，jar **21,019,839 B**，SHA-256 `FF9D7522E6CA420C4B9BB13A87EFF8B191B36434AB903B247C6F986E891D347F` |
+
+### 44.3 算法与代码变更
+
+- `tools/deobf/rd_callgraph_stats.py`：用原 JAR 的 `member_refs` 建调用图；从 String indy 方法（4,594）求反向 caller 闭包 7,890 方法；写 `work/deobf/rd/app_sites/reverse_closure.tsv`。闭包只沿源码可达调用边，不包含外部/反射/线程入口；`<clinit>` 与 helper 方法在后续 `G['order']` 中排除，实际 trace 6,958 个。
+- `tools/deobf/rd_decrypt_eval.py`（修改）：`Trace.__init__`/`trace_method` 新增可选 `initial_locals` 参数；`Trace.run` 在开始时写入这些局部槽；**不传时行为完全不变**。`rd_decrypt_selftest.py` 实际重跑 **63 checks / 0 failed / ALL PASS**。
+- `tools/deobf/rd_app_sites_propagate.py`：
+  1. 以 `max_steps=100000` 初始 trace 6,958 方法（类 seed 静态字段，无参数假设），记录 concrete indy String 站点与到有效 `zeroday` 方法的 concrete 调用实参（`Trace.calls`，按目标方法 super 链解析声明；按 JVM 局部槽布局计算 int/long 参数槽）。
+  2. 对每个目标方法/槽收集实参值集合：**仅当集合大小==1** 将其作为下轮 `initial_locals`；多个不同值保持 unknown；不传播非 primitive 参数，不传播对象/数组。
+  3. 只重 trace 推断发生变化的方法；最终 trace 全部 6,958 方法并按 PC 去重解密得到 2,760 行 `propagated_sites.tsv`。`inferred_methods=1,477`。
+- 关键数字链：**2,760 concrete / 412 类 / 892 方法**；与上轮 1,472 比 **新增 1,288**，两集合共有 1,472 个站点明文 **0 冲突**、上轮集合是严格子集（`old-only=0`）。`propagated_inferred.tsv`（参数推断结果：class/method/desc/slot/tag/value）也只在忽略目录。
+- **未证明完全不动点**：`range(1,12)` 共 11 轮，第 11 轮仍 `inferred_changed=2`；之后用当时的 inferred 做 final trace。可能出现少量本可在更多轮后解析的站点；当前结果是欠近似，不声称已覆盖所有可达传播。`max_steps=100000` 也可能截断极长路径。
+
+### 44.4 物化、合并与验证
+
+- `rd_materialize_app_sites.py work\deobf\rd\app_sites\propagated_sites.tsv`：从干净 `var_src` 重新开始（不叠加在上轮已改树上）；规则同 §43.4：原方法 key/行号定位 → 解析方法体 → 仅当源码 helper 双参调用数 == 原 bytecode String indy 站点数 → 按 PC ordinal 替换；否则跳过。输出 `materialized.tsv`（1,651 行）；替换结果：**1,651 site / 287 类 / 612 方法**，+1,637/-1,637 行。旧 `materialized_iter1.tsv` 保留以核对。
+- 未物化 1,109 站点/280 组：`missing_key` 69 组（173 站点）、`source0` 147 组（722，stub 无调用）、`mismatch` 48 组（194，helper 调用数≠bytecode 站点数，拒绝猜）、`constructor` 16 组（20，本轮不处理 `<init>`）。这些均显式 skip，没有猜测替换。
+- 验证：
+
+```text
+verify_restored.py --src work\deobf\rd\src_var_strings --out work\deobf\rd\app_sites\strings_build_iter2
+→ rc 0 / 49.2 s / errors 0 / files 3977
+python tools\deobf\rd_verify_materialization.py
+→ checked files 287 mismatches 0 sites 1651
+→ changed files 287 diff added lines 1637 diff removed lines 1637
+
+Apply member_mapping.tsv → work\deobf\rd\rename\string_member_src2
+→ analyzed files=3977 decls=480531 refs=966034 errors=0
+→ edits=153395 filesChanged=3815 mapped=17791 fileRenames=2653 overridesAuto=17
+verify_restored.py --src string_member_src2 --out string_member2_build
+→ rc 0 / 53.0 s / errors 0
+rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src2
+→ PASS files=3977 textsEqual=3977 changedTokens=153395 declsMatched=480531 refsMatched=966034 errors=0
+```
+
+- 同步 `string_member_src2/zeroday` 到 `src/main/java/zeroday` 与 `build/zeroday-src/src/main/java/zeroday`；检查点 `work/deobf/d01-rd-before-propagation/`（上一轮 1,063 字面量树）保留。最终 manifest/hash 与构建结果见 §44.2；`manifest-final4-name0.txt`、`final4_verify.txt`、`final4_build.log` 在忽略目录。
+
+### 44.5 边界、风险与下一步
+
+- **覆盖**：2,760/22,837 站点（12.1%）解析成 concrete；1,651/22,837（7.2%）写回；其余 20,077 个 app 站点未解析（含跨方法多值/未知参数、未走到的分支、外部/反射入口、stub、missing_key、mismatch、构造器）。局部/单值传播是静态欠近似，**不是全量证明**；外部/反射调用可能提供未观察的参数值，不能排除误判风险；最终编译/重放/审计只能证明文本与编译层面一致，**不证明行为等价**。
+- **1,109 个 concrete 未物化**：missing_key 69 组需核对 descriptor/方法声明；source0 147 组是 stub；mismatch 48 组是源码 helper 调用数≠bytecode 站点数；constructor 16 组待单独处理。`max_steps=100000`/11 轮未收敛也是已知欠近似。
+- **clinit**：2,555 个 clinit 明文未写回；`<clinit>`/`$vfClinit$` 仍含 stub 与非解密副作用。5,651 stub 未减少。
+- **重命名**：反射 58 参数、24 文件 572 声明、14,077 潜在 override 组、KEEP 表未逐项；17 占位类、20 JNIC native 未处理；重命名完整门仍未过。`docs/parity-matrix.md` 未改。
+- 下一步：处理多值上下文（按调用点/调用上下文特化，而非丢弃）；完成传播不动点/增加轮次或提高步数；核对 69 missing_key 与 48 mismatch；处理 constructors；再做 clinit 明文物化，随后反射/剩余重命名。
+
+### 44.6 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05` 不变；不重写历史、不强制推送。

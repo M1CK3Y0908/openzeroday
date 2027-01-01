@@ -197,3 +197,31 @@
 - **方法/序数映射是源码静态对应推断**：计数相等才映射；但未做逐调用数据流证明（例如 decompiler 是否在极少数方法重排求值顺序）。已由 204 文件逐字节重放 + 编译 + 成员审计覆盖可测部分，**不声称行为等价**；剩余 409 个 concrete 站点 skip 是显式缺口。
 - 5,651 个 `D01 stub` 未减少；重命名反射门、100% 处置、JNIC native、17 占位类等 §42 未完成项全部仍在；`docs/parity-matrix.md` 未改，D01 `IN_PROGRESS`。
 - 下一步：优先扩展 app 站点解析到**跨方法 key 传播/调用上下文**（或对 1,211 个未覆盖类做结构化回退），再把 clinit 明文物化；对 65 个 missing_key 方法核对 descriptor/删除原因；再处理反射参数和剩余 override 组。
+
+## 13. 2027-01-01：跨方法单值参数传播 + 1,651 个 app 字面量物化（`EV-D01-043`、`EV-D01-044`）
+
+### 13.1 目标与方法
+
+§12 只允许方法内常量。本轮新增 `rd_app_sites_propagate.py`，用**调用点实参 → 目标方法形参**的单值传播扩展局部 trace：
+
+1. `rd_callgraph_stats.py` 用原 JAR 字节码 `member_refs` 建立 `zeroday` 方法调用图，取所有 String indy 方法（4,594 个）的反向 caller 闭包：**7,890 个方法**（其中 6,958 个在 `seeds.tsv VALID` 类中且非 `<clinit>`/helper，实际 trace）。闭包包含从源码能到达任一字符串站点的所有 caller；不包含外部/反射调用。
+2. `rd_decrypt_eval.trace_method` 新增可选 `initial_locals`（未给时行为不变；decrypt selftest 63/63 仍 PASS）。`rd_app_sites_propagate.py` 以 `max_steps=100000` 逐方法 trace：初始无参数假设、只给类 seed 静态字段；记录所有到有效 `zeroday` 方法的调用实参 `(tag,value)`；沿 super 链解析目标方法声明。
+3. 对每个目标方法/参数槽，仅当**所有已观察 concrete 实参的唯一值只有 1 个**时，将其作为下一轮初始局部变量；出现多个不同值则保持 unknown（动态方法，不猜）。迭代传播（先 6,958 方法，其后只重 trace 推断变化的方法）。
+4. 实际：11 轮传播（每轮 inferred_changed 951→271→123→102→48→24→12→5→7→5→2；第 11 轮仍有 2 个变化，**未证明完全不动点**，属欠近似），最终 trace 全部 6,958 方法：**2,760 个去重 concrete 站点 / 412 类 / 892 方法**；`inferred_methods=1,477`；22 个方法级 trace errors。对比 §12 局部常量 1,472 个 / 276 类 / 570 方法：**新增 1,288 个站点，1,472 个共有站点明文 0 冲突，旧集合是严格子集**。
+- 输出 `work/deobf/rd/app_sites/propagated_sites.tsv`（2,760 行）、`propagated_inferred.tsv`（推断参数：class/method/desc/slot/tag/value），`reverse_closure.tsv`；**只在忽略目录**。参数值/明文不提交。
+
+### 13.2 物化与验证（第二轮）
+
+- 重新从**干净的成员改名之前树** `work/deobf/rd/rename/var_src/` 开始：`rd_materialize_app_sites.py work\deobf\rd\app_sites\propagated_sites.tsv`。规则与 §12.3 相同（源 helper 双参调用数 == 原 bytecode String indy 站点数，按 PC ordinal 替换为 Java 字面量；不满足即跳过）。结果：**1,651 个站点 / 287 个类 / 612 个方法**写回（第一轮 1,063 全部保留，新增 588）；1,637 行新增/1,637 行删除。未物化 1,109 个 concrete / 280 组：`missing_key` 69 组/173 站点、`source0` 147 组/722 站点、`mismatch` 48 组/194 站点、`constructor` 16 组/20 站点。
+- `verify_restored.py --src work\deobf\rd\src_var_strings` → **rc 0 / 49.2 s / errors 0**；`rd_verify_materialization.py` 重放 1,651 替换并与产物对比 → **checked files 287, mismatches 0, sites 1651**。
+- 重新应用同一 `member_mapping.tsv`（成员 keys 稳定）→ `string_member_src2`：`analyzed refs=966,034; edits=153,395; mapped=17,791; fileRenames=2,653`。相对 §12 的 refs 967,797 再 **-1,763**（新增 588 个 helper 调用被字面量取代）。
+- `verify_restored.py --src string_member_src2 --out string_member2_build` → **rc 0 / 53.0 s / errors 0**；`rd_rename_Audit --orig src_var_strings --renamed string_member_src2` → **PASS files=3977 textsEqual=3977 changedTokens=153395 declsMatched=480531 refsMatched=966034 errors=0**。
+- 同步到 `src/main/java/zeroday` 与 `build/zeroday-src/src`；最终 **3,977 `.java` / 54,663,792 B / agg SHA-256 `f319e39035695830a9c4c9cac76974f52b1c2e53efdb4ad33d60065f8d66aa9e`**（manifest `work/deobf/rd/manifest-final4-name0.txt`）；`verify_restored.py` → **rc 0 / 49.2 s / errors 0 / 3980 files**；`build.ps1` → `sources: 3977`、`build OK`、3,960 `.class`、jar **21,019,839 B** SHA-256 `FF9D7522E6CA420C4B9BB13A87EFF8B191B36434AB903B247C6F986E891D347F`。检查点 `work/deobf/d01-rd-before-propagation/`（上一轮 1,063 字面量树）保留。
+
+### 13.3 边界与未完成
+
+- **2,760 / 22,837 个 app 站点（约 12.1%）解析为 concrete；1,651 / 22,837（约 7.2%）写回源码。** 其余仍含跨方法多值/未知参数、未走到的分支、外部/反射调用、stub、missing_key、mismatch、构造器等。
+- **传播是单值静态近似**：只传播闭包内（源码可达）调用观察到的唯一实参；没有覆盖外部调用/反射/线程入口；第 11 轮未完全收敛（2 个方法仍变更）；`max_steps=100000` 可能截断极长路径；**可能漏解，不是全量证明**。不过所有推断值都来自真实调用实参，且各轮未产生文本冲突；最终编译/重放/成员审计通过，仍**不证明行为等价**。
+- 1,109 个 concrete 未物化（其中 722 个站点在 stub 方法）仍是显式缺口；`missing_key 69` 组提示源码方法/描述符需再核对；constructor 16 组未处理。
+- clinit 2,555 个明文未写回；5,651 stub 未减少；反射 58 参数/24 文件 572 声明、14,077 潜在 override 组等重命名缺口全部仍在；`docs/parity-matrix.md` 未改，D01 `IN_PROGRESS`。
+- 下一步：处理多值上下文（按调用上下文/调用点特化）、扩展到未命中 closure 的方法；对 69 个 missing_key 方法核对方法声明；constructors；之后 clinit 与反射。

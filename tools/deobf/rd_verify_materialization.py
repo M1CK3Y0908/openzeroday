@@ -9,7 +9,7 @@ base = Path('work/deobf/rd/rename/var_src')
 new = Path('work/deobf/rd/src_var_strings')
 rows = list(csv.DictReader(open('work/deobf/rd/app_sites/materialized.tsv', encoding='utf-8'), delimiter='\t'))
 # Need original ordinal for each materialized row: materialized.tsv lacks it! Reconstruct by matching (class,method,desc,pc) in concrete_sites.
-conc = {(r['class'], r['method'], r['desc'], r['pc']): r for r in csv.DictReader(open('work/deobf/rd/app_sites/concrete_sites.tsv', encoding='utf-8'), delimiter='\t')}
+conc = {(r['class'], r['method'], r['desc'], r['pc']): r for r in csv.DictReader(open('work/deobf/rd/app_sites/propagated_sites.tsv', encoding='utf-8'), delimiter='\t')}
 helpers = {}
 for l in open('work/deobf/rd/decrypt/j_all.jsonl', encoding='utf-8'):
     if l.strip():
