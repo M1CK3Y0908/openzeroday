@@ -295,3 +295,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - 清掉仍为 enum 的类里残留的重复 `values()` helper（105 个文件；上次 undo 的正则没覆盖 `new X[0]` 形式）→ **3,102**。
 - `fix_dup_methods.py` 删掉 2 个类里 6 个重复方法定义 → **3,096**。
 - 仍未可构建；cannot find symbol 747、bool/int 转换、构造器不匹配、String→Object[] 等仍在。
+
+## 27. 2027-01-02：继续修复（3,096 → 2,933）
+
+- `fix_outer_not0.py`：一批 `incomparable types: <Class> and int` 其实是早先 bool cast 修复把 `Foo varN = call();` 误包成 `((call()) != 0)`；剥掉 119 处外层 `!=0` → **2,977**。
+- 重跑 `fix_synth_vars.py`（0 条可推）、`fix_ctor_args.py`（0）、`fix_bool_casts.py`/`fix_bool_cmp_literals.py`/`fix_bool_conv.py`（45+22 行）→ **2,933**。
+- 仍未可构建：cannot find symbol 747、boolean→int 91、String→Object[] 48（如 `(Object[])var10000` 但 var10000 被推断成 String）、多种构造器不匹配、`bad operand types` 等。

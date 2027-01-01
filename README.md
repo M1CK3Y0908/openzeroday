@@ -15,10 +15,10 @@
 | 静态侦察（B02） | `DONE`：16 个模块、50 条功能目录（全部 `INVENTORY`/`UNKNOWN`）、依赖/协议/数据格式/未知项，见 [reports/B02-static-recon.md](reports/B02-static-recon.md) |
 | 等价性测试基座（B03） | `IN_PROGRESS`：已实现 reference driver，3 次 startup/recovery + 3 次 world-flow 通过观察；**12 条 P0 有黄金→`UNTESTED`，3 条仍 `BLOCKED`**，G3 未满足，见 [reports/B03-parity-harness.md](reports/B03-parity-harness.md) |
 | 可构建内核与壳层（B04） | `BLOCKED`：用户 2027-01-01 指示“**不要自己重写游戏 而是反混淆jar**”，自研 Java 8 Swing 壳层路线暂停（历史提交保留，G4 未满足） |
-| 原 JAR 反混淆与反编译（D01，用户指令） | `IN_PROGRESS`：分块 Vineflower 反编译 `zeroday/` 3,975 类 → 忽略目录 `work/deobf/vine_chunks/`；当前最好还原树（3,976 `.java`）已装配到本机忽略的 `src/main/java/zeroday/`；`python tools\deobf\verify_restored.py` 复现 3,096 errors（持续修复中），仍不可构建；工具 `tools/deobf/`；见 [docs/deobfuscation.md](docs/deobfuscation.md)、[reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) §21 |
+| 原 JAR 反混淆与反编译（D01，用户指令） | `IN_PROGRESS`：分块 Vineflower 反编译 `zeroday/` 3,975 类 → 忽略目录 `work/deobf/vine_chunks/`；当前最好还原树（3,976 `.java`）已装配到本机忽略的 `src/main/java/zeroday/`；`python tools\deobf\verify_restored.py` 复现 2,933 errors（持续修复中），仍不可构建；工具 `tools/deobf/`；见 [docs/deobfuscation.md](docs/deobfuscation.md)、[reports/D01-deobfuscation.md](reports/D01-deobfuscation.md) §21 |
 | 后续批次 | B05–B09 `TODO`（B04 未完成），见 [STATUS.md](STATUS.md) |
 
-**当前方向是直接反混淆 `ZeroDay.jar` 还原源码（D01）**，不是继续自研重写游戏。`src/main/java/zeroday/` 现在放当前最好的还原树（3,976 个 `.java`，由 `python tools\deobf\assemble_src.py` 装配；**3,096 个 javac 语义错误，仍不可构建**）；该目录按 AGENTS.md §3/§4 被 `.gitignore` 忽略、未提交公开仓库。`src/` 里另有 B04 已暂停的 Swing 壳层（`src/main/java/org/openzeroday/shell/`，仍可构建）。反编译产物只在本机被忽略目录，不进入公开仓库。
+**当前方向是直接反混淆 `ZeroDay.jar` 还原源码（D01）**，不是继续自研重写游戏。`src/main/java/zeroday/` 现在放当前最好的还原树（3,976 个 `.java`，由 `python tools\deobf\assemble_src.py` 装配；**2,933 个 javac 语义错误，仍不可构建**）；该目录按 AGENTS.md §3/§4 被 `.gitignore` 忽略、未提交公开仓库。`src/` 里另有 B04 已暂停的 Swing 壳层（`src/main/java/org/openzeroday/shell/`，仍可构建）。反编译产物只在本机被忽略目录，不进入公开仓库。
 
 ## 接下来怎么做
 
