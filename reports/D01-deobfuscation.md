@@ -598,3 +598,87 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build\zeroday-src\build.ps1
 
 - 提交：`a82e34e` — `D01: rename internal types and members with external contract filters`（9 files changed, 352 insertions(+), 10 deletions(-)）；新增 `tools/deobf/rd_rename/{ExternalXrefs.java,make_placeholder_list.py,add_placeholder_xrefs.py,make_member_mapping.py}`，并更新 `docs/deobfuscation.md` §11.5–11.6、`docs/evidence-index.md` `EV-D01-039…040`、`tools/README.md`、`STATUS.md`、本报告 §42。
 - 本 §42.8 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 43. 2027-01-01 第三轮：app-method indy 局部静态解析 + 1,063 个明文物化
+
+### 43.1 状态与一句话结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮首次把 **app-method**（非 `<clinit>`）的 invokedynamic String 站点从“只可运行期解密”推进为：**严格局部常量子集静态解析 1,472 个站点，并把其中 1,063 个写回源码为字符串字面量**；最终树 `javac 0`、字符串替换重放校验 0 mismatch、成员归一化 audit PASS、`build OK`。仍远未达到字符串完整门/重命名完整门。
+- 本轮**没有**做跨方法 key 传播；1,472/22,837 只是单路径、单方法内常量的下界；`409` 个已解析 concrete 站点因源方法缺失/stub/计数不符/构造器而未写回。未写回 clinit 2,555 个明文。
+
+### 43.2 本轮新增统计
+
+| 项 | 值 |
+|---|---:|
+| trace 的 VALID 类 | 1,221 |
+| 有 String indy 站点的方法数 | 3,662 |
+| trace 看到的 indy 调用（含重复循环） | 17,544 |
+| **局部常量去重站点** | **1,472 / 276 类 / 570 方法** |
+| trace 方法错误数 | 6 个方法（`t.errors`） |
+| **写回源码的站点** | **1,063 / 204 类 / 434 方法** |
+| 未写回的 concrete 站点 | 409 / 136 方法组 |
+| 其中 `missing_key` | 65 组（源码无对应方法） |
+| 其中 `source0`（stub） | 57 组 |
+| 其中 helper 调用数≠bytecode 站点数（拒绝猜） | 11 组 |
+| 其中构造器（本轮不处理） | 3 组 |
+| 受影响源码文件 | 204 |
+| 变更为字面量的源码行 | +1,061 / -1,061（有的行含 2 个站点） |
+| 源码 helper 调用引用减少 | 970,986 → **967,797（-3,189）** |
+| 最终源码 | **3,977 `.java` / 54,698,465 B / agg `9b3e5a4e622634935ccc7421b4a3bbafe1fbb2f832e5236e8db2fb7c14f48fa0`** |
+| 最终 `verify_restored.py` | `rc 0 / 44.8 s / errors 0 / files 3980` |
+| 最终 `build\zeroday-src\build.ps1` | `build OK`，3,960 `.class`，jar 21,022,046 B，SHA-256 `944CC7F235B12CAB729734502C69290B2044FCA0CF70E0B5E8D9020E9427B484` |
+| 5,651 stub | 未减少 |
+
+### 43.3 解析器实际算法与产物
+
+工具：`tools/deobf/rd_app_sites_resolve.py`（由 `work/deobf/rd/app_sites_resolve.py` 提交副本）。
+
+- 对 `seeds.tsv` 中 `VALID` 且 `j_all.jsonl` 有 `j[]` 的 1,221 类，读取 `invokedynamic_all.tsv` 中 `family=c_indy_string` 的 `(method, method_desc, pc)`；只 trace 至少有一个 String indy 站点的方法，跳过 helper 本体/`<clinit>`/`$jnicClinit`。
+- 调用 `trace_method(cf,m,seed_field,seed_value)`（只给类 seed 静态字段；方法参数/未知局部为 unknown）。只接受 `(int 常量, long 常量)` 的 indy 调用；按每方法 PC 列表算 `ordinal`；用 `decrypt_site` 解 `j[slot]`。**同一 pc 在一次 trace 的循环中可能被记录多次，按 pc 去重**（首轮输出 1,478 行，去重后 1,472）。
+- 8 worker、12.7 秒：`classes=1221 methods=3662 seen=17544 concrete=1472 errors=6`；输出 `work/deobf/rd/app_sites/concrete_sites.tsv`（1,472 行）、`resolution_summary.txt`。`seen` 含循环重复；`concrete` 为去重后站点。
+- 样本核对：wozrbir 3 个（`user.home` 等）、A8F 1 个、IG8u 7 个；IG8u 方法共 9 个 String indy 站点，局部 trace 取到其中 7 个，说明必须按 **PC ordinal** 映射，而不能假设 concrete 总在前缀。解析输出/明文只在忽略目录。
+
+### 43.4 物化器、源映射与安全检查
+
+工具：`tools/deobf/rd_materialize_app_sites.py`、`tools/deobf/rd_verify_materialization.py`（工作副本在 `work/deobf/rd/` / `work/deobf/rd/app_sites/`）。
+
+输入是**成员改名之前**的 `work/deobf/rd/rename/var_src/`（变量已 E3，类/方法/helper 仍原名称）；先复制为 `work/deobf/rd/src_var_strings/`，避免在已改名树上做名称合并。对每个 concrete 站点：
+
+1. `symbols.jsonl` 用原 key `M:<dotted-class>#<method>(<desc>)<ret>` 取得声明行号（变量改名不改行号；符号行号来自 var 前树/原行号）；
+2. 从该行解析方法体（字符串/字符/注释感知的大括号扫描）；按源码顺序找该 class helper 的**双实参调用**；
+3. **只有源码 helper 双参调用数 == 该方法的原 bytecode `method_site_count` 才继续**；按 concrete 站点的 `ordinal` 取对应调用，替换为 Java 字面量（反斜杠/引号/控制字符转义，非 ASCII UTF-8 保留）；倒序替换避免偏移错位；
+4. 计数不符、方法缺失、构造器、stub 全部跳过；不猜字面量、不修改未解析站点的源码。
+
+结果：**1,063 站点 / 204 类 / 434 方法**；`materialized.tsv`（1,063 行）记录 class/method/desc/pc/ordinal/文本/idx/key。未物化 concrete：**409 站点 / 136 组**：`missing_key` 65 组、`source0` 57 组、`mismatch` 11 组、constructor 3 组（独立分类脚本计数，和 materialize 日志的 skip 列表 68 条（57+11）一致；missing_key 65 组是直接跳过未计入 skip 列表）。
+
+验证：
+
+```text
+python tools\deobf\verify_restored.py --src work\deobf\rd\src_var_strings --out work\deobf\rd\app_sites\strings_build
+→ rc 0 / seconds 50.7 / errors 0 / files 3977
+python tools\deobf\rd_verify_materialization.py
+→ checked files 204 mismatches 0 sites 1063
+→ changed files 204 diff added lines 1061 diff removed lines 1061
+```
+
+`rd_verify_materialization.py` 用 `materialized.tsv` 的 ordinal 在 `var_src` 中重放全部替换，再与 `src_var_strings` **逐字节比较** 204 个文件，0 mismatch；这是对“只替换了这 1,063 个调用、其余文本未变”的独立重放校验。**不是行为等价证明**；`ordinal` 对应依赖计数一致+源码顺序假设，极少数重排风险不能由编译发现。
+
+### 43.5 合并成员改名与最终验证
+
+- 对 `src_var_strings` 重新应用同一个 `member_mapping.tsv`（keys 稳定；字符串替换不改变类型/成员名）→ `work/deobf/rd/rename/string_member_src`：`analyzed files=3977 decls=480531 refs=967797 errors=0; edits=153395 filesChanged=3815 mapped=17791 fileRenames=2653 overridesAuto=17`。与上一轮相比 **refs 970,986 → 967,797（-3,189）**，恰好来自 1,063 个 helper 调用被字面量取代后丧失的引用，表明改写是语言级调用移除而非注释/文本替换。
+- `verify_restored.py --src ...\string_member_src --out ...\string_member_build` → `rc 0 seconds 47.2 errors 0`。
+- `rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed ...\string_member_src` → **PASS files=3977 textsEqual=3977 changedTokens=153395 declsMatched=480531 refsMatched=967797 errors=0**（覆盖成员改名归一化；字符串差异由 §43.4 的重放校验覆盖）。
+- 同步 `string_member_src/zeroday` 到 `src/main/java/zeroday` 与 `build/zeroday-src/src/main/java/zeroday`；检查点 `work/deobf/d01-rd-before-strings/`（上一轮 54,763,841 B 树）保留；更早检查点仍保留。
+- 最终：**3,977 `.java` / 54,698,465 B / agg `9b3e5a4e622634935ccc7421b4a3bbafe1fbb2f832e5236e8db2fb7c14f48fa0`**（manifest `work/deobf/rd/manifest-final3-name0.txt`）；`verify_restored.py` → **rc 0 / 44.8 s / errors 0 / 3980 files**；`build.ps1` → **build OK**，3,960 `.class`，jar 21,022,046 B，SHA-256 `944CC7F235B12CAB729734502C69290B2044FCA0CF70E0B5E8D9020E9427B484`。
+
+### 43.6 未完成/风险（诚实记录）
+
+- **覆盖率**：1,472 局部常量 / 22,837 app 站点约 6.4%；写回 1,063 / 22,837 约 4.7%。其余 21,774 个站点未物化：trace 只走了部分方法路径（`seen 17,544 / 22,837`）、未知参数/跨方法 key、循环重复、6 方法 trace errors、57 stub 方法、65 missing_key 方法、11 mismatch 方法、3 构造器。**没有完成全量静态/动态分类与白名单**，不能声称字符串门通过。
+- **clinit**：2,555 个 clinit 常量站点仍只在 `work/deobf/rd/decrypt/`，未写回；源码 `<clinit>`/`$vfClinit$` 仍含 stub（只替换等价解密调用会丢失非解密字段初始化等副作用，不能做）。
+- **映射可靠性**：`ordinal` 依据“源 helper 双参调用数 == 原 bytecode String indy 站点数”+源码顺序；没有数据流级等价证明。编译/重放/audit 能证明文本一致与编译通过，**不能证明运行行为等价**；剩余具体数字/方法列表在本地忽略目录，后续需逐方法抽查或再做字节码级验证。
+- 重命名门仍未过：反射 58 参数、24 文件 572 声明、14,077 潜在 override 组、KEEP 表未逐项；5,651 stub、17 占位类、20 JNIC native 未处理。`docs/parity-matrix.md` 未改。
+- 下一步：跨方法 key 传播/调用上下文；处理 11 mismatch 与 65 missing_key 的方法对应；constructors；再做 clinit 明文物化；之后反射参数解密与剩余重命名批次。
+
+### 43.7 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd` 不变；不重写历史、不强制推送。
