@@ -596,4 +596,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build\zeroday-src\build.ps1
 
 ### 42.8 Git 提交摘要
 
-- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033` 不变；不重写历史、不强制推送。
+- 提交：`a82e34e` — `D01: rename internal types and members with external contract filters`（9 files changed, 352 insertions(+), 10 deletions(-)）；新增 `tools/deobf/rd_rename/{ExternalXrefs.java,make_placeholder_list.py,add_placeholder_xrefs.py,make_member_mapping.py}`，并更新 `docs/deobfuscation.md` §11.5–11.6、`docs/evidence-index.md` `EV-D01-039…040`、`tools/README.md`、`STATUS.md`、本报告 §42。
+- 本 §42.8 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
