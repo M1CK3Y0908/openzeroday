@@ -1123,4 +1123,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 54.3 Git 提交摘要
 
-- 本轮文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `c8a503d`）不变；不重写历史、不强制推送。
+- 提交：`56b5505` — `D01: restore second batch of 16 stub methods`（5 files changed, 54 insertions(+))；更新 `docs/deobfuscation.md` §21、`docs/evidence-index.md` `EV-D01-059…060`、`tools/README.md`、`STATUS.md`、本报告 §54。
+- 本 §54.3 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `c8a503d`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
