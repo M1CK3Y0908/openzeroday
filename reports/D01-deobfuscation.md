@@ -971,3 +971,49 @@ rd_rename_Audit --orig src/main/java --renamed method2_src
 
 - 提交：`b2cd960` — `D01: rename non-override internal method groups`（6 files changed, 183 insertions(+), 6 deletions(-)）；新增 `tools/deobf/rd_rename/make_method_noneoverride_mapping.py`，更新 `docs/deobfuscation.md` §18、`docs/evidence-index.md` `EV-D01-053…054`、`tools/README.md`、`STATUS.md`、本报告 §49。
 - 本 §49.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `48e2056`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 50. 2027-01-01 第十轮：javac override 图的真实整组重命名（7,388 个方法；最终轮）
+
+### 50.1 当前结论
+
+- **D01 仍 `IN_PROGRESS`，未达到字符串/重命名门，目标不标完成。** 本轮重跑 Inventory（`rename_cur2`），新增 `rd_rename_DumpGroups.java` 调用 `Elements.overrides/hides` 得到真实 override 组（11,329 对、1,907 组>1、11,680 方法）；按组过滤后 **1,328 组 / 7,414 方法** 映射。第一次 Apply 后 verify 失败 2 例（`RestoredInterface0049.z_()` 的继承实现未被 `sourceOverridePairs` 表达），排除该 26 方法组后 **7,388 方法** 成功；最终树 verify rc0/0 errors、Audit PASS、build OK。
+- 最终：**3,977 `.java` / 55,716,649 B / agg `f40943dd0328419f848d2e8f6449462a3255cb6bd61f8dc7c417be7bb0190bf3`**；verify rc0/43.2 s/3980 files；jar **21,132,069 B** / `F655E1F01C793F054DFF4D48B9452A6804836C6E06249585E6BAF7F66F4C8358`。累计方法 E3 **19,354**（4,569+7,397+7,388）；5,651 stub、app 1,832 写回、clinit、反射/override 缺口与 KEEP 表不变；D01 仍 `IN_PROGRESS`。
+
+### 50.2 真实 override 图与组级过滤
+
+- `rename_cur2`（method2 后 current src）：3,977 文件 / 480,531 符号 / 965,491 refs / 0 errors / 32.5 s；candidate action 同前（RENAME_LIKELY 451,835 等）。
+- 新 `tools/deobf/rd_rename/rd_rename_DumpGroups.java` 扩展 Core，`sourceOverridePairs` + 并查集，输出 `override_groups.tsv`：
+
+```text
+overridePairs=11329 groups>1=1907 methods=11680
+```
+
+- `tools/deobf/rd_rename/make_method_override_mapping.py` 组级规则：**整组每个成员**都不得为已 E3、外部引用（extM 433 声明，owner+继承解析）、反射文件、KEEP_MEANINGFUL、external/Object/native/string/annotation contract、main/序列化/common 入口名；仅允许 `overrides_supertype` / RENAME_LIKELY。合格 **1,328 组 / 7,414 方法**；保留计数：meaningful 2,682、reflection 873、ext 542、name 126、already_e3_group 28、contract_forbidden 15。新名 `restoredMethodThird00001..01328`。
+- 第一次 Apply `method3_src`：`edits=23,695 files=2,432 mapped=7,414 overridesAuto=0`，但 `verify_restored` **rc1 / errors 2**：`oxumgvekcnmfluh`、`zgcpgtqmbdbaxbtqoa` 未实现 `RestoredInterface0049.z_()`。
+- 根因：`RestoredInterface0049.z_()` 的实现由子类从父类继承（父类不直接实现 0049），`sourceOverridePairs` 不产出这条“子类接口仅由继承方法满足”的边；`z_` 的 26 方法组 `RestoredInterface0306#z_` 改名 `restoredMethodThird00462` 后，0049 仍要求 `z_`。第一次失败**未同步**；`method3_verify.log` 保留。
+
+### 50.3 修正与最终结果
+
+- 删除 `restoredMethodThird00462` 整组 26 方法（`method_override_mapping_b.tsv` = 7,388）；重跑 `method3b_src`：
+
+```text
+Apply → analyzed files=3977 decls=480531 refs=965491 errors=0
+        edits=23622 filesChanged=2431 mapped=7388 fileRenames=0 overridesAuto=0
+verify_restored --src work\deobf\rd\rename\method3b_src → rc 0 / 44.6 s / errors 0
+rd_rename_Audit --orig src/main/java --renamed method3b_src
+→ PASS files=3977 textsEqual=3977 changedTokens=23622 declsMatched=480531 refsMatched=965491 errors=0
+```
+
+- 同步 `method3b_src` 到 `src`/`build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-override-batch/`（method2 后 55,409,932 B 树）保留。
+- 最终：**3,977 `.java` / 55,716,649 B / agg `f40943dd0328419f848d2e8f6449462a3255cb6bd61f8dc7c417be7bb0190bf3`**（`manifest-final8-name0.txt`）；`verify_restored.py` **rc 0 / 43.2 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,132,069 B** SHA-256 `F655E1F01C793F054DFF4D48B9452A6804836C6E06249585E6BAF7F66F4C8358`。
+- 累计 E3：变量 411,994 + 类型 2,653 + 字段 15,391 + 方法 **19,354**（4,569+7,397+7,388）+ 自动 ctors 3,144；E1=0、E2=0。
+
+### 50.4 边界、未完成与停止点
+
+- 重命名门**仍未过**：方法剩余约 **15,800 个非 E3**（meaningful、反射文件内、外部 override/contract、入口名、`z_` 26 组等）；反射 58 参数（仅 1 个 UTF-8 已字面量）、24 反射文件 572 声明、KEEP 表未逐项；字段/方法仍可能被未解密反射访问；`javac 0`/Audit PASS 不证明行为等价。
+- 字符串门**仍未过**：app 写回 **1,832/22,837（8.0%）**，concrete 2,761，其余 20,076 未解；clinit 2,586 未写回；VALID 1,673、helper 1,355/1,357；剩余 NO_BLOB 424/NO_SEED 643；**5,651 `D01 stub` 未减少**；`docs/parity-matrix.md` 未改。D01 `IN_PROGRESS`。
+- 本目标 8 轮已全部使用；后续目标若继续：用更强接口继承图（含“继承方法满足子类接口”）处理 `z_` 类组；再逐项反射参数/override/meaningful；字符串回 missing_key_synthetic 52/99、mismatch 8/31、placeholder 17/74、clinit 2,586、动态 helper；不重复已完成批次。
+
+### 50.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `8d46bc9`）不变；不重写历史、不强制推送。

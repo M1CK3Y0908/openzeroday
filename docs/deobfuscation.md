@@ -394,3 +394,47 @@ rd_rename_Audit --orig src/main/java --renamed method2_src
 - 反射 58 参数仍多数加密；24 反射文件 572 声明未动；KEEP 表未逐项；字段/方法仍可能被未解密反射访问；`javac 0` + Audit PASS 不证明行为等价。
 - 字符串：写回 1,832/22,837（8.0%）、VALID 1,673、helper 1,355/1,357、clinit 2,586 未写回；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
 - 下一步：用 javac override 图做真正的整组方法重命名（含 bridge/covariant）；或先重跑 Inventory 得到第三/四批后基线；残余字符串缺口 missing_key_synthetic/mismatch/placeholder/clinit 优先级视时间。
+
+## 19. 2027-01-01：第五批重命名——javac override 图的真实整组方法（7,388 个；`EV-D01-055`、`EV-D01-056`）
+
+### 19.1 取得真实 override 图
+
+在 §18 非 override 批后重跑 Inventory（`work/deobf/rd/rename_cur2`：3,977 文件、480,531 符号、965,491 refs、0 错误，32.5 s）。新增 `tools/deobf/rd_rename/rd_rename_DumpGroups.java`：调用 `rd_rename_Core.sourceOverridePairs`（`Elements.overrides/hides`），用并查集输出**真正的 override/hide 组**。在当前树运行：
+
+```text
+overridePairs=11329  groups>1=1907  methods=11680
+```
+
+这解决了 §18.1 的失败原因：同组可跨不同 descriptor（covariant/bridge），不能按 `(name,desc)` 分组。
+
+### 19.2 组级过滤与第一次应用（发现隐藏继承缺口）
+
+`tools/deobf/rd_rename/make_method_override_mapping.py` 基于 `override_groups.tsv` 与 `rename_cur2`：
+
+- 每个 **真实组** 的全部成员都必须合格才整组改；组内任一成员不满足即整组跳过。
+- 排除：已 E3 成员、外部方法（按 owner+JAR 继承解析的 extM 433 声明）、反射站点文件、`KEEP_MEANINGFUL_HINT`、external/Object/native/string/annotation contract、main/序列化/common 入口名。
+- 结果：**1,328 组 / 7,414 个方法**；保留：meaningful 2,682、reflection 873、ext 542、name 126、already_e3_group 28、contract_forbidden 15。
+- 新名 `restoredMethodThird00001..01328`；组内所有成员同一个新名。
+- 第一次 Apply `method3_src`：`mapped=7,414 edits=23,695 files=2,432 overridesAuto=0`；但 `verify_restored` **rc 1 / errors 2**：
+  `oxumgvekcnmfluh`、`zgcpgtqmbdbaxbtqoa` 无法 override `RestoredInterface0049.z_()`。
+- 根因：`z_` 的真实 override 组是 `RestoredInterface0306#z_` 等 26 个声明，但 `RestoredInterface0049.z_()` 的实现在子类继承自父类（父类不直接实现 0049）；`sourceOverridePairs` 不表达“子类接口仅由继承方法满足”的这条边。该组改名为 `restoredMethodThird00462` 后，0049 仍要 `z_`，子类找不到覆盖。
+
+### 19.3 修正：排除该 26 方法组，重新应用 7,388
+
+- 从映射中删除 `restoredMethodThird00462` 整组（26 个方法；`method_override_mapping_b.tsv` = 7,388）。`method3b_src`：
+
+```text
+Apply → edits=23,622 files=2,431 mapped=7,388 fileRenames=0 overridesAuto=0
+verify_restored --src method3b_src → rc 0 / 44.6 s / errors 0
+rd_rename_Audit --orig src/main/java --renamed method3b_src
+→ PASS files=3977 textsEqual=3977 changedTokens=23622 declsMatched=480531 refsMatched=965491 errors=0
+```
+
+- 同步到 `src` 与 `build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-override-batch/`（method2 后 55,409,932 B 树）保留。
+- 最终：**3,977 `.java` / 55,716,649 B / agg SHA-256 `f40943dd0328419f848d2e8f6449462a3255cb6bd61f8dc7c417be7bb0190bf3`**（manifest `manifest-final8-name0.txt`）；`verify_restored.py` → **rc 0 / 43.2 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,132,069 B** SHA-256 `F655E1F01C793F054DFF4D48B9452A6804836C6E06249585E6BAF7F66F4C8358`。
+- 累计 E3 改名：变量 411,994 + 类型 2,653 + 字段 15,391 + 方法 **19,354**（4,569+7,397+7,388）+ 自动 ctors 3,144；E1=0、E2=0。
+
+### 19.4 仍未完成
+
+- 方法剩余约 **15,800 个非 E3**：未入组的 meaningful 名称、反射文件内方法、外部 override/contract、入口名、`z_` 26 方法组（为保持隐藏接口实现未改）等；反射 58 参数/24 文件 572 声明/KEEP 表未逐项；字段/方法可能被未解密反射访问；`javac 0`/Audit PASS 不证明行为等价。
+- 字符串：写回 1,832/22,837（8.0%）、VALID 1,673、helper 1,355/1,357、clinit 2,586 未写回；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
