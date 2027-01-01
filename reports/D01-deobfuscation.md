@@ -309,3 +309,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_byte_bool_casts.py`：`(boolean)` 强转来源为 byte/short/char/int/long 的 12 行改 `(expr != 0)`；9 个 `$vfClinit$` 由 void 改回 boolean（`return true;`），修 9 条 `void cannot be converted to boolean` → **2,772**。
 - `fix_this_first.py`：22 个构造器的 `this(...)` 调用前面有 prelude 语句；把前置简单赋值内联进实参后，将调用移回构造器首行 → **2,739**。
 - 仍未可构建：cannot find symbol 747、构造器不匹配、Boolean→int 27、lossy 34、ambiguous 27 等。
+
+## 29. 2027-01-02：继续修复（2,739 → 2,627）
+
+- 泛型类型参数丢失（`class T`/`S`/`K`）：`fix_generics_and_annotations.py` 给 6 个类补 `<T>/<S>/<K>`，并移除 `javax.annotation.Nonnull/Nullable` 的 import/注解（xHcRX89vhlbnkn.java）→ 2,728。
+- 缺 import：3 个文件加 `java.nio.IntBuffer`，`vWQJwfSbzx9DW2k9JV` 的 `org.objectweb.asm.Scanner` 改为 `java.util.Scanner`；新增 `zeroday/LogSeverity.java` 占位（原 CEF 类不在 classpath）→ 2,723。
+- `fix_cast_assignments.py`：`Object[] cannot be converted to X[]` 19 与 `possible lossy conversion from int to byte/short/char` 34 的赋值/return 加 `(X)` 强转；共 96 处 → **2,627**。
+- 仍未可构建：cannot find symbol 727、构造器不匹配、Boolean→int 27、ambiguous 27、`bad operand types` 等。
