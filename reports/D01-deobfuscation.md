@@ -1105,3 +1105,22 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`014c2cf` — `D01: restore first 79 stub method bodies`（9 files changed, 188 insertions(+), 2 deletions(-)）；修改 `tools/deobf/{rd_restore_RemapJar.java,restore_scan.py,restore_apply.py}`，新增 `tools/deobf/restore_chunk_decompile.py`，更新 `docs/deobfuscation.md` §20、`docs/evidence-index.md` `EV-D01-057…058`、`tools/README.md`、`STATUS.md`、本报告 §53。
 - 本 §53.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `7ba39ca`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 54. 2027-01-01 晚（续做）：分块输出全量合并，第二批 16 个方法恢复（累计 stub 5,556）
+
+### 54.1 结果摘要
+
+- 合并 `vine_chunks3` 142 个块目录 → **1,844 个唯一 stub 类**（`vine_partial3/zeroday`；比上一轮 1,369 增加 475）。
+- 重新 `restore_apply.py`（当前 stub 5,572）：`restored=53` 尝试、回退后保留 **16 个新方法 / 15 个文件**：`call` 10、`computeNext` 2、`a1lW8d9wtnNoeG4Y$FTt7Q9r1X06urLY` 的 `toString`/`AMwtKG`、`restoredMethodThird01283`、`restoredMethodSecond00557`。**stub 5,572 → 5,556（累计 -95）**。
+- 失败的 53 候选中：1 个语法错误文件 + 22 个类型/符号错误文件被逐文件回退（含 `KaKNDHzPeDmRB`、`RestoredClass0547` 等）；没有把失败 body 同步进 `src`。
+- 最终：**3,977 `.java` / 54,570,867 B / agg SHA-256 `65b5271c1a9b1a2e6957aa1ab902f787a52439d8eb8ce457541c82b63c8edecd`**；`verify_restored.py` **rc 0 / 61.3 s / errors 0 / 3980 files**；`build.ps1` → **build OK**、3,960 `.class`、jar **21,134,819 B** SHA-256 `F05F03201652E8D5605D7620A81B50DD5D1DBF14AD085B588A92CE439BFFCE7C`。
+- 检查点 `work/deobf/d01-rd-before-stub-restore2/`；`docs/parity-matrix.md` 未改；B03 未满足；D01 仍 `IN_PROGRESS`。
+
+### 54.2 未完成/下一步
+
+- stub **5,556**；`invalid_raw_param=1,538`、`remap_failed_body=1,056`、`no_remap_file=1,131`、`no_candidate=1,684`、`ambiguous=110`（本轮统计）仍需处理；占位 17 类、native 20 未动；大量 `$vfClinit$`/crypto helper 仍 stub。
+- 下一步：处理数字/关键字参数名（`$VF was` 别名冲突）与 remap_failed 方法；继续扩大分块覆盖；每批 verify + 回退点，不把“可编译”当行为等价。
+
+### 54.3 Git 提交摘要
+
+- 本轮文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `c8a503d`）不变；不重写历史、不强制推送。

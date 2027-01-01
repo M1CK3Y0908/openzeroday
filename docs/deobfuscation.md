@@ -461,3 +461,29 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 - stub 仍 **5,572**；其中 `$vfClinit$`/crypto helper/占位类/无效参数名方法大多尚未恢复；17 占位类未动；20 native/JNIC 未动；分块反编译仍有大量 `remap_failed_body`（Vineflower 失败）与 no_candidate。
 - 恢复方法只是 99 个尝试中剔除编译失败文件后的 79 个；**没有行为等价测试**（B03 仍未满足）；`javac 0`/build OK 只证明语法/类型/构建通过；`docs/parity-matrix.md` 未改。
 - 下一步：继续合并分块输出→扩展候选（处理无效参数名/别名、更多语法 quirk）；优先恢复非 crypto/clinit；对剩余 17 占位类与 20 native 单独立项。
+
+## 21. 2027-01-01 20:xx：完整源码续做——分块输出全量合并后第二批 16 个方法恢复（`EV-D01-059`、`EV-D01-060`）
+
+### 21.1 分块反编译结果全量合并
+
+- `work/deobf/remap/vine_chunks3` 的 142 个分块目录（80 类/块超时二分后的输出）合并得到 **1,844 个唯一 stub 类 `.java`**（上一轮取快照时 1,369 个），合并到 `work/deobf/remap/vine_partial3/zeroday`；已无 java 进程运行，分块任务收尾。
+- 以当前（已恢复 79 个方法、stub 5,572）源码重新 `restore_apply.py` 到 `restore_try7`：
+  `stub_methods=5,572`、`restored=53`、`no_candidate=1,684`、`invalid_raw_param=1,538`、`no_remap_file=1,131`、`remap_failed_body=1,056`、`ambiguous=110`、`keyword_call_fixed=15`、`generic_call_fixed=8`。
+
+### 21.2 第二批应用/回退结果
+
+- 首次 verify 6 个语法错误（`RestoredClass0501`），回退后 217 个类型/符号错误；逐文件回退 22 个文件（`arhjm`、`bthfDnFyiEs2XAqKBBxOrEvbEOu`、`KaKNDHzPeDmRB`、`RestoredClass0254`、`RestoredClass0547`、`osuasahgyzu` 等），再 4 轮回退 `RestoredClass2225`、`adcnohwjmmfngwsesjrgynvpnsmtw`、`diotjhi`；最终 `verify_restored` **rc 0 / 43.3 s / errors 0**。
+- **保留 16 个新恢复方法 / 15 个文件**（其中 `a1lW...$FTt...` 恢复 2 个：`toString`、`AMwtKG`；其余为 `call` 10、`computeNext` 2、`restoredMethodThird01283`、`restoredMethodSecond00557`）。**stub 5,572 → 5,556（-16；累计 -95）**。
+- 这 16 个方法中 `call`/`computeNext`/`toString`/`AMwtKG` 均非 crypto/clinit；未同步任何被回退文件。
+- 同步 `restore_try7` 到 `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore2/`（第一批恢复后的树）保留。
+
+### 21.3 当前最终状态
+
+- **3,977 `.java` / 54,570,867 B / agg SHA-256 `65b5271c1a9b1a2e6957aa1ab902f787a52439d8eb8ce457541c82b63c8edecd`**（manifest `manifest-final10-name0.txt`）。
+- `verify_restored.py` **rc 0 / 61.3 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,134,819 B** SHA-256 `F05F03201652E8D5605D7620A81B50DD5D1DBF14AD085B588A92CE439BFFCE7C`。
+- stub **5,556**；17 占位类、20 native/JNIC、未恢复的 crypto/clinit/参数歧义方法仍在；D01 `IN_PROGRESS`，完整行为源码未达到。
+
+### 21.4 下一步
+
+- 继续从 `vine_partial3` 中处理 `invalid_raw_param`（1,538：Vineflower 参数名数字/关键字、body 用 `varN/* $VF was: N */` 别名）与 `remap_failed_body`（1,056）；可尝试按参数位置/类型 + `$VF was` 别名解析；但必须每批 verify。
+- 剩余 `no_remap_file=1,131` 表示分块反编译尚未产出这些 stub 类（chunk job 跳过/卡住类或未覆盖）；`no_candidate=1,684` 需另做方法签名匹配；占位 17 类需单独处理。

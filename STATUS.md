@@ -35,6 +35,11 @@
 - `restore_apply.py` 首轮恢复 99 个，verify 报语法/类型错误逐文件回退，最终保留 **79 个方法 / 79 文件**（`call` 69、`next` 2、8 个其它逻辑方法）；**stub 5,651 → 5,572（-79）**；同步到 `src`/`build`。恢复只替换 stub 方法体（保留签名）；无行为等价测试（B03 仍未满足）；17 占位、20 native、剩余 crypto/clinit helper 仍在；D01 仍 `IN_PROGRESS`。
 - 最终（首批恢复后）：**3,977 `.java` / 54,569,312 B / agg `aacc635d…8696`**（`manifest-final9-name0.txt`）；`verify_restored` **rc0 / 55.3 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,134,767 B** SHA-256 `8FDBD61F…BAB83`；检查点 `work/deobf/d01-rd-before-stub-restore1/`。详见报告 §53、`EV-D01-057…058`。
 
+### 第 11 轮（2027-01-01 20:xx）：分块输出合并，第二批 **16 个方法**恢复（5,572 → 5,556；累计 -95）
+
+- `vine_chunks3` 142 块合并 → **1,844 个唯一 stub 类**（`vine_partial3`）；在 5,572 stub 树上 `restore_apply` 得 53 候选，逐文件回退语法/类型错误文件（22+3 个）后保留 **16 个新方法 / 15 文件**（`call` 10、`computeNext` 2、`toString`/`AMwtKG`/`restoredMethodThird01283`/`restoredMethodSecond00557`）；**stub 5,572 → 5,556**；未同步任何失败文件。
+- 最终：**3,977 `.java` / 54,570,867 B / agg `65b5271c…decd`**（`manifest-final10-name0.txt`）；`verify_restored` **rc0 / 61.3 s / errors 0 / 3980 files**；`build.ps1` OK、3,960 .class、jar **21,134,819 B** SHA-256 `F05F0320…CE7C`；检查点 `work/deobf/d01-rd-before-stub-restore2/`。17 占位、20 native、5,556 stubs 仍在；B03 未满足；D01 `IN_PROGRESS`。详见报告 §54、`EV-D01-059…060`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。
