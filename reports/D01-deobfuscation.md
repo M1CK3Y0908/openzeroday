@@ -1018,3 +1018,29 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`d038d88` — `D01: rename javac override groups`（7 files changed, 242 insertions(+), 6 deletions(-)）；新增 `tools/deobf/rd_rename/{rd_rename_DumpGroups.java,make_method_override_mapping.py}`，更新 `docs/deobfuscation.md` §19、`docs/evidence-index.md` `EV-D01-055…056`、`tools/README.md`、`STATUS.md`、本报告 §50。
 - 本 §50.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `8d46bc9`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 51. 2027-01-01 17:15：用户指示继续至输出完整 src——目标扩展与起始盘点（未完成）
+
+### 51.1 指令与目标变更
+
+- 用户直接指示：“继续 直至输出完整src”。按此将目标从“D01 字符串/重命名两子门”扩展为**完整行为源码树**：在保持 `javac 0 errors`、构建、审计可复跑的同时，消除剩余 **5,651 个 `D01 stub` 方法体**、**17 个 `Couldn't be decompiled` 占位类**及剩余 JNIC/20 native 边界；原 D01 prompt 曾要求“不要重新反编译/不顺手处理语义 stub/JNIC”，本目标按最新用户指示扩展，后续任何重新反编译/native 尝试会在报告中单独记录。
+- 目标：`goal-d1bc11ad-3df4-4cc2-ac00-6789363089a8`，`maxGoalRounds=40`，`roundsStarted=8`，active。
+- 起始树仍为 §50 的完整可构建树：**3,977 `.java` / 55,716,649 B / agg `f40943dd…0bf3`**；`verify_restored` rc0/43.2 s/0 errors；jar 21,132,069 B / `F655E1F0…C8358`。这不是完整行为源码。
+- 已打包当前完整文件树（本地忽略、未入库）：`work/deliverables/d01-src-current.zip`（含 3,977 `.java` + manifest + verify 日志），11,158,953 B，SHA-256 `8f6d17bd065fda5924bbfcc71841723bfc17ce1ce30167aceaa234a2f182827e`。
+
+### 51.2 残余盘点
+
+- 当前 `D01 stub` 共 **5,651**，文件 **2,240**：消息分布 `decompiled body had javac errors` **5,538**、`missing override` **113**。按方法名近似：`$vfClinit$` **1,937**、`a` 890、`b` 364、`gMZV3AYRhqbS` 286、`AMwtKG` 105、`gMZV3AYRhqbSBWJxcl1LZ` 79、`call` 79、`AMwtKGfvzgdobtjmjc` 68、`compareTo` 61 等（含逻辑、clinit 与非加密 helper）。
+- 17 个占位类为 Vineflower 失败注释；`vine_clean` 共 3,975 文件/101,190,954 B；`Couldn't be decompiled` **1,584 行 / 728 文件**（其余许多 stub 有 raw 源码但当时 javac 出错）。因此不能只做 raw 源码机械替换；clinit/`$vfClinit$` 等关键初始化也大量被 stub。
+
+### 51.3 本轮已试但不采用的恢复路径（保留数据）
+
+- **CFR 0.152** 对 17 个占位类逐类反编译：产出 28 个顶层/嵌套 `.java`（31 文件，含新嵌套类），覆盖原 17 个占位；套入当前树副本 `work/deobf/ph_try` 后 `verify_restored` **rc1 / errors 1008**：CFR 对无法结构化代码产出 `void varX;`、裸表达式、伪块等非法 Java（`class, interface, or enum expected` 253、`illegal start of expression` 403、`not a statement` 203 等），且类体大量 `Unable to fully structure code`。**未合并**。数据 `work/deobf/cfr_placeholders/`、`work/deobf/ph_try*`。
+- **Procyon 0.6.0** 对全 JAR 输出 1,787 个 `.java`，但 `zeroday` 仅处理 4 个类、无占位类；对 17 占位专用小 JAR 输出 0 文件。**不采用**。
+- **Vineflower 1.10.1 / 1.12.0** 对 17 占位小 JAR 各输出 28 文件，但均仍是 `Couldn't be decompiled`/极小失败注释。**不采用**。
+- `CFR` 对 `KaKNDHzPeDmRB` 单类也只产出 7 个方法（raw 有 220），再次说明无法直接替换 5,651 stub。
+
+### 51.4 下一步入口
+
+- 需要先建立**老名→当前 E3 名的符号重映射**（旧/新 inventory + 各批 mapping 组合），再用 ASM `Remapper` 把原 JAR 类重映射到当前符号名并尝试逐方法反编译/比对；优先恢复 raw `vine_clean` 中存在且非 `Couldn't be decompiled` 的逻辑方法（而非先动 `$vfClinit$`/crypto），每批必须 `verify_restored` + build + Audit 才能同步；占位类需逐类手工修 CFR/其他输出或逐方法写实现；20 native/JNIC 需另立边界。
+- 本轮只完成目标扩展、盘点与反编译器可行性实验；**没有减少 stub/占位，没有新源码同步**；D01 仍 `IN_PROGRESS`，完整 src 目标远未完成。
