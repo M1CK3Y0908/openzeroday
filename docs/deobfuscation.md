@@ -106,3 +106,46 @@
   - `SlotTypes.java`（ASM）导出字节码槽位类型 `work/deobf/slottypes.tsv`；`fix_synth_vars.py`/`javatypes.py`/`ExtIndex.java` 做源码级类型推断补合成临时变量声明；`fix_ctor_args.py` 把构造函数 this()/super() 参数引用的 prelude 赋值内联进实参 → 8,388→6,780。
   - `fix_bool_cmp_literals.py`、`fix_bool_conv.py` 修 bool/int 比较/赋值/return（5,353→5,012）；`fix_dup_decls.py` 清重复与 void 声明 → **4,572 errors**。
 - 仍是 **4,572 个 javac 语义错误，不可构建、未完成反混淆**；详见 `reports/D01-deobfuscation.md` §23、`EV-D01-017`。
+
+## 11. 2027-01-01：D01 续做——字符串解密基础与标识符重命名（部分完成，D01 仍 `IN_PROGRESS`）
+
+本节记录 `prompts/D01-rename-decrypt.md` 的续做结果。**两个子任务均未达到提示词规定的完整门**：字符串只完成算法/种子/原始字节码盘点与一批静态站点解密，未把全部静态站点写回源码；重命名只对“变量类占位符”做了安全 AST 改写，类/字段/方法未改。详见 `reports/D01-deobfuscation.md` §41。
+
+### 11.1 原始字节码字符串站点清单（`EV-D01-034`）
+
+- 工具：`tools/deobf/StringSiteInventory.java`、`tools/deobf/run_string_inventory.ps1`、`tools/deobf/verify_string_inventory.py`；原始清单只在 `work/deobf/rd/inventory/`（忽略），其中 `SUMMARY.md`、`counts.json`、`call_sites.tsv`（75,460 行）、`MANIFEST.tsv`。
+- 实测：`zeroday/` 3,975 个 class；**字符串源站点 70,273** 加种子/键行 5,187 = **75,460 call_sites 行**；自检 **41/41 PASS**，PC 校验 39,530 个方法 0 mismatch。
+- **22,837 个 `invokedynamic` String 站点**（1,354 个类；每个站点先经 bootstrap handler 再调用每类 DES helper）；**1,357 个 DES helper 声明**（`static (IJ)String` + `Cipher.doFinal`；名字 a=905、b=366、c=49、d=12、e=15、f=8、g=2）；**1,356 处 clinit/Cipher**（1,953 个 `<clinit>` + 2 个 `$jnicClinit` + 1 个 crypto util `doFinal` 块）；`ldc` String 21,875 个站点 / 4,616 个不同值；其它拼接/字符串操作/外部或库派生值分类见 SUMMARY。
+- **原生 app 代码没有直接 invokestatic helper 调用**：之前源码里的 `b(...)` 是 Vineflower 对 invokedynamic 的降级表示；原字节码实际是 indy。此差异对第 2 步重命名与后续证据核对很重要。
+- **零个完整源码字符串站点**：当前 `src/main/java/zeroday/` 的 DES helper **1,341 个 `D01 stub` + 16 个反编译失败、0 个完整**；indy String 站点 22,607 stub + 230 failed；`<clinit>` Cipher 1,937 stub + 16 failed。即现有源码的任何字符串 helper 路径都不可直接运行。
+- 种子表达式（`foggy1107.a(JJ,Object).a(J)`）：**2,592 个**（2,590 `<clinit>` + 2 `$jnicClinit`），其中 2,086 写入静态 `long` 字段；全 JAR 口径为 **2,740 个类**（`work/deobf/rd/seed_exprs_all.tsv`，另 148 个类在 `zeroday/` 外，如 `net/minecraft/client/main/Main`、`Start`、OptiFine/CEF/FLAC 辅助类）。当前源码只含 2,064 个 `foggy1107.a(` 调用，比原始 `zeroday` 少 528 个；这是源码树未完整保留种子表达式的已知差距。
+
+### 11.2 种子/密钥算法（`EV-D01-035`）
+
+- 种子不是常量：`b = foggy1107.a(A,B,lookupClass()).a(C)` 在共享图上执行，**依赖类初始化顺序/状态**；同一表达式在冷图、重复调用、不同前缀下值不同。独立实现（`rd_seed_interp.java` ASM 字节码解释器，不加载原 JAR）与独立转译实现（`work/deobf/rd/seedproto/`，从原字节码 lift + 独立编译 `foggy1107`/`princekin2765`）在样本上完全一致。
+- 复现规则：对一个类，先在**全新图**上按 JVM 初始化顺序计算——外层类的种子祖先 root-first + 外层类（若有种子），然后是自身的种子父类祖先 root-first，最后是自身；`$` 内部类须包含外层链。接口祖先在这批样本上对种子无影响（33 个类 63 次候选探测结果相同）。全表：`work/deobf/rd/seed/seeds.tsv`（2,740 行；实际与 `chain_seeds_outer.tsv` 0 差异）。
+- 验证（`rd_decrypt.py --check-order`）：**VALID 1,221、INVALID 0、NO_BLOB 331、NO_SEED_KEY_PATTERN 1,188**。1,221 个 blob 类全部通过第一层 27/142/45/9 等所有 chunk 的 PKCS#5 + 自定义 UTF-8 解码 + chunk 数校验；偶然通过概率可忽略。主样本：Main=63234015710910 (45/45)，Start=37399631794621 (9/9)，FX0k7=67560687428822 (27/27)，wozrbir=106997181565633 (142/142)，wozrbir$1=133128278889103 (2/2)。
+- 331/1,188 不是“种子错误”，而是没有 `<clinit>` blob 或没有可识别的 `getstatic seed ^ K` 第一层模式（含 helper-only、clinit-only 变体等未覆盖形态）；需后续按类核对，不能算已解。
+
+### 11.3 独立解密实现与验证（`EV-D01-036`）
+
+- 第一层：`S = seed ^ key_xor`（每类 `key_xor` 从 `<clinit>` 字节码恢复；如 FX0k7 49213684731320）；DES/CBC/PKCS5Padding，key=BE8(S)，IV=8 个 0，DECRYPT_MODE=2；内嵌 String 字面量按 `ISO-8859-1` 字节流按字节码 span 切 chunk（首 chunk 长度非前缀、后续 `charAt(pos)` 前缀，细节在 `work/deobf/rd/decrypt/SPEC.md`）；解码器 `c(byte[])` 非标准 MUTF-8（0x80–0xBF 直接单字符；C0–DF 2 字节；其余 3 字节；截断规则按字节码）。
+- 第二层：`slot = idx ^ (int)(key & mask) ^ xor_const`（每类从 helper 字节码恢复；FX0k7 mask=32767、xor=25814）；`DES/CBC/PKCS5` 解密 `j[slot]`（key=BE8(key)，零 IV），再 `c()`；缓存于 `k[]`。公式在 Main/Start/FX0k7/wozrbir 随机 (idx,key) 上对字节码 trace 0 mismatch。
+- 工具（纯 Python 标准库；不加载/执行原 JAR）：`tools/deobf/rd_decrypt.py`、`rd_decrypt_classfile.py`、`rd_decrypt_eval.py`、`rd_decrypt_des.py`、`rd_decrypt_codec.py`、`rd_decrypt_check.py`；selftest `rd_decrypt_selftest.py` 实际跑 **63 checks, 0 failed**（FIPS DES 向量、零向量、JDK CBC 向量、随机向量、padding、codec 边界、真实类与负向对照）。另有纯 JDK `javax.crypto` 交叉验证 22 随机向量。
+- 已物化结果只在本机忽略目录：`work/deobf/rd/decrypt/j_all.jsonl`（1,221 个 VALID 类的完整层 1 `j[]`；SHA-256 `3d493742…6c8a33`）；`clinit_sites_all.tsv`（**2,555 个 `<clinit>` 内常量折叠后的层 2 明文站点，250 个类，2,555/2,555 ok**；如 FX0k7 pc1081=`http`、pc1156=`https`）。**这些明文没有写回源码**：2,555 个站点所在的 clinit 在现有源码中绝大多数是 stub，无法安全替换；22,837 个 app-method indy 站点需要跨方法求 `(idx,key)`，尚未解决。
+- 运行时正面对照：2,555 个明文与 `Configuration.txt` 137 模块/292 设置名精确命中 **7** 个（模块 Ghost/Music/ZeroDay；设置 Fast/Item/Time/Weather；仅 clinit 常量，不能形成完整类↔模块映射）；大小写不敏感 42 个，短子串 125 个不计。没有完整 expected 表，**0 mismatch 不能声称**；没有故意改坏期望的对照。
+
+### 11.4 标识符重命名（`EV-D01-037`，仅部分完成）
+
+- 工具：`tools/deobf/rd_rename/`（javac 8 Tree API 全量符号盘点 + `rd_rename_Apply` + `rd_rename_Audit` + `rd_rename_ValidateInventory.py`；说明 `tools/deobf/rd_rename/README.md`）。盘点：3,977 文件、**480,531 符号**、970,986 源码引用、0 unresolved、0 javac 诊断；`CLASS/INTERFACE/ENUM/ANNOTATION` 3,628/226/105/1；FIELD 22,850、ENUM_CONSTANT 989、METHOD 35,154、CTOR 4,688、PARAM 67,161、LOCAL 340,335、EXCEPTION_PARAM 5,271、RESOURCE_VAR 6、TYPE_PARAM 117；`$` 顶层名 1,085 个、0 真正的嵌套/局部/匿名声明。
+- 契约候选：硬 `KEEP_CONTRACT_CANDIDATE` 12,171（外部 override 1,375、源内 override 组 11,028、native 20、enum 常量 989、`SerializedName`/`@Expose` 131/129、hides_supertype_field 2,549、name_in_string_literals 122、external supertype 768 等；`@Override` 注解 0 个，故用 javac `Elements.overrides/hides`）；INFO_ONLY 4,020；`candidate_actions.jsonl` RENAME_LIKELY 451,835 / KEEP_MEANINGFUL_HINT 16,525 / KEEP_CONTRACT 12,171。原型（只写 `work/.../proto_src`）已证明含 class/ctor/field/method/type-param/override 组的 AST 映射、文件改名、raw audit 可行（486 edits、71 files、3 renames、javac 0、audit PASS；负向对照：改坏 inventory、映射 toString、native 类映射均按预期失败）。
+- **实际应用到 `src` 的只有保守子集**：411,994 个 placeholder 变量符号（PARAM 66,389、LOCAL 340,330、EXCEPTION_PARAM 5,269、RESOURCE_VAR 6）；全部 E3 结构名：`methodParamNNNNN` / `localValueNNNNN` / `caughtExceptionNNNNN` / `resourceValueNNNNN`；无 E1/E2，类型 0 个、字段 0 个、方法 0 个、类型参数 0 个、类 0 个被改名。779 个非占位变量名保留。E1/E2/E3 统计：E1=0、E2=0、E3=411,994（仅变量）。
+- 应用副本：`work/deobf/rd/rename/var_src/`（应用报告 `var_apply_report.json`、mapping `var_mapping.tsv`、effective `mapping_effective.json`、`var_audit_report.json`）。结果：**edits 1,014,474、filesChanged 3,909、mapped 411,994、fileRenames 0、overridesAuto 0**；`rd_rename_Audit`：**PASS files=3977 textsEqual=3977 changedTokens=1014474 declsMatched=480531 refsMatched=970986 errors=0**（把新变量名按 map 归一化后与改名前逐字节一致）。
+- **未改名**：全部类名、字段名、方法名、类型参数名仍是原混淆名；`javac` 0 error **只证明编译**，不能证明反射/序列化/JNI/外部调用契约安全。没有达到 2.4 的“100% 候选有处置”门，不能声称重命名完成。源码已同步该子集（见 §11.5）。
+- 当前源码不能安全完成全量改名：字符串反射参数未全解密（`reflection_sites.jsonl` 仍 58 个反射站点，多为加密参数）、外部包（`net/minecraft/*` 等）对 `zeroday` 成员的二进制/调用契约未接入映射规则、17 个 `// $VF: Couldn't be decompiled` 占位文件无声明。需要先完成字符串/外部 xref/保留规则，再做类型/成员批次。
+
+### 11.5 最终状态与回退/验证
+
+- 工作树起点：`d01-rd-before/`（3,977 / 43,020,683 B / agg `cf9bff64…b7e`）；改名前检查点：`work/deobf/d01-rd-before-rename/`；最终：**3,977 `.java` / 53,992,352 B / agg `835f3a2e9b5dbde223cdd73a5d7c588b63fa92e0dcdff34c7134e25c5f6f445a`**（`tools/deobf/rd_manifest.py`，manifest `work/deobf/rd/manifest-final-name0.txt`）。
+- `python tools\deobf\verify_restored.py` → `rc 0 seconds 42.8 errors 0 files 3980`；`build\zeroday-src\build.ps1`（同步后）→ `sources: 3977`、`build OK`（exit 0），`build\classes` 3,960 个 .class，`build\zeroday-restored.jar` 12,959,288 B SHA-256 `86192E957C0A1A7BA154DC6DAAD9C6E5ED2AB0ED1CB152E795520582873134F7`。
+- 限制不变：**5,651 个 `D01 stub` 仍在**，行为不等价；`D01` 保持 `IN_PROGRESS`；B03/B04–B09 状态未改；没有改 `docs/parity-matrix.md` 的 `UNTESTED`/`PASS`。本任务距完成口径仍有：全部静态站点物化/动态白名单、完整重命名与契约、全量对照与报告门。

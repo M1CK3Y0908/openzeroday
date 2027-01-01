@@ -68,3 +68,15 @@ python tools\deobf\verify_restored.py  # javac 校验，产物 work/buildcheck3�
 
 - 参考 JAR 的绝大部分业务字符串由类内 `DES/CBC/PKCS5Padding` + `invokedynamic` 动态解密；B02 未完成全量字符串还原，模块名称/描述仍为 `UNKNOWN`。
 - `zeroday/iekfwgtfyplv` 等 JNIC 保护类在普通 JVM 下触发 VerifyError 或在静态初始化时尝试解包原生库；在宿主机未允许原生执行。
+
+## D01 续做：字符串解密 / 种子 / 重命名（2027-01-01）
+
+所有原始清单、明文、`j[]` 与映射都只在忽略目录 `work/deobf/rd/`；下面工具只提交工具/文档，不提交原 JAR、反编译源码或明文表。
+
+- `tools/deobf/rd_manifest.py`：源码清单（`name\0sha256(file)\n` 聚合；`--src/--out/--style`）。
+- `tools/deobf/StringSiteInventory.java` + `run_string_inventory.ps1` + `verify_string_inventory.py`：ASM 读原 `zeroday/*.class`，导出 75,460 行 `call_sites`（22,837 indy String、1,357 helper、1,953 clinit cipher、2,592 seed 等）；输出 `work/deobf/rd/inventory/`；`verify_string_inventory.py` 41 项与实际 PC 校验。命令见 `work/deobf/rd/inventory/SUMMARY.md`。
+- `tools/deobf/rd_seed_scan.java` / `rd_seed_interp.java`：独立 ASM 种子表达式扫描与纯字节码解释器（不加载原 JAR）。驱动/lift/编译在 `work/deobf/rd/lift_failed.py`、`build_seedproto.py`、`seedproto/`、`SeedEval.java`、`lead_chain/ChainSeedsAll.java`；最终种子表 `work/deobf/rd/seed/seeds.tsv`。
+- `tools/deobf/rd_decrypt.py` + `rd_decrypt_classfile.py` / `rd_decrypt_eval.py` / `rd_decrypt_des.py` / `rd_decrypt_codec.py` / `rd_decrypt_check.py` / `rd_decrypt_selftest.py`：静态恢复两层 DES/CBC/PKCS5 + 自定义 MUTF8 解密器；`--check`、`--check-order`、`--sites`、`--inspect`；纯 Python 标准库，已用 63 项 selftest（FIPS/JDK/padding/codec/真实类/负向）核对。算法/常量/命令见 `work/deobf/rd/decrypt/SPEC.md`。
+- `tools/deobf/rd_rename/`：javac 8 Tree API 全量符号盘点、AST 映射应用（`rd_rename_Apply.java`）、归一化审计（`rd_rename_Audit.java`）与独立清单验证器；用法/键格式/契约规则见 `tools/deobf/rd_rename/README.md`。当前实际只应用了占位变量名（411,994 个 E3 变量；见 `work/deobf/rd/rename/var_mapping.tsv`）。
+
+当前结果（未完成 D01）：字符串只解出 clinit 常量站点与层 1 `j[]`，未写回；变量改名成功但类/字段/方法未改名；详见 `docs/deobfuscation.md` §11、`reports/D01-deobfuscation.md` §41、`docs/evidence-index.md` `EV-D01-034…038`。
