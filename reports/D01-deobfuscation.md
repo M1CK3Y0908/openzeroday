@@ -356,3 +356,9 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `del_stub_dups.py`：30 个此前为满足接口自动生成的单行 `throw new RuntimeException("stub")` 重复方法（与真实方法同签名）删掉 → 505。
 - 放宽泛型上界：`rBNnRRBfE.java` 中 `T extends Enum<T> & bhqwbdcugl` → `T extends bhqwbdcugl`（enum 转 class 后不再满足 Enum 上界）→ **471**。
 - 剩余 471 条几乎全是接口/重写相关：`is not abstract and does not override` 235、`cannot override/cannot implement` 149、`name clash` 74（泛型擦除签名不一致）；另有 5 构造器、2 非静态类型变量等。
+
+## 36. 2027-01-02：接口/重写收尾（471 → 175）
+
+- `fix_override_returns.py`：135 条 `cannot override/cannot implement` 的 `return type A is not compatible with B` —— 把声明行的方法返回类型改成接口要求的 B → **214**。
+- `fix_missing_impls.py`：111 条 `X is not abstract and does not override abstract method M(...) in I` —— 从 javac 消息取参数类型、用 `lookup_method_ret` 查接口方法返回类型，补一个 `throw new RuntimeException("D01 stub: missing override")` 的 public 方法（如 58 个 `compareTo(...)`、24 个 `apply(...)`）。1 个 `Map.put(String,V)` 有类型变量未补 → **175**。
+- 剩余：name clash 132（泛型擦除签名不一致，含新引入的 compareTo 冲突）、override/implement 19、not abstract 8、already defined 2、构造器 5 等。
