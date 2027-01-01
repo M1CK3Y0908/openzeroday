@@ -760,4 +760,5 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 ### 44.6 Git 提交摘要
 
-- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05` 不变；不重写历史、不强制推送。
+- 提交：`dca4d90` — `D01: propagate single-valued parameters to resolve more app string sites`（10 files changed, 402 insertions(+), 11 deletions(-)）；新增 `tools/deobf/{rd_app_sites_propagate.py,rd_callgraph_stats.py}`，修改 `rd_decrypt_eval.py`（可选 `initial_locals`）、`rd_materialize_app_sites.py`（接受 sites TSV 参数）、`rd_verify_materialization.py`（读 propagated 表），更新 `docs/deobfuscation.md` §13、`docs/evidence-index.md` `EV-D01-043…044`、`tools/README.md`、`STATUS.md`、本报告 §44。
+- 本 §44.6 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交 `d60e34d`、`f41f033`、`a82e34e`、`9fa34cd`、`e1ee1cc`、`3df76a9`、`b162a72`、`244dc05` 不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
