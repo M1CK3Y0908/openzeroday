@@ -274,3 +274,11 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 7. `fix_dup_decls.py` 清掉重复插入与 2 条 `void varN = null;` 非法声明（重载推断选中 void 方法导致，已让 infer 跳过 void）。
 
 **当前状态：4,572 errors**（cannot find symbol 900；int→boolean 173；ambiguous 130；enum 实例化 124；boolean→int 103；构造器不匹配数十条等）。**仍远未可构建**，本轮未达到用户“可正常修改和构建”的门槛；后续还需继续修。
+
+## 24. 2027-01-02：继续修复（4,572 → 3,800）
+
+- 扩展外部类型索引：`ExtIndex.java` 现在索引 classpath 的 44 个 library jar + rt.jar（22MB `extindex.tsv`）；`fix_synth_vars.py` 能解析 guava 等类型 → 4,446→4,379。
+- `fix_ambiguous.py`：从 javac 的 “both method … match” 行解析候选重载，优先选返回类型等于所在方法返回类型的候选，把 `null` 实参强转为该候选的参数类型（132 个调用）→ **4,250**。
+- 枚举还原（19 个被 new 实例化的 enum）：`fix_enum_to_class.py` 把 `enum` 改成普通 class（常量列表→静态字段、`new X()` 可用）；随后发现 Java 不允许源码直接 `extends java.lang.Enum`，改为不继承 Enum 并用 `fix_enum_add_methods.py` 补 `ordinal()`/`name()`/`compareTo()`/`values()`/`valueOf()` 的兼容实现、`super((String)null,0)`→`super()`。又对含错误的其余 enum 做了同类转换（97 个：`fix_enum_to_class2.py`）。中途一次 `extends Enum` 正则误伤了 `rBNnRRBfE` 的类型上界（已修回）；还曾把 helper 方法加到 105 个仍是 enum 的类上（`fix_undo_added_methods_on_enums.py` 撤销）。最终 **3,800 errors**。
+- 仍未可构建；cannot find symbol 755，各类 bool/int 转换、构造器不匹配、String→Object[] 等仍在。
+
