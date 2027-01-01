@@ -511,4 +511,5 @@ rd_rename_Audit --orig src/main/java --renamed work\deobf\rd\rename\var_src ... 
 
 ### 41.8 Git 提交摘要
 
-- 待本报告与工具提交后补记：见本文件末尾紧随的 `D01:` 记录提交（不变更已推送历史；不强制推送）。
+- 提交：`d60e34d` — `D01: recover string decryption model and rename placeholder variables`（26 files changed, 9,469 insertions(+), 6 deletions(-)）；包含工具 `tools/deobf/StringSiteInventory.java`、`rd_decrypt*.py`、`rd_seed_interp.java`、`rd_seed_scan.java`、`rd_manifest.py`、`run_string_inventory.ps1`、`verify_string_inventory.py`、`tools/deobf/rd_rename/`，以及 `docs/deobfuscation.md`、`docs/evidence-index.md`、`tools/README.md`、`STATUS.md`、本报告。
+- 本 §41.8 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。分支 `main`，远端 `origin`（未重写历史、未强推）；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（被 `.gitignore` 忽略；绝未 `git add -f`）。
