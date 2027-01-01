@@ -13,6 +13,7 @@
 | B07 | [07-remaining-features.md](07-remaining-features.md) | B06 `DONE` | `reports/B07-remaining-features.md` | 所有剩余目录条目有 `PASS` 或经确认的范围决定 |
 | B08 | [08-hardening.md](08-hardening.md) | B07 `DONE` | `reports/B08-hardening.md` | 兼容、性能、安全、全量回归达标 |
 | B09 | [09-release.md](09-release.md) | B08 `DONE` | `reports/B09-release.md` | 最终清单全部通过；干净环境可复现 |
+| D01 续做 | [D01-rename-decrypt.md](D01-rename-decrypt.md) | D01 `IN_PROGRESS`；0-error 还原树与字节码证据已就绪 | `reports/D01-deobfuscation.md`（追加） | 静态字符串物化与标识符重命名两级门通过；D01 父批次仍按真实剩余项标 `IN_PROGRESS` |
 
 ## 使用步骤
 
@@ -22,6 +23,8 @@
 4. 代理完成后，**先检查再继续**：看报告、`STATUS.md`、`git log -1 --stat`，并确认**测试确实运行过**。
 5. 没有通过门槛就不要进入下一批；让同一代理修复，或把失败信息带进下一次会话。
 6. 全部批次或在需要人工决策时，停止并汇报。
+
+D01 是用户改向后持续的轨道，不按 B01–B09 顺序推进。`D01-rename-decrypt.md` 是 D01 的一个有界续做任务包：只处理字符串解密与标识符重命名，不把整个 D01 标成 `DONE`，也不改变 B03/B04–B09 的状态。
 
 ## 每批结束的检查清单
 
