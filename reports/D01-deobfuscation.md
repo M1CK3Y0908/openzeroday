@@ -380,3 +380,13 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
   - 最后 3 个 unreported IOException 调用点（`oxuvcnqacqykh`）加 try/catch 并 `java.io.IOException` 全限定。
 - **结果**：`python tools\deobf\verify_restored.py` → `rc 0 seconds 45.1 errors 0 files 3980`（JDK 8；`work/buildcheck3/classes` 3973 个 .class）。**javac 构建通过**。
 - **重要保留**：为达到 0 error，累计 **5,651 处 `D01 stub` 方法（2,240 个文件）** 方法体被替换成 `throw new RuntimeException(...)`（另有 missing override stub 等），**行为不等价**；其中包含每类的字符串解密 `Cipher` 方法（`a(int,long)` / `$vfClinit$`）与 `// $VF: Couldn't be decompiled` 的失败方法。**标识符重命名与字符串解密未做**（"尽力还原"未完成）。回滚点 `work/deobf/src_backup_zero`（0 error 状态）与 `src_backup_42` 等。
+
+## 39. 2027-01-02：可构建 src 交付物（build/zeroday-src）
+
+- 新建本机（被 .gitignore 忽略）的可构建源码包 `build/zeroday-src/`：
+  - `src/main/java/zeroday/` — 3,977 个 `.java`（当前 0-error 树）；
+  - `build.ps1` — JDK8 javac 构建脚本：读 `classpath.txt`（44 项：41 个 Minecraft library + `work/B02/ZeroDay_unsynth.jar` + `ZeroDevelopSDK-1.3.0.jar`），编译到 `build/classes/` 并打包 `build/zeroday-restored.jar`；
+  - `classpath.txt`、`BUILD.md`（含 caveat）。
+- 实测：`powershell -NoProfile -ExecutionPolicy Bypass -File build\zeroday-src\build.ps1` → `sources: 3977` → `build OK`（exit 0，`build/classes` 3,960 个 .class，`build/zeroday-restored.jar` 12,959,288 B）。
+- `build/zeroday-src.zip`（10,451,237 B；SHA-256 `19E54E52D488303CCE89B3094208D0C390FC351DBE75A93EFB0915EC5F1E9CA9`）= src + build.ps1 + BUILD.md + classpath.txt。
+- 限制不变：5,651 个方法为兜底 stub（见 §38），行为不等价；标识符/字符串未还原。
