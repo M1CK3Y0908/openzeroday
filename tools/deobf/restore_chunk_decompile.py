@@ -67,7 +67,7 @@ if __name__ == '__main__':
     bad = [r for r in results if r[0] != 'ok']
     print('chunks', len(results), 'ok', ok, 'files', files, 'bad', [(r[0], len(r[1]), r[1][:3]) for r in bad], 'secs', round(time.time() - t0, 1))
     # merge outputs
-    merged = Path('work/deobf/remap/vine_merged'); 
+    merged = Path('work/deobf/remap/vine_merged');
     if merged.exists(): shutil.rmtree(merged)
     (merged / 'zeroday').mkdir(parents=True)
     n = 0
