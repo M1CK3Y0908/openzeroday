@@ -887,3 +887,45 @@ rd_rename_Audit --orig work\deobf\rd\src_var_strings --renamed string_member_src
 
 - 提交：`fe6817c` — `D01: support lstore operand local-seed clinit template`（7 files changed, 99 insertions(+), 8 deletions(-)）；修改 `tools/deobf/{rd_decrypt.py,rd_decrypt_selftest.py}`，更新 `docs/deobfuscation.md` §16、`docs/evidence-index.md` `EV-D01-049…050`、`tools/README.md`、`STATUS.md`、本报告 §47。
 - 本 §47.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `a925094`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 48. 2027-01-01 第八轮：按 owner 精确外部契约，第三批补改 7,966 个内部字段
+
+### 48.1 状态与一句话结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮对 1,832 字面量后的源码重跑 fresh inventory，发现旧成员批的外部字段契约按**全局 `(name,desc)`** 匹配过宽，漏改 7,966 个纯内部字段；改为**按 owner 精确匹配 + 继承解析**后，第三批实际改名 **7,966 个字段**（E3 `restoredFieldSecondNNNNN`）；Apply `edits=28,716 / filesChanged=2,822 / mapped=7,966 / fileRenames=0`；副本与最终树 `javac 0`、Audit PASS、`build OK`。
+- 类型/方法本轮未改（类型候选 0；方法几乎全为 override/contract/reflection 保留，见 §48.2）。重命名完整门仍未过：反射 58 参数（仅 1 个 `forName("UTF-8")` 因字符串物化成为字面量）、24 反射文件声明、14,077 多声明同名方法、KEEP 表等未处置；5,651 stub、字符串覆盖、clinit 等缺口不变。
+
+### 48.2 fresh inventory 与第三批生成规则
+
+- 在 1,832 字面量树（当时 `src`，54,654,775 B）上运行 `rd_rename_Inventory --out work/deobf/rd/rename_cur`：3,977 文件、480,531 符号、965,491 refs、0 javac 诊断、58 个反射站点、`stringNameHitCount` 1,563；contract candidates 12,171 硬 + 2,855 INFO（`name_in_string_literals` 248、overrides_supertype 11,028、overrides_external 1,375、hides_supertype 1,819、native 20 等）。
+- 旧 §42 成员批对外部字段按全局 `(name,desc)` 保留：只要外部 JAR 有任一 `a:J` 等，就保留所有同名同 desc 字段。实际剩余非 E3 字段 15,425 个中，只有 131 是硬 contract、1,154 是其它 contract、197 在反射文件、5,877 是被启发式 `KEEP_MEANINGFUL_HINT` 保留；**7,966 仍是 `RENAME_LIKELY`**。
+- 新生成器 `tools/deobf/rd_rename/make_third_mapping.py`：
+  - 只选 **FIELD**；类型：在 action/contract/reflection 过滤后 0 个候选（剩余非 E3 类型分别被 external/meaningful/reflection/contract 覆盖）；方法：共享同名同 desc 签名 13,902、KEEP_CONTRACT 11,031、KEEP_MEANINGFUL 4,841、反射文件 356、外部 method 278 均保留，仅 58 候选，本轮不动。
+  - 外部字段契约改为 **owner 精确 + 原 JAR 继承解析**：对 461 条 `external_xrefs` field ref 沿 superclass/interface 链找声明，得到 **148** 个 `(declaringOwner,name,desc)`，保留对应声明；这比全局匹配窄但仍覆盖外部直接/继承字段访问。
+  - 继续排除 `KEEP_CONTRACT`、`other_contract`（hides_supertype/name_in_string_literals 等）、反射站点文件内字段、`KEEP_MEANINGFUL_HINT`、`serialVersionUID`、已 E3 名称。新名 `restoredFieldSecond00001..07966`。
+- 映射 `work/deobf/rd/rename/third_mapping.tsv` **7,966** 条（E3）。
+
+### 48.3 应用、审计与最终树
+
+```text
+rd_rename_Apply --src src/main/java --out work\deobf\rd\rename\third_src --mapping ...third_mapping.tsv
+→ analyzed files=3977 decls=480531 refs=965491 errors=0
+→ edits=28716 filesChanged=2822 mapped=7966 fileRenames=0 overridesAuto=0
+verify_restored.py --src third_src --out third_build → rc 0 / 46.4 s / errors 0
+rd_rename_Audit --orig src/main/java --renamed third_src
+→ PASS files=3977 textsEqual=3977 changedTokens=28716 declsMatched=480531 refsMatched=965491 errors=0
+```
+
+- 同步 `third_src` 到 `src` 与 `build/zeroday-src/src`；旧树检查点 `work/deobf/d01-rd-before-third-fields/`（54,654,775 B / agg `441b48ef…bcef`）保留。
+- 最终：**3,977 `.java` / 55,028,984 B / agg `041792ba9e4a58e469cb67ce06e20c879ac957b8e149979587b4f36348053425`**（manifest `work/deobf/rd/manifest-final6-name0.txt`）；`verify_restored.py` → **rc 0 / 51.9 s / errors 0 / 3980 files**；`build.ps1` → **build OK**、3,960 `.class`、jar **21,055,783 B** SHA-256 `FB7E3310B27957FF6F4DB3AEE147FE639FA713F9B1674327DC5285CE6A36CDAA`。
+- 累计有效改名（E3）：变量 411,994 + 类型 2,653 + 字段 7,425 + 7,966 + 方法 4,569（含 auto 17）+ 自动 ctors 3,144。全部 E1=0、E2=0、E3；本轮 +7,966 E3 字段。
+
+### 48.4 边界与下一步
+
+- 重命名门未过：反射 58 参数（只有 `forName("UTF-8")` 已变字面量；其余加密）、24 个反射站点文件内声明（`rename_cur` 58 站点/572 声明仍保留）、14,077 个多声明同名方法（override 组）未改、KEEP 表未逐项；**字段第三批仍可能被未解密反射参数动态访问**，不能证明安全；`javac 0`/Audit PASS 只证明可编译与文本一致。
+- 字符串：app 写回 1,832/22,837（8.0%）；clinit 2,586 未写回；j_all2 VALID 1,673、helper 1,355/1,357；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一步：对第三批后的树重跑 Inventory 作为新基线；继续逐项处置字段/方法/类型 KEEP（反射参数、override 组）；字符串侧回 missing_key_synthetic 52/99、mismatch 8/31、placeholder 17/74、clinit 和动态 helper。
+
+### 48.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `3587673`）不变；不重写历史、不强制推送。

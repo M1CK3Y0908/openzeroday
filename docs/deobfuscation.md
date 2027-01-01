@@ -329,3 +329,35 @@ lload 9; dup2; ldc2_w 49534162443818; lxor; lstore 11; pop2
 
 - 剩余 NO_BLOB 424、NO_SEED 643（1,067 个种子类）仍未覆盖；其中 helper 仅剩 2 个 JNIC。app 静态写回仍 1,832/22,837（8.0%）；重命名门、5,651 stub、反射/override 缺口未变。
 - `clinit_sites2` 2,586 个明文未写回；后续先按类核对剩余 NO_* 是否还有模板（非 helper 类多已无 app 站点），再把重点放回 missing_key_synthetic 52/99、mismatch 8/31、placeholder 17/74，以及 clinit/反射。
+
+## 17. 2027-01-01：第三批重命名——按 owner 精确外部契约，补改 7,966 个内部字段（`EV-D01-051`、`EV-D01-052`）
+
+### 17.1 发现：旧批次的外部字段匹配过宽
+
+§42 的成员批把外部引用按 **全局 `(name,desc)`** 保留：只要外部 JAR 有任一 `a:J` 字段引用，所有类里名为 `a:J` 的字段都不改。虽然安全，但把大量纯内部字段一并保留。字符串阶段后的 fresh inventory（`work/deobf/rd/rename_cur`，3,977 文件、480,531 符号、965,491 refs、0 javac 诊断、58 个反射站点、`stringNameHitCount` 1,563）显示：
+
+- 非 E3 字段 15,425 个；其中仅 **131** 是 `KEEP_CONTRACT_CANDIDATE`、1,154 是其它 contract（如 hides_supertype）、197 在反射站点文件、5,877 被 `KEEP_MEANINGFUL_HINT` 启发式保留；**7,966 个仍是 `RENAME_LIKELY`**。
+- 说明旧批的“外部字段全局匹配”过宽（另剩余方法几乎都被 override 组/contract 保留，类型几乎全被 external/meaningful/reflection/contract 覆盖，见下）。
+
+### 17.2 第三批规则（只改字段）
+
+生成器：`tools/deobf/rd_rename/make_third_mapping.py`（基于 fresh `rename_cur`；旧 `external_xrefs.tsv` 的旧名称仍适用于未改名/外部类）。规则：
+
+- 只处理 **FIELD**；不改类型、方法、构造器（类型：按 action/contract/reflection 之后 0 个候选；方法：13,902 个共享签名/override 组、11,031 个 KEEP_CONTRACT、4,841 个 KEEP_MEANINGFUL、356 反射、278 外部 **均保留**，只 58 个候选，本批不动）。
+- 外部字段契约改为 **按 owner 精确匹配 + 继承解析**：从原 JAR 的 class 文件沿 superclass/interface 链找字段声明；`external_xrefs` 中 461 个 field ref 解析出 **148** 个 `(declaringOwner,name,desc)`，对应声明全部保留。旧批次把 7,966 个纯内部字段误保，本轮释放。
+- 其它全部沿用：`KEEP_CONTRACT`、`other_contract`（如 `hides_supertype_field`/`same_name`/`name_in_string_literals`）、`KEEP_MEANINGFUL_HINT`、反射站点文件内声明、`serialVersionUID`、E3 已改名符号不动。
+- 新名统一 E3 `restoredFieldSecond00001..07966`；不含业务含义，不与已有符号冲突。
+
+### 17.3 应用、审计与最终树
+
+- 映射 `work/deobf/rd/rename/third_mapping.tsv` **7,966** 条。Apply 副本 `work/deobf/rd/rename/third_src`：`edits=28,716 filesChanged=2,822 mapped=7,966 fileRenames=0 overridesAuto=0`（无 `--allow-contract`）。
+- `verify_restored.py --src third_src --out third_build` → **rc 0 / 46.4 s / errors 0**；`rd_rename_Audit --orig src/main/java --renamed third_src` → **AUDIT PASS files=3977 textsEqual=3977 changedTokens=28716 declsMatched=480531 refsMatched=965491 errors=0**。
+- 同步 `third_src` 到 `src` 与 `build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-third-fields/`（1,832 字面量、上一轮 54,654,775 B 树）保留。
+- 最终：**3,977 `.java` / 55,028,984 B / agg SHA-256 `041792ba9e4a58e469cb67ce06e20c879ac957b8e149979587b4f36348053425`**（manifest `work/deobf/rd/manifest-final6-name0.txt`）；`verify_restored.py` → **rc 0 / 51.9 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,055,783 B** SHA-256 `FB7E3310B27957FF6F4DB3AEE147FE639FA713F9B1674327DC5285CE6A36CDAA`。
+- 累计有效重命名（E3 结构名）：变量 411,994 + 类型 2,653 + 字段 7,425 + **7,966** + 方法 4,569（含 override auto 17）+ 随类自动构造器 3,144。全部 E1=0、E2=0、E3；本轮新增字段 7,966 个 E3。
+
+### 17.4 仍未完成/风险
+
+- 重命名门仍未过：反射 58 参数（仅 1 个 `forName("UTF-8")` 已因字符串物化变字面量，其余仍加密）、24 个反射站点文件内声明保留、14,077 个多声明同名方法（override 组）未改、KEEP 表未逐项；字段第三批仍可能被未解密的动态反射访问（反射站点文件外），不能证明安全；`javac 0` + Audit PASS 只证明可编译/文本一致。
+- 5,651 stub 未减少；app 写回 1,832/22,837（8.0%）；clinit 2,586 未写回；`j_all2` VALID 1,673、helper 1,355/1,357 保持；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一步：重跑 fresh inventory on third tree 作为后续基线；对剩余字段/方法/类型逐项证明 KEEP（反射参数解密/外部 xref/override 组）；字符串侧回到 missing_key_synthetic/mismatch/placeholder 与 clinit。
