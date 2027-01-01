@@ -88,5 +88,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1 -DataDir wor
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
 `
 
-Shell config path: <data-dir>\ZeroDay\shell.properties (sorted key=value, written via temp file + atomic move). Stack decision and limits: docs/architecture.md ADR-B04-001; batch report: 
+Shell config path: <data-dir>\ZeroDay\shell.properties (sorted key=value, written via temp file + atomic move). Stack decision and limits: docs/architecture.md ADR-B04-001; batch report:
 eports/B04-core-runtime.md.
