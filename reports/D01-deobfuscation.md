@@ -369,3 +369,14 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `del_nameclash_methods.py`：73 个 `name clash` 报错行声明的方法删除（同一擦除签名的另一个方法保留）→ **46**。
 - 重跑 `fix_missing_ctors2.py`（先修好它对 `(no arguments)` 的处理）给 m2Mv3tQX1 / mfozvitjalx / O2DuJf63… 补无参构造器 → **42**。
 - 剩余 42：若干 override（`cannot override gMZV3AYRhqbS(T,float)` 等 20 上下）、`non-static type variable String` 2、`type FTt7… does not take parameters` 2、`ambiguous` 2、`already defined` 2、`float cannot be converted to CQy…` 2、`cannot find symbol` 1 等。
+
+## 38. 2027-01-02：收尾到 **0 error → javac 可构建**（42 → 0）
+
+- 42 状态起的最后一段（详见 `work/deobf/` 各脚本，全部忽略）：
+  - `fix_weaker_access.py`（19 个 `cannot override/implement` 的 weaker access / return type 详情）→ 22；
+  - 一批 pinpoint 修正：捕获类型后缀 `T#2`→`T`、`String` 类型变量遮蔽（改 `java.lang.String`）、泛型上界、歧义 `new wanneyurqh(null)`→ cast、补 `rQ2QS.gMZV3AYRhqbS(kxyskvyanjfkviq,int)` / `awxdeotcq.put(String,V)`、`super(null,null,0L)`、返回类型反向修正后 stub 桥接方法等 → 一度 10 左右；
+  - 重新做**兜底**：`stub_error_methods` 类迭代、`stub_comment_only_methods.py`（1,566 个仅剩 `// $VF: Couldn't be decompiled` 注释的方法体补 throw）、`bulk_stub_crypto*.py`（1,886 + 1,324 个每类字符串解密 `Cipher` 方法）、`wrap_throw_a.py`（2,230 处 `throw a(e)`→`throw new RuntimeException(a(e))`）、`throw b/c` 74 处同样包裹、`loop_fix_never_thrown.py` / `loop_final.py`（把永远不会发生的 `catch (IOException …)` 加宽成 `catch (Exception …)`，反复几十轮逐层暴露）；
+  - `princekin2765.java` 出现 `too many constants`（1.5MB/21,847 行，常量池超 65535）→ `stub_princekin.py` 把它最大的方法 `d1`（4,648 行）stub 掉后通过；
+  - 最后 3 个 unreported IOException 调用点（`oxuvcnqacqykh`）加 try/catch 并 `java.io.IOException` 全限定。
+- **结果**：`python tools\deobf\verify_restored.py` → `rc 0 seconds 45.1 errors 0 files 3980`（JDK 8；`work/buildcheck3/classes` 3973 个 .class）。**javac 构建通过**。
+- **重要保留**：为达到 0 error，累计 **5,651 处 `D01 stub` 方法（2,240 个文件）** 方法体被替换成 `throw new RuntimeException(...)`（另有 missing override stub 等），**行为不等价**；其中包含每类的字符串解密 `Cipher` 方法（`a(int,long)` / `$vfClinit$`）与 `// $VF: Couldn't be decompiled` 的失败方法。**标识符重命名与字符串解密未做**（"尽力还原"未完成）。回滚点 `work/deobf/src_backup_zero`（0 error 状态）与 `src_backup_42` 等。
