@@ -361,3 +361,36 @@ lload 9; dup2; ldc2_w 49534162443818; lxor; lstore 11; pop2
 - 重命名门仍未过：反射 58 参数（仅 1 个 `forName("UTF-8")` 已因字符串物化变字面量，其余仍加密）、24 个反射站点文件内声明保留、14,077 个多声明同名方法（override 组）未改、KEEP 表未逐项；字段第三批仍可能被未解密的动态反射访问（反射站点文件外），不能证明安全；`javac 0` + Audit PASS 只证明可编译/文本一致。
 - 5,651 stub 未减少；app 写回 1,832/22,837（8.0%）；clinit 2,586 未写回；`j_all2` VALID 1,673、helper 1,355/1,357 保持；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
 - 下一步：重跑 fresh inventory on third tree 作为后续基线；对剩余字段/方法/类型逐项证明 KEEP（反射参数解密/外部 xref/override 组）；字符串侧回到 missing_key_synthetic/mismatch/placeholder 与 clinit。
+
+## 18. 2027-01-01：第四批重命名——保守的非 override 方法组（7,397 个方法；`EV-D01-053`、`EV-D01-054`）
+
+### 18.1 先试“整组 override”失败（记录）
+
+基于 `rename_cur` 的 58 反射文件/外部引用/contract 过滤，先尝试把 `(name,desc)` 相同的内部方法组整组改名：eligible **6,313 组 / 14,692 方法**（组内每个成员均无 external/object/native/string/annotation contract，仅 `overrides_supertype` 或 RENAME_LIKELY；反射文件/外部方法/meaningful 等整组跳过）。Apply 在验证阶段直接 **rc 1 / 20 errors**，报告 `override group conflict ... vs group target 'restoredMethodSecondNNNNN'`；原因是一组真实 override 关系可跨**不同 descriptor**（covariant 返回/泛型桥接/bridge），按 `(name,desc)` 分组把它们拆成不同新名，Apply 的 override 组传播发现冲突。
+
+这个尝试**没有应用**；日志 `work/deobf/rd/rename/method_apply.log` 保留。该失败说明不能简单按 name+desc 给 override 组改名；要真正做整组需使用 javac 的 override 图（含 bridge/covariant）统一映射。
+
+### 18.2 保守成功批次：只改“无源 override”方法组
+
+新生成器 `tools/deobf/rd_rename/make_method_noneoverride_mapping.py` 在旧规则上再收紧：**组内任何成员带 `overrides_supertype` 就整组跳过**（因此不会与任何源内 override/桥接组相交）。其它规则同 §17：排除外部引用（按 owner + JAR 继承解析，extM 433 个声明）、反射文件、`KEEP_MEANINGFUL_HINT`、external/Object/native/string/annotation contract；排除 `main`/序列化/common 入口名；组内所有成员分配同一个 E3 新名 `restoredMethodSecond00001..05286`。
+
+- 结果：**5,286 个方法组 / 7,375 个显式方法**；保留计数：internal_override 11,451、reflection 8,006、meaningful 5,471、ext 1,265、contract_forbidden 926、常见入口名等 660。
+- Apply 副本 `work/deobf/rd/rename/method2_src`：`edits=53,155 filesChanged=3,063 mapped=7,397 fileRenames=0 overridesAuto=22`（实际 7,375 显式 + 22 自动传播）。**22 个 auto 目标全部是仅 `overrides_supertype` 的内部 override 方法，且不在任一反射文件内**；effective map 7,397 个方法，无外部/反射/meaningful 被自动带入。
+- 验证：
+
+```text
+verify_restored.py --src method2_src --out method2_build → rc 0 / 45.4 s / errors 0
+rd_rename_Audit --orig src/main/java --renamed method2_src
+  → PASS files=3977 textsEqual=3977 changedTokens=53155 declsMatched=480531 refsMatched=965491 errors=0
+```
+
+- 同步到 `src` 与 `build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-method-batch/`（第三批字段后的 55,028,984 B 树）保留。
+- 最终：**3,977 `.java` / 55,409,932 B / agg SHA-256 `6530160b089e96531b82e41d9ccc97c40e4c0ad2c1c3100a5cf14c8ec3acc80e`**（manifest `work/deobf/rd/manifest-final7-name0.txt`）；`verify_restored.py` → **rc 0 / 52.6 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,097,348 B** SHA-256 `0044A5F9E8B277E6D623F37F8E6F82642CCEC8B68F07631AC1D071F848DD33B1`。
+- 累计 E3 改名：变量 411,994 + 类型 2,653 + 字段 15,391 + 方法 **11,966**（4,569 + 7,397）+ 自动 ctors 3,144；E1=0、E2=0。
+
+### 18.3 仍未完成
+
+- 方法剩余 23,210 个非 E3：internal override 组 11,451、反射文件 8,006、meaningful 5,471、ext 1,265、contract_forbidden 926、入口名 660 等（按方法数近似，含重叠）；**没有**完成 override 组统一映射。
+- 反射 58 参数仍多数加密；24 反射文件 572 声明未动；KEEP 表未逐项；字段/方法仍可能被未解密反射访问；`javac 0` + Audit PASS 不证明行为等价。
+- 字符串：写回 1,832/22,837（8.0%）、VALID 1,673、helper 1,355/1,357、clinit 2,586 未写回；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一步：用 javac override 图做真正的整组方法重命名（含 bridge/covariant）；或先重跑 Inventory 得到第三/四批后基线；残余字符串缺口 missing_key_synthetic/mismatch/placeholder/clinit 优先级视时间。

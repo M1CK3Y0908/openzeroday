@@ -930,3 +930,43 @@ rd_rename_Audit --orig src/main/java --renamed third_src
 
 - 提交：`80d8510` — `D01: refine external field contracts and rename 7966 internal fields`（6 files changed, 203 insertions(+), 7 deletions(-)）；新增 `tools/deobf/rd_rename/make_third_mapping.py`，更新 `docs/deobfuscation.md` §17、`docs/evidence-index.md` `EV-D01-051…052`、`tools/README.md`、`STATUS.md`、本报告 §48。
 - 本 §48.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `3587673`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 49. 2027-01-01 第九轮：第四批重命名——保守的非 override 方法组（7,397 个方法）
+
+### 49.1 当前结论
+
+- **D01 仍 `IN_PROGRESS`。** 本轮先尝试把内部 override 方法按 `(name,desc)` 整组改名，Apply 以 **20 个 override group conflict** 拒绝（跨 descriptor 的 covariant/bridge 组被拆开；未应用）；随后改为**只改不含任何 `overrides_supertype` 成员的方法组**（5,286 组 / 7,375 显式），Apply 成功：`mapped=7,397`（+22 自动传播的内部 override 目标）、`edits=53,155/filesChanged=3,063`；副本/最终树 `javac 0`、Audit PASS、`build OK`。
+- 最终源码 **3,977 `.java` / 55,409,932 B / agg `6530160b…c80e`**；verify rc0/52.6 s；jar 21,097,348 B / `0044A5F9…33B1`。字符串覆盖/写回、5,651 stub、反射/override 缺口不变；重命名完整门仍未过。
+
+### 49.2 失败尝试（先记录）
+
+- 试做整组 override 的脚本（工作副本 `work/deobf/rd/rename/make_method_group_mapping.py`）：eligible 6,313 组 / 14,692 方法，组内所有成员无 external/object/native/string/annotation contract、非反射文件、非 meaningful、非外部引用（extM 433 声明）；允许 `overrides_supertype`。Apply 返回 **rc 1 / VALIDATION FAILED: 20 errors**，说明一组真实 override 关系可跨不同 descriptor（covariant return/桥接），按 `(name,desc)` 分组给不同新名会触发 `override group conflict`。
+- 例：`restoredMethod001958(Lzeroday/...;F)V` 的 10 个不同参数类型的同组方法被分成 `...03610..03621`，目标却为 `...03622`。**未生成/同步任何源码改动**；日志 `work/deobf/rd/rename/method_apply.log` 留存。结论：真正整组重命名必须读取 javac override 图（含 bridge/covariant）。
+
+### 49.3 保守成功批次（非 override 方法组）
+
+- 新脚本 `tools/deobf/rd_rename/make_method_noneoverride_mapping.py`：在 §17 规则上增加 **组内任何成员有 `overrides_supertype` 就整组跳过**；同时排除 external/object/native/string/annotation contract、反射文件、KEEP_MEANINGFUL、外部 refs（按 owner+继承解析的 extM 433 声明）、main/序列化/常见入口名；组内全部成员同一 E3 新名 `restoredMethodSecond00001..05286`。
+- 结果：**5,286 组 / 7,375 显式方法**；保留计数（方法数）：internal_override 11,451、reflection 8,006、meaningful 5,471、ext 1,265、contract_forbidden 926、common names 660 等。
+- Apply：`analyzed files=3977 decls=480531 refs=965491 errors=0; edits=53155 filesChanged=3063 mapped=7397 fileRenames=0 overridesAuto=22`。**22 个 auto 目标全部仅 `overrides_supertype` 的内部 override 方法，且均不在反射文件**（effective map 7,397 = 7,375 显式 +22）；未带入外部/反射/meaningful。
+- 验证：
+
+```text
+verify_restored.py --src work\deobf\rd\rename\method2_src --out method2_build
+→ rc 0 / 45.4 s / errors 0
+rd_rename_Audit --orig src/main/java --renamed method2_src
+→ PASS files=3977 textsEqual=3977 changedTokens=53155 declsMatched=480531 refsMatched=965491 errors=0
+```
+
+- 同步到 `src`/`build/zeroday-src/src`；检查点 `work/deobf/d01-rd-before-method-batch/`（第三批字段后 55,028,984 B 树）保留。
+- 最终：**3,977 `.java` / 55,409,932 B / agg `6530160b089e96531b82e41d9ccc97c40e4c0ad2c1c3100a5cf14c8ec3acc80e`**（manifest `manifest-final7-name0.txt`）；`verify_restored.py` **rc 0 / 52.6 s / errors 0 / 3980 files**；`build.ps1` → `build OK`、3,960 `.class`、jar **21,097,348 B** SHA-256 `0044A5F9E8B277E6D623F37F8E6F82642CCEC8B68F07631AC1D071F848DD33B1`。
+- 累计 E3：变量 411,994 + 类型 2,653 + 字段 15,391 + 方法 **11,966**（4,569+7,397）+ 自动 ctors 3,144；E1=0、E2=0。
+
+### 49.4 边界与下一步
+
+- 方法剩余 23,210 个非 E3：internal override 11,451、反射文件 8,006、meaningful 5,471、ext 1,265、contract_forbidden 926、入口名 660 等；**override 组仍未重命名**。反射 58 参数、24 文件 572 声明、KEEP 表未逐项；字段/方法仍可能被未解密反射访问；`javac 0`/Audit PASS 不证明行为等价。
+- 字符串：1,832/22,837 写回（8.0%）、VALID 1,673、helper 1,355/1,357、clinit 2,586 未写回；5,651 stub 未减少；`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
+- 下一步：用 javac override 图做真正的整组方法重命名（含 bridge/covariant）；或重跑 Inventory 得到第四批后基线；残余字符串缺口（missing_key_synthetic/mismatch/placeholder/clinit）视剩余轮次。
+
+### 49.5 Git 提交摘要
+
+- 本轮工具/文档/报告将形成新的 `D01:` 提交并推送；具体 hash、`git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `48e2056`）不变；不重写历史、不强制推送。
