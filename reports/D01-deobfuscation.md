@@ -281,3 +281,10 @@ python tools\deobf\decompile_chunks.py --chunks work\deobf\chunks --out work\deo
 - `fix_ambiguous.py`：从 javac 的 “both method … match” 行解析候选重载，优先选返回类型等于所在方法返回类型的候选，把 `null` 实参强转为该候选的参数类型（132 个调用）→ **4,250**。
 - 枚举还原（19 个被 new 实例化的 enum）：`fix_enum_to_class.py` 把 `enum` 改成普通 class（常量列表→静态字段、`new X()` 可用）；随后发现 Java 不允许源码直接 `extends java.lang.Enum`，改为不继承 Enum 并用 `fix_enum_add_methods.py` 补 `ordinal()`/`name()`/`compareTo()`/`values()`/`valueOf()` 的兼容实现、`super((String)null,0)`→`super()`。又对含错误的其余 enum 做了同类转换（97 个：`fix_enum_to_class2.py`）。中途一次 `extends Enum` 正则误伤了 `rBNnRRBfE` 的类型上界（已修回）；还曾把 helper 方法加到 105 个仍是 enum 的类上（`fix_undo_added_methods_on_enums.py` 撤销）。最终 **3,800 errors**。
 - 仍未可构建；cannot find symbol 755，各类 bool/int 转换、构造器不匹配、String→Object[] 等仍在。
+
+## 25. 2027-01-02：继续修复（3,800 → 3,559）
+
+- `fix_enum_comparable.py`：给 119 个由 enum 转成的 class 加 `implements Comparable<X>`（去掉 Enum 基类后丢了 Comparable → 一批 incompatible types: … cannot be converted to Comparable）→ 3,648。
+- 重跑 `fix_bool_casts.py`/`fix_bool_cmp_literals.py`/`fix_bool_conv.py`（新产生的 bool/int 报错）→ **3,559**（boolean→int 91、incomparable boolean/int 58、int→boolean 32）。
+- 仍未可构建：cannot find symbol 755（variable 455 / method 279 / class 21，很多是 `Object` 类型局部变量、泛型类型参数 T/S、以及 `next()/length()/append()` 这类因类型丢失的调用）；另有多类构造器不匹配、`bad operand types`、String→Object[] 等。
+
