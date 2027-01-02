@@ -1394,5 +1394,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 63.5 Git 提交摘要
 
-- 提交：`待填` — `D01: merge CFR timeout outputs and restore 94 methods`（更新 `docs/deobfuscation.md` §30、`docs/evidence-index.md` `EV-D01-077…078`、`tools/README.md`、`STATUS.md`、本报告 §63；本轮未改工具脚本）。
+- 提交：`3303a50` — `D01: merge CFR timeout outputs and restore 94 methods`（更新 `docs/deobfuscation.md` §30、`docs/evidence-index.md` `EV-D01-077…078`、`tools/README.md`、`STATUS.md`、本报告 §63；本轮未改工具脚本）。
 - 本 §63.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `0f9e0ee`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
