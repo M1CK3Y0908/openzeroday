@@ -93,6 +93,15 @@
 - 15 轮 verify：错误数 50/4,950/1/26/20/3/14/5/16/2/4/5/1/1/0，逐轮回退 16/408/1/19/12/3/14/5/8/1/1/2/1/1 方法，整文件回退 0；合计回退 492 方法，保留 **102 方法/99 文件**；**stub 2,659 → 2,557**；检查点 `work/deobf/d01-rd-before-stub-restore10/`。
 - 最终：**3,977 `.java` / 70,567,887 B / agg `af8cae1b…2a83`**（`manifest-final18-name0.txt`）；`verify_restored` **rc0 / 77.5 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,481,913 B** SHA-256 `842B5C4B…441E`；交付 zip 15,525,194 B SHA-256 `9cb8a32c…181d`。仍 **2,557 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §62、`EV-D01-075…076`。
 
+
+### 第 20 轮（2027-01-02）：CFR 超时类并入 + 方法级回退恢复 **94 个方法**（2,557 → 2,463；累计 -3,188）
+
+- 6 个 CFR 单类超时类（`-Xmx5g`、420 s）重跑，4 个产出（`RestoredClass0262` 18 方法、`RestoredClass2064` 36、`RestoredClass2180` 37、`mcyuvitsf` 61）并入 `cfr_stub_out`；`PgrsGnhduo`、`wozrbir` 无输出。
+- 2,557 stub 树 + `cfr_stub_out`（`--allow-crypto --cfr-blocks`）：`restored=476`、`type_only_match=1836`、`cfr_unstructured=1310`、`no_candidate=464`、`remap_failed_body=275`、`no_remap_file=24`、`keyword_call_fixed=141`、`ambiguous=5`、`invalid_raw_param=3`、`slot_alias_fixed=2`、`crypto_wrapped=1`（`restore_try19_report.json`）。
+- `restore_revert.py` 24 轮（总错误 3,457；首轮 100/39 文件，次轮 3,301/193 文件，后段单文件 code too large/IOException/未初始化），回退 382 候选（371 方法级 + 1 整文件），保留 **94 方法/33 文件**（`bthfDnFyiEs2XAqKBBxOrEvbEOu` 14、`iekfwgtfyplv` 11、`KaKNDHzPeDmRB` 10 等）；**stub 2,557 → 2,463**；检查点 `work/deobf/d01-rd-before-stub-restore11/`。
+- 最终：**3,977 `.java` / 70,692,549 B / agg `03d63f7e…35dd`**（`manifest-final19-name0.txt`）；`verify_restored` **rc0 / 98.2 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,506,466 B** SHA-256 `3BF3FE6A…EECB`；交付 zip 15,545,709 B SHA-256 `45992f81…17fb3`。仍 **2,463 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §63、`EV-D01-077…078`。
+- 第 21 轮准备：`restore_clinit.py` 用 `cfr_stub_out` 的 `static {}` 试跑 `vfclinit_stubs=389`、`restored=379`（`restore_try20`，未 verify/未同步）。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

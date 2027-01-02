@@ -1368,3 +1368,31 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`ef5c630` — `D01: add method-level revert tool and restore 102 methods`（新增 `tools/deobf/restore_revert.py`，更新 `docs/deobfuscation.md` §29、`docs/evidence-index.md` `EV-D01-075…076`、`tools/README.md`、`STATUS.md`、本报告 §62）。
 - 本 §62.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `31093d1`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 63. 2027-01-02：完整源码续做——CFR 超时类并入 + 方法级回退恢复 94 个方法（stub 2,463）
+
+### 63.1 CFR 超时类与候选生成
+
+- `work/deobf/cfr_timeouts.py`（忽略；`-Xmx5g`、CFR 0.152、`--hidebridgemethods false`、单类 420 s 超时）对 6 个 CFR 单类超时类重新反编译，4 个成功输出：`RestoredClass0262`（547,662 B，18 方法）、`RestoredClass2064`（215,301 B，36 方法）、`RestoredClass2180`（995,701 B，37 方法）、`mcyuvitsf`（930,943 B，61 方法）→ `work/deobf/cfr_timeouts_out/zeroday`；已复制到 `work/deobf/cfr_stub_out/zeroday` 作为本轮 rem 输入。`PgrsGnhduo`、`wozrbir` 仍无输出。
+- 在 2,557 stub 树（`restore_try18`）上运行 `restore_apply.py src\main\java\zeroday work\deobf\cfr_stub_out work\deobf\restore_try19 work\deobf\restore_try19_report.json --allow-crypto --cfr-blocks`：`stub_methods=2557`、`restored=476`、`type_only_match=1836`、`cfr_unstructured=1310`、`no_candidate=464`、`remap_failed_body=275`、`no_remap_file=24`、`keyword_call_fixed=141`、`ambiguous=5`、`invalid_raw_param=3`、`slot_alias_fixed=2`、`crypto_wrapped=1`。
+
+### 63.2 方法级回退
+
+- `restore_revert.py` 共 24 轮（`work/deobf/restore_try19_build..build24`），逐轮错误/文件/回退方法：100/39/43、3,301/193/302、3/1/1、4/1/1、1/1/1、1/1/1、1/1/1、5/1/1、1/1/1、1/1/1、1/1/1、1/1/1、1/1/1、16/1/5、7/1/1、1/1/1、1/1/1、2/1/0（整文件 1）、1/1/1、1/1/1、1/1/1、4/1/2、2/1/2、0；总错误 3,457。
+- 首轮 100 errors / 39 文件：`'catch' without 'try'` 70、`illegal start of expression` 22、`not a statement` 4、`';' expected` 4；次轮 3,301 errors / 193 文件：`String cannot be converted to Lookup` 2,288、`int→boolean` 425、`cannot find symbol` 249、`int→char` 140、`boolean→int` 71。后段单文件错误含 `code too large` + `too many constants`（第 18 轮）、`IOException is never thrown` ×4（第 22 轮）、`variable clazz2 might not have been initialized` ×2（第 23 轮）等。
+- 回退 **382 候选方法**（371 方法级 + 1 个整文件回退）；保留 **94 方法 / 33 文件**，其中 `bthfDnFyiEs2XAqKBBxOrEvbEOu` 14、`iekfwgtfyplv` 11、`KaKNDHzPeDmRB` 10、`RestoredClass2225` 7、`zkkaNn91wTyAlN9` 7、`RfmU678d7`/`updpxhqdyk`/`uuignskecotbrhpcxpctpzcpbwg`/`wptrzxntvayav` 各 3、其余 1–2 个/文件。**stub 2,557 → 2,463（-94；累计 5,651→2,463，-3,188）**。同步 `restore_try19` → `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore11/`。
+
+### 63.3 最终树校验与交付
+
+- 最终：**3,977 `.java` / 70,692,549 B / agg SHA-256 `03d63f7e748d4898f6d4ef269a6e6e307d6a3f25d273d39aec9c3231df8a35dd`**（`work/deobf/rd/manifest-final19-name0.txt`）；`verify_restored.py`（JDK25 + `work/B03/launch-template-g.txt`）**rc 0 / 98.2 s / errors 0 / 3,977 files**（`work/deobf/rd/final21_verify.txt`）；`build.ps1 -Javac <JDK25>` → **build OK**（7 条 warning）、**6,613** `.class`、jar **25,506,466 B** SHA-256 `3BF3FE6AED15650AACDAC2EFAA9F2440A1AA9A346B74267577010AEF1723EECB`（`work/deobf/rd/final21_build.log`）；`src` 与 `build/zeroday-src` 源码逐文件一致。
+- 交付 zip（忽略）：`work/deliverables/d01-src-current.zip` 15,545,709 B SHA-256 `45992f8156688b716477d6a280d574cb0013e5d9f14f9b5de0e9e34511f17fb3`（3,977 java + `manifest-final19-name0.txt` + `verify_restored.txt`）。
+
+### 63.4 下一步（第 21 轮准备：CFR `static {}` 恢复 `$vfClinit$`）
+
+- 试跑 `restore_clinit.py src\main\java\zeroday work\deobf\cfr_stub_out work\deobf\restore_try20 work\deobf\restore_try20_report.json`：`vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`、`keyword_call_fixed=1`、`no_remap_file=1`——**尚未 verify，未同步**；`restore_try20` 需用 `restore_revert.py` 或整文件回退校验（静态块错误无法映射到方法体时会整文件回退）。
+- 仍 **2,463 stub**、17 占位、20 native；`cfr_unstructured=1,310`、`remap_failed_body=275`、`no_candidate=464`、`no_remap_file=24`、`ambiguous=5`、`invalid_raw_param=3`；`PgrsGnhduo`、`wozrbir` 仍无 CFR 输出；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 63.5 Git 提交摘要
+
+- 提交：`待填` — `D01: merge CFR timeout outputs and restore 94 methods`（更新 `docs/deobfuscation.md` §30、`docs/evidence-index.md` `EV-D01-077…078`、`tools/README.md`、`STATUS.md`、本报告 §63；本轮未改工具脚本）。
+- 本 §63.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `0f9e0ee`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。

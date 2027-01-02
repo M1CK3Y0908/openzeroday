@@ -635,3 +635,20 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 29.3 下一步
 
 - CFR 侧：`cfr_unstructured=1,401`（`void varN_N;` 810、`** GOTO` 约 525）、`remap_failed_body=271`、`no_candidate=464`（`$vfClinit$` 388、absent 68、仅参数数不同 8）；6 个 CFR 超时类已有 4 个产出（`RestoredClass0262/2064/2180`、`mcyuvitsf`）待并入 `cfr_stub_out`；`PgrsGnhduo`、`wozrbir` 未产出。用 `restore_revert.py` 重跑 Vineflower/CFR 候选，并用 CFR `static {}` 块尝试恢复 `$vfClinit$`。
+
+## 30. 2027-01-02：完整源码续做——CFR 超时类并入 + 方法级回退恢复 94 个方法（stub 2,463）
+
+### 30.1 CFR 超时类与回退
+
+- 6 个 CFR 单类超时类（`-Xmx5g`、420 s）重跑，4 个产出（`RestoredClass0262` 18 方法、`RestoredClass2064` 36、`RestoredClass2180` 37、`mcyuvitsf` 61）并入 `cfr_stub_out`；`PgrsGnhduo`、`wozrbir` 无输出。
+- `restore_apply.py ... work\deobf\cfr_stub_out ... --allow-crypto --cfr-blocks` 在 2,557 stub 树：`restored=476`、`type_only_match=1836`、`cfr_unstructured=1310`、`no_candidate=464`、`remap_failed_body=275`、`no_remap_file=24`、`keyword_call_fixed=141`、`ambiguous=5`、`invalid_raw_param=3`、`slot_alias_fixed=2`、`crypto_wrapped=1`。
+- `restore_revert.py` 24 轮 verify（总错误 3,457；首轮 100 errors/39 文件，次轮 3,301 errors/193 文件 String→Lookup 2,288 等，后段单文件 code too large/IOException/未初始化等），回退 382 候选（371 方法级 + 1 整文件），保留 **94 方法 / 33 文件**（`bthfDnFyiEs2XAqKBBxOrEvbEOu` 14、`iekfwgtfyplv` 11、`KaKNDHzPeDmRB` 10 等）；**stub 2,557 → 2,463（-94；累计 -3,188）**；检查点 `work/deobf/d01-rd-before-stub-restore11/`。
+
+### 30.2 最终树
+
+- **3,977 `.java` / 70,692,549 B / agg `03d63f7e748d4898f6d4ef269a6e6e307d6a3f25d273d39aec9c3231df8a35dd`**（`manifest-final19-name0.txt`）；`verify_restored` **rc0 / 98.2 s / errors 0 / 3,977 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,506,466 B** SHA-256 `3BF3FE6AED15650AACDAC2EFAA9F2440A1AA9A346B74267577010AEF1723EECB`；交付 zip 15,545,709 B SHA-256 `45992f8156688b716477d6a280d574cb0013e5d9f14f9b5de0e9e34511f17fb3`。
+- 仍 **2,463 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 30.3 下一步
+
+- 第 21 轮准备：`restore_clinit.py ... work\deobf\cfr_stub_out work\deobf\restore_try20` 试跑 `vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`、`no_remap_file=1`（未 verify/未同步）；随后用 `restore_revert.py` 做方法级/整文件回退校验。
