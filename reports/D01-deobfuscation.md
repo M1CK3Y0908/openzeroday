@@ -1337,5 +1337,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 61.5 Git 提交摘要
 
-- 提交：`待填` — `D01: allow CFR block-label bodies and restore 14 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr-blocks`，更新 `docs/deobfuscation.md` §28、`docs/evidence-index.md` `EV-D01-073…074`、`tools/README.md`、`STATUS.md`、本报告 §61）。
-- 本 §61.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `60b9452`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+- 提交：`37241ef` — `D01: allow CFR block-label bodies and restore 14 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr-blocks`，更新 `docs/deobfuscation.md` §28、`docs/evidence-index.md` `EV-D01-073…074`、`tools/README.md`、`STATUS.md`、本报告 §61）。
+- 推送时首次出现 `fatal: unable to access ... schannel: failed to receive handshake, SSL/TLS connection failed`，重试 1 次成功（`60b9452..37241ef`）。本 §61.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `60b9452`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
