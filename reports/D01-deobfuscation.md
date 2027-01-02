@@ -1245,5 +1245,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 58.5 Git 提交摘要
 
-- 提交：`待填` — `D01: restore crypto helper method bodies via try/catch wrapping`（修改 `tools/deobf/restore_apply.py` 新增 `--allow-crypto`，更新 `docs/deobfuscation.md` §25、`docs/evidence-index.md` `EV-D01-067…068`、`tools/README.md`、`STATUS.md`、本报告 §58）。
+- 提交：`7b26fea` — `D01: restore crypto helper method bodies via try/catch wrapping`（修改 `tools/deobf/restore_apply.py` 新增 `--allow-crypto`，更新 `docs/deobfuscation.md` §25、`docs/evidence-index.md` `EV-D01-067…068`、`tools/README.md`、`STATUS.md`、本报告 §58）。
 - 本 §58.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `015835b`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
