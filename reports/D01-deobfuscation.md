@@ -1305,5 +1305,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 60.5 Git 提交摘要
 
-- 提交：`待填` — `D01: filter CFR pseudo syntax and restore 16 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr`，更新 `docs/deobfuscation.md` §27、`docs/evidence-index.md` `EV-D01-071…072`、`tools/README.md`、`STATUS.md`、本报告 §60）。
+- 提交：`847b37b` — `D01: filter CFR pseudo syntax and restore 16 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr`，更新 `docs/deobfuscation.md` §27、`docs/evidence-index.md` `EV-D01-071…072`、`tools/README.md`、`STATUS.md`、本报告 §60）。
 - 本 §60.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `07e345c`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
