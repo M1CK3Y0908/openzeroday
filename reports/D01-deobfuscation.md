@@ -1421,5 +1421,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 64.4 Git 提交摘要
 
-- 提交：`待填` — `D01: record CFR clinit and alternative decompiler negative results`（更新 `docs/deobfuscation.md` §31、`docs/evidence-index.md` `EV-D01-079`、`tools/README.md`、`STATUS.md`、本报告 §64；无源码/工具代码改动）。
+- 提交：`ca5eb71` — `D01: record CFR clinit and alternative decompiler negative results`（更新 `docs/deobfuscation.md` §31、`docs/evidence-index.md` `EV-D01-079`、`tools/README.md`、`STATUS.md`、本报告 §64；无源码/工具代码改动）。
 - 本 §64.4 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；既有提交（至 `eaea790`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
