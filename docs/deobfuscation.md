@@ -652,3 +652,10 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 30.3 下一步
 
 - 第 21 轮准备：`restore_clinit.py ... work\deobf\cfr_stub_out work\deobf\restore_try20` 试跑 `vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`、`no_remap_file=1`（未 verify/未同步）；随后用 `restore_revert.py` 做方法级/整文件回退校验。
+
+## 31. 2027-01-02：完整源码续做——第 21 轮无新增（CFR static 块 / 替代反编译器 / CFR 选项负面结果；stub 2,463）
+
+- CFR `static {}` 尝试：`restore_clinit.py ... work\deobf\cfr_stub_out work\deobf\restore_try20` → `vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`；`restore_revert.py` 5 轮（10,102 errors/242 文件 → 425 errors/135 文件 → 1 → 1 → 0）全部整文件回退，**0 保留**。原因是 CFR 静态块含清理残留纯表达式语句（`false ^ true;`、`0 - 0;`、`v2 = v2;`）与未声明名字（`var9`、`v0`、`var1_1`、`var2_2`）。
+- CFR 选项（`--forcetopsort`、`--forcetopsortaggress`、`--aexagg`、`--antiobf`）对 `DviyBoNAT3IaRIyDR` 的 `** GOTO`/`void var` 数量无改善（25/29 左右）；Procyon 0.6.0 对 `lhiyeuilsueyiptmh` 仅产出 246 个 indy 辅助类、无目标方法；JD-Core 1.3.0-RC-1 抛 `ClassCastException` 无输出；Vineflower 1.12.0 单类 `parsing failure!`。
+- 重跑 Vineflower 候选（`restore_try21`：`restored=457`）15 轮回退后 0 保留（平台）。
+- 剩余 2,463 = `$vfClinit$` 389 + 其他 2,074（vine=failed & cfr void 523 / goto 375 / block 272 / failed 249；vine=ok 但编译失败 482；无输出 77 等）；树未变（同 `manifest-final19-name0.txt`，`03d63f7e…35dd`）；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。

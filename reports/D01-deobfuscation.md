@@ -1396,3 +1396,30 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`3303a50` — `D01: merge CFR timeout outputs and restore 94 methods`（更新 `docs/deobfuscation.md` §30、`docs/evidence-index.md` `EV-D01-077…078`、`tools/README.md`、`STATUS.md`、本报告 §63；本轮未改工具脚本）。
 - 本 §63.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `0f9e0ee`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 64. 2027-01-02：完整源码续做——第 21 轮无新增（CFR static 块 / 替代反编译器 / CFR 选项均未产出可编译方法；stub 维持 2,463）
+
+### 64.1 CFR `static {}` 恢复 `$vfClinit$` 尝试（失败，0 保留）
+
+- `restore_clinit.py src\main\java\zeroday work\deobf\cfr_stub_out work\deobf\restore_try20 work\deobf\restore_try20_report.json`：`vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`、`keyword_call_fixed=1`、`no_remap_file=1`。
+- 用 `restore_revert.py` 校验：`build1` **10,102 errors / 242 文件**（`not a statement` 6,282、`illegal start of expression` 3,734、`';' expected` 69、`)' expected` 17）→ 242 文件整文件回退；`build2` **425 errors / 135 文件**（`cannot find symbol` 150、`enum classes may not be instantiated` 87、`int cannot be converted to boolean` 85、`cannot assign a value to static final variable` 35+33+19、`String cannot be converted to Lookup` 11 等）→ 135 文件回退；`build3` 1 文件（`initializer must be able to complete normally` + `unreachable statement`）、`build4` 1 文件（同类）→ 回退；`build5` rc0。**379 个候选全部被回退，0 保留**；stub 仍 **2,463**。
+- 原因（`work/deobf/cfr_stub_out/zeroday/AbjwjIZJV3c78ysEoBJ6d$FTt7Q9r1X06urLY.java` 等样例）：CFR 静态块内含清理残留的纯表达式语句（`false ^ true;`、`0 - 0;`、`359 + 1224;`、`v2 = v2;`）和使用未声明名字（`var9`、`v0`、`var1_1`、`var2_2`）的伪代码，无法直接编译。
+
+### 64.2 替代反编译器与 CFR 选项测试（均无改善）
+
+- **CFR 选项**（单类 `DviyBoNAT3IaRIyDR`，`-Xmx3g`、`--hidebridgemethods false`、约 29–32 s）：base `goto 25 / void var 29 / failed 0`（364,928 B）；`--forcetopsort true` `goto 26 / void 29 / failed 5`（345,142 B）；`--forcetopsortaggress true` 与 base 相同；`--aexagg true --forcetopsortaggress true` `goto 25 / void 29 / failed 0`（364,832 B）；`--antiobf true` `goto 25 / void 29 / failed 0`（356,123 B）。另 `--antiobf true` 对 `KaKNDHzPeDmRB`（74 stub）分类与默认完全相同（ok 6 / void 53 / block 2 / failed 13）。
+- **Procyon 0.6.0**：`lhiyeuilsueyiptmh` 单类输出 449,730 B，但生成 246 个 `ProcyonInvokeDynamicHelper_N` 嵌套类，目标方法（`restoredMethodSecond03449` 等）未出现；4 个测试类输出仅含空壳/辅助类，不可用。
+- **JD-Core 1.3.0-RC-1**（`work/tools/jdcli/jd-cli.jar`）：`lhiyeuilsueyiptmh` 抛 `ClassCastException: PrimitiveLocalVariable cannot be cast to ObjectLocalVariable`（LocalVariableSet.update）；对 `adcnohwjmmfngwsesjrgynvpnsmtw`、`RestoredClass0267`、`KaKNDHzPeDmRB` 同样无输出（0 class written）。
+- **Vineflower 1.12.0**：单类 `lhiyeuilsueyiptmh` 报 `Method restoredMethodSecond03449 ... couldn't be decompiled: RuntimeException: parsing failure!`。
+
+### 64.3 重复迭代与剩余结构
+
+- 在当前 2,463 stub 树上重跑 `restore_apply.py ... vine_partial4 ... --allow-crypto`（`restore_try21_report.json`）：`restored=457`、`type_only_match=1746`、`remap_failed_body=1442`、`slot_alias_fixed=533`、`no_candidate=492`、`keyword_call_fixed=213`、`generic_call_fixed=151`、`no_remap_file=42`、`lambda_param_fixed=27`、`invalid_raw_param=25`、`ambiguous=5`、`crypto_wrapped=1`；`restore_revert.py` 15 轮（50/4,944/1/19/12/1/7/5/5/2/4/5/1/1/0 errors，回退 457 方法）→ **0 保留**（确定性平台）。
+- 剩余 2,463 stub 的构成：`$vfClinit$` **389**；其余 **2,074** 中按 (Vineflower, CFR) 体分类：vine=failed & cfr=void 523、cfr=goto 375、cfr=block 272、cfr=failed 249；vine=ok 482（但编译不过）；双方无输出/无候选 77 等。`PgrsGnhduo`、`wozrbir` 两个 CFR 单类超时类最终无输出（`work/deobf/cfr_timeouts/*.log` 为空）。
+- 树未变：仍 3,977 `.java` / 70,692,549 B / agg `03d63f7e748d4898f6d4ef269a6e6e307d6a3f25d273d39aec9c3231df8a35dd`（同 `manifest-final19-name0.txt`）；**2,463 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。本轮无 src 同步、无构建。
+- 后续可行方向（尚未实现）：(a) 对 482 个 Vineflower 有体但编译失败的方法做系统性修复（未声明 `varNN` 伪局部变量、`(boolean)(int)` 等类型伪转换、`String→Object[]`、参数名替换残留）；(b) 为 CFR `** GOTO` 输出写结构化后处理器；(c) 手工重写关键方法并逐个验证。都不属于本轮。
+
+### 64.4 Git 提交摘要
+
+- 提交：`待填` — `D01: record CFR clinit and alternative decompiler negative results`（更新 `docs/deobfuscation.md` §31、`docs/evidence-index.md` `EV-D01-079`、`tools/README.md`、`STATUS.md`、本报告 §64；无源码/工具代码改动）。
+- 本 §64.4 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；既有提交（至 `eaea790`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。

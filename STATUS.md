@@ -102,6 +102,13 @@
 - 最终：**3,977 `.java` / 70,692,549 B / agg `03d63f7e…35dd`**（`manifest-final19-name0.txt`）；`verify_restored` **rc0 / 98.2 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,506,466 B** SHA-256 `3BF3FE6A…EECB`；交付 zip 15,545,709 B SHA-256 `45992f81…17fb3`。仍 **2,463 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §63、`EV-D01-077…078`。
 - 第 21 轮准备：`restore_clinit.py` 用 `cfr_stub_out` 的 `static {}` 试跑 `vfclinit_stubs=389`、`restored=379`（`restore_try20`，未 verify/未同步）。
 
+
+### 第 21 轮（2027-01-02）：无新增（负面结果记录；stub 维持 2,463）
+
+- CFR `static {}` 恢复 `$vfClinit$` 尝试：`restore_clinit.py ... cfr_stub_out ... restore_try20` → `vfclinit_stubs=389`、`restored=379`、`return_to_break=138`、`inline_site_missing=9`；`restore_revert.py` 5 轮全部整文件回退（10,102 errors/242 文件 not a statement 6,282/illegal start 3,734；425 errors/135 文件 cannot find symbol 150/enum 87/int→boolean 85/static final 87；再 1、1 文件），**0 保留**。CFR 静态块含 `false ^ true;`、`0 - 0;`、`v2 = v2;` 残留与未声明 `var9`/`v0`/`var1_1`。
+- CFR 选项 `--forcetopsort`/`--forcetopsortaggress`/`--aexagg`/`--antiobf` 对 `DviyBoNAT3IaRIyDR` 的 goto/void 数量无改善；Procyon 0.6.0 无目标方法（仅 246 个 indy 辅助类）；JD-Core 1.3.0-RC-1 `ClassCastException` 无输出；Vineflower 1.12.0 单类 `parsing failure!`；`PgrsGnhduo`、`wozrbir` CFR 最终无输出。
+- 在 2,463 stub 树重跑 Vineflower 候选（`restored=457`）15 轮回退后 0 保留（平台）。剩余 2,463 = `$vfClinit$` 389 + 其他 2,074（vine=failed & cfr void 523/goto 375/block 272/failed 249；vine=ok 但编译失败 482；无输出 77 等）。树未变（同 `manifest-final19-name0.txt`，`03d63f7e…35dd`）；无 src 同步/构建；B03 未满足；D01 `IN_PROGRESS`。详见报告 §64、`EV-D01-079`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。
