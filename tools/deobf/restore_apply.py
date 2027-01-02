@@ -16,7 +16,8 @@ def main():
         edits = []
         if stubs:
             rp = remroot / 'zeroday' / p.name
-            rm = scan(rp.read_text(encoding='utf-8', errors='ignore')) if rp.exists() else []
+            rtext_ref = rp.read_text(encoding='utf-8', errors='ignore') if rp.exists() else ''
+            rm = scan(rtext_ref) if rtext_ref else []
             for st in stubs:
                 stats['stub_methods'] += 1
                 if not rp.exists(): stats['no_remap_file'] += 1; continue
@@ -24,6 +25,13 @@ def main():
                 if not cands: stats['no_candidate'] += 1; continue
                 exact = [x for x in cands if x['params'] == st['params']]
                 if exact: cands = exact
+                else:
+                    def ptypes(ps):
+                        return [re.sub(r'\s+\S+$', '', x).strip() for x in ps]
+                    exact_t = [x for x in cands if ptypes(x['params']) == ptypes(st['params'])]
+                    if exact_t:
+                        cands = exact_t
+                        stats['type_only_match'] += 1
                 if len(cands) > 1: stats['ambiguous'] += 1; continue
                 rb = cands[0]['body']
                 if 'Couldn\'t be decompiled' in rb or 'couldn\'t be decompiled' in rb: stats['remap_failed_body'] += 1; continue
@@ -36,6 +44,16 @@ def main():
                 rawp = cands[0].get('param_names') or []
                 curp = st.get('param_names') or []
                 if len(rawp) == len(curp):
+                    hdr = rtext_ref[cands[0]['start']:cands[0]['body_start']]
+                    hdr_clean = re.sub(r'/\*.*?\*/', ' ', hdr, flags=re.S)
+                    hdr_clean = re.sub(r'//[^\n]*', ' ', hdr_clean)
+                    is_static = bool(re.search(r'\bstatic\b', hdr_clean))
+                    slot = 0 if is_static else 1
+                    slotvars = []
+                    for pp in cands[0]['params']:
+                        ty = re.sub(r'\s+\S+$', '', pp).strip()
+                        slotvars.append('var%d' % slot)
+                        slot += 2 if ty in ('long', 'double') else 1
                     # Vineflower sanitizes invalid LVT names (e.g. "1") to
                     # varN and leaves "varN/* $VF was: 1 */" in the body while
                     # the header may still show the original name. Build alias map.
@@ -43,7 +61,7 @@ def main():
                     for mm in re.finditer(r'([A-Za-z_$][\w$]*)\s*/\*\s*\$VF was:\s*([^*]+?)\s*\*/', rb):
                         aliases.setdefault(mm.group(2).strip(), []).append(mm.group(1))
                     ok_params = True
-                    for a, b in zip(rawp, curp):
+                    for pidx, (a, b) in enumerate(zip(rawp, curp)):
                         if not (a and b and a != b):
                             continue
                         if re.fullmatch(r'[A-Za-z_$][\w$]*', a):
@@ -59,6 +77,9 @@ def main():
                             cands_alias = list(dict.fromkeys(cands_alias))
                             if len(cands_alias) == 1:
                                 rb = re.sub(r'(?<![\w$])' + re.escape(cands_alias[0]) + r'(?![\w$])', b, rb)
+                            elif re.search(r'(?<![\w$])' + re.escape(slotvars[pidx]) + r'(?![\w$])', rb):
+                                rb = re.sub(r'(?<![\w$])' + re.escape(slotvars[pidx]) + r'(?![\w$])', b, rb)
+                                stats['slot_alias_fixed'] += 1
                             else:
                                 stats['invalid_raw_param'] += 1
                                 ok_params = False

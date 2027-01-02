@@ -1247,3 +1247,34 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`7b26fea` — `D01: restore crypto helper method bodies via try/catch wrapping`（修改 `tools/deobf/restore_apply.py` 新增 `--allow-crypto`，更新 `docs/deobfuscation.md` §25、`docs/evidence-index.md` `EV-D01-067…068`、`tools/README.md`、`STATUS.md`、本报告 §58）。
 - 本 §58.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `015835b`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 59. 2027-01-02：完整源码续做——参数类型/槽位别名匹配恢复 28 个方法（stub 2,689）；CFR 分块反编译工具
+
+### 59.1 `restore_apply.py` 匹配增强
+
+- 参数列表不完全相等时新增“忽略参数名、只比较参数类型列表”的回退匹配（`type_only_match=1,945`）。
+- 数值/关键字形式的原始参数名（Vineflower 输出 `varN`）新增 JVM 槽位推算别名：按 header 是否 `static` 决定起始槽（实例 1 / 静态 0），`long`/`double` 占 2 槽，依次生成 `var0, var1, ...`；当 `$VF was` 别名不唯一或缺失、且 body 中确实出现该槽位名时，将其替换为当前 `methodParamN`（`slot_alias_fixed=587`），否则仍记 `invalid_raw_param=34`。
+- 在 2,717 stub 树（`vine_partial4` + `--allow-crypto`）运行：`work/deobf/restore_try14_report.json` → `stub_methods=2717`、`restored=637`、`type_only_match=1945`、`slot_alias_fixed=587`、`keyword_call_fixed=233`、`generic_call_fixed=164`、`crypto_wrapped=95`、`lambda_param_fixed=27`、`remap_failed_body=1505`、`no_candidate=494`、`no_remap_file=42`、`invalid_raw_param=34`、`ambiguous=5`。
+
+### 59.2 校验与逐文件回退
+
+- 首轮 verify（`restore_try14_build`）：**52 errors / 16 文件**——`'(' or '[' expected` 19、`<identifier> expected` 19（Vineflower `Unable to resugar constructor`：`DviyBoNAT3IaRIyDR`、`RestoredClass0160/0380/0741/0816/0856/0945/1386/1628/2084/2272`、`cpognynhqtxgeebfxekflyuhetifzfzv`、`svnnneekrfpdeayjxu`、`yPlo7iy`、`zdhsplamoravaaap`；以及 `RestoredClass0933` 的数字 lambda）、`';' expected` 4、hex 3 等；16 文件回退。
+- 次轮（`restore_try14_build1`）：**4,966 errors / 313 文件**（`cannot find symbol` 3,255、`int cannot be converted to boolean` 670、`boolean cannot be converted to int` 328、`int cannot be dereferenced` 72、`String cannot be converted to Object[]` 51、`boolean cannot be converted to byte` 36、`incomparable types` 30、`Random cannot be converted to KaKNDHzPeDmRB` 27、`cannot reference this before supertype constructor` 25 等）；313 文件回退。
+- 之后 5 轮各 1 文件回退：`restore_try14_build2`（`...1624`：IOException never thrown + unreported Exception）、`build3`（`...Gnhduo`：unreported Throwable ×5）、`build4`（`...0027`）、`build5`（`...mtw`：InterruptedException never thrown）、`build6`（`...2606`）；`build7` 最终 **rc 0 / 66.4 s / errors 0 / 3,977 files**。
+- 合计回退 **334 文件 / 609 候选方法**（637 − 28）；保留 **28 方法 / 28 文件**：`RestoredClass0523/0846/0847/1004/1137/1163/1237/1271/1837/1839/1844/1902/2055/2058/2063/2122/2263/2276/2484/2507/2517/2518/2651`、`awxdeotcq`、`isckltbpjdy`、`rppnzi`、`slxkpmyeierjssegyd`、`veuvbgpukdrv`；**stub 2,717 → 2,689（-28；累计 5,651→2,689，-2,962）**。检查点 `work/deobf/d01-rd-before-stub-restore7/`。
+
+### 59.3 最终树校验与交付
+
+- 最终：**3,977 `.java` / 70,261,962 B / agg SHA-256 `e6f071318a62ddb5bc6b6982a08ea06394d498ab018020699a644e1e1ca22756`**（`work/deobf/rd/manifest-final15-name0.txt`）；`verify_restored.py`（JDK25 + `work/B03/launch-template-g.txt`）**rc 0 / 85.4 s / errors 0 / 3,977 files**（`work/deobf/rd/final17_verify.txt`）；`build.ps1 -Javac <JDK25>` → **build OK**（6 条 removal warning）、**6,613** `.class`、jar **25,393,168 B** SHA-256 `7C199FF6DFB0DEC638E4C1DC965B7DFFDF69B0DF6E099DDA0E6A1EBFF7A21173`（`work/deobf/rd/final17_build.log`）；`src` 与 `build/zeroday-src` 源码树逐文件一致。
+- 交付 zip（忽略）：`work/deliverables/d01-src-current.zip` 15,446,030 B SHA-256 `a87e49ce7ac9f5fcec0f1484fa0b5a21a77581f47e05c675cf76a56f3f5fd233`（3,977 java + `manifest-final15-name0.txt` + `verify_restored.txt`）。
+
+### 59.4 CFR 分块反编译工具与试跑（供下一轮）
+
+- 新增 `tools/deobf/restore_chunk_cfr.py`：从 `ZeroDay-currentnames2.jar` 抽取剩余 stub 类，按 40 类/块写入子集 jar，用 CFR 0.152（JDK25 `-Xmx2g`、`--extraclasspath ZeroDay-currentnames2.jar`、`--hidebridgemethods false`——不加该参数时 CFR 只输出 7 个方法/38 KB、timeout 150 s、6 并发）反编译到 `work/deobf/cfr_stub_out/zeroday`；超时块二分、单类超时跳过。
+- 运行结果（`work/deobf/cfr_chunks.log`）：`chunks 69 ok 63 files 1128 bad 6`，6 个单类超时（`PgrsGnhduo`、`RestoredClass0262`、`RestoredClass2180`、`RestoredClass2064`、`mcyuvitsf`、`wozrbir`），总耗时 2,229.4 s；连同此前整子集运行的遗留输出共 **1,278 个 `.java`**。
+- 试跑 `restore_apply.py work\deobf\restore_try14 work\deobf\cfr_stub_out work\deobf\restore_try15 ... --allow-crypto`（`restore_try15_report.json`）：`stub_methods=2689`、`restored=1626`、`keyword_call_fixed=531`、`crypto_wrapped=116`、`invalid_raw_param=557`、`slot_alias_fixed=91`、`no_remap_file=37`、`lambda_param_fixed=3`、`no_candidate=464`、`ambiguous=5`；verify **rc 1 / 60.9 s / 5,317 errors**（`illegal start of expression` 3,033、`';' expected` 1,253、`not a statement` 541、`'catch' without 'try'` 450 等；首个坏文件 `BZxPnvScmuaTzXxjvawegnsb.java:175`）。原因：CFR 在无法结构化时输出 `** GOTO lblNN`、`break blockNN;`、`catch` 不在 try 内、`void varN_N;` 声明等非 Java 文本。**try15 未合入 `src`**；下一轮需在 `restore_apply.py` 加过滤（如 `--cfr`，跳过上述 body）后再走 verify/回退。
+
+### 59.5 Git 提交摘要
+
+- 提交：`待填` — `D01: restore 28 methods via type/slot matching and add CFR chunk tool`（修改 `tools/deobf/restore_apply.py`，新增 `tools/deobf/restore_chunk_cfr.py`，更新 `docs/deobfuscation.md` §26、`docs/evidence-index.md` `EV-D01-069…070`、`tools/README.md`、`STATUS.md`、本报告 §59）。
+- 本 §59.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `7b79ede`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。

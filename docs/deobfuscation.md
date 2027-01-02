@@ -569,3 +569,20 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 25.3 下一步
 
 - `remap_failed_body=1,379`（CFR/Procyon 局部补）、`no_candidate=494`、`invalid_raw_param=327`、`ambiguous=163`、`no_remap_file=42`；批次 5/6 回退文件（350 + 146）仍为 stub；10 超时类、17 占位、20 native。
+
+## 26. 2027-01-02：完整源码续做——参数类型/槽位别名匹配恢复 28 个方法（stub 2,689）
+
+### 26.1 匹配增强与回退
+
+- `restore_apply.py`：参数列表不等时改比“参数类型列表”忽略名字（`type_only_match=1945`）；原始参数名为 `varN` 时按 JVM 槽位推算（static 0 / 实例 1，long/double 占 2 槽）替换为 `methodParamN`（`slot_alias_fixed=587`，否则 `invalid_raw_param=34`）。在 2,717 stub 树上：`restored=637`、`keyword_call_fixed=233`、`generic_call_fixed=164`、`crypto_wrapped=95`、`lambda_param_fixed=27`、`remap_failed_body=1505`、`no_candidate=494`、`no_remap_file=42`、`ambiguous=5`。
+- verify 逐轮回退：首轮 52 errors / 16 文件（12 文件 `Unable to resugar constructor`、`RestoredClass0933` 数字 lambda 等）；次轮 4,966 errors / 313 文件（cannot find symbol 3,255、int↔boolean 998、dereference 91 等）；再 5 个单文件（`...1624`、`...Gnhduo`、`...0027`、`...mtw`、`...2606`）。合计回退 **334 文件 / 609 候选方法**，保留 **28 方法 / 28 文件**（22 个 `RestoredClass*` + `awxdeotcq`、`isckltbpjdy`、`rppnzi`、`slxkpmyeierjssegyd`、`veuvbgpukdrv`）；**stub 2,717 → 2,689（-28；累计 -2,962）**；检查点 `work/deobf/d01-rd-before-stub-restore7/`。
+
+### 26.2 最终树
+
+- **3,977 `.java` / 70,261,962 B / agg `e6f071318a62ddb5bc6b6982a08ea06394d498ab018020699a644e1e1ca22756`**（`manifest-final15-name0.txt`）；`verify_restored` **rc0 / 85.4 s / errors 0 / 3,977 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,393,168 B** SHA-256 `7C199FF6DFB0DEC638E4C1DC965B7DFFDF69B0DF6E099DDA0E6A1EBFF7A21173`；交付 zip 15,446,030 B SHA-256 `a87e49ce7ac9f5fcec0f1484fa0b5a21a77581f47e05c675cf76a56f3f5fd233`。
+- 仍 **2,689 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 26.3 下一步
+
+- 新增 `tools/deobf/restore_chunk_cfr.py` 已把剩余 stub 类用 CFR 0.152 分块反编译（69 块 / 63 ok / 6 单类超时 `PgrsGnhduo`、`RestoredClass0262/2064/2180`、`mcyuvitsf`、`wozrbir`；总 2,229.4 s），输出 `work/deobf/cfr_stub_out/zeroday` 共 1,278 文件。试跑 `restore_try15`：`restored=1626` 但 verify rc1 / 5,317 errors（CFR 无法结构化时输出 `** GOTO lblNN`、try 外 `catch`、`void varN_N;` 等）——下轮给 `restore_apply.py` 加 CFR body 过滤后再校验回退。
+- 其余缺口：`remap_failed_body=1,505`、`no_candidate=494`、`invalid_raw_param=557`（try15 数）、`no_remap_file=37`、`ambiguous=5`；6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native；第 14/15 轮回退的 350 + 146 文件仍为 stub。
