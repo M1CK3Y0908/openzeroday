@@ -618,3 +618,20 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 28.3 下一步
 
 - `cfr_unstructured=1,401`：`void varN_N;` 形态 810 个（CFR 把 `MethodHandle`/`long`/数组局部变量声明为 void，改写类型风险高）；`** GOTO` 形态约 525 个需语句级重组。`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`；6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native；各轮回退文件仍为 stub。
+
+## 29. 2027-01-02：完整源码续做——方法级回退工具 + Vineflower 候选恢复 102 个方法（stub 2,557）
+
+### 29.1 `restore_revert.py` 与回退
+
+- 新增 `tools/deobf/restore_revert.py`：反复运行 `verify_restored.py`，按 javac `file:line: error:` 把错误行映射到最内层方法体，仅从 stub 树恢复该方法 body（name+params 匹配），无法映射时才整文件回退。
+- 在 2,659 stub 树 + `vine_partial4` 运行 `restore_apply.py ... --allow-crypto`：`restored=594`、`type_only_match=1909`、`remap_failed_body=1495`、`slot_alias_fixed=542`、`no_candidate=494`、`keyword_call_fixed=215`、`generic_call_fixed=153`、`crypto_wrapped=95`、`no_remap_file=42`、`invalid_raw_param=29`、`lambda_param_fixed=27`、`ambiguous=5`。
+- 15 轮 verify：50/4,950/1/26/20/3/14/5/16/2/4/5/1/1/0 errors，逐轮回退方法 16/408/1/19/12/3/14/5/8/1/1/2/1/1，整文件回退 0；合计回退 492 方法，保留 **102 方法 / 99 文件**；**stub 2,659 → 2,557（-102；累计 -3,094）**；检查点 `work/deobf/d01-rd-before-stub-restore10/`。
+
+### 29.2 最终树
+
+- **3,977 `.java` / 70,567,887 B / agg `af8cae1bc01b9f3098114b9cbde2bc2439efbce436ad1836e7e194d859302a83`**（`manifest-final18-name0.txt`）；`verify_restored` **rc0 / 77.5 s / errors 0 / 3,977 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,481,913 B** SHA-256 `842B5C4B68BDADFE72687A7F91EE90C4DB5BC88B29CD040648605C9B8316441E`；交付 zip 15,525,194 B SHA-256 `9cb8a32ce9bae404581ecb45a66d21831cdee3a3c09a386ff2bded797bcf181d`。
+- 仍 **2,557 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 29.3 下一步
+
+- CFR 侧：`cfr_unstructured=1,401`（`void varN_N;` 810、`** GOTO` 约 525）、`remap_failed_body=271`、`no_candidate=464`（`$vfClinit$` 388、absent 68、仅参数数不同 8）；6 个 CFR 超时类已有 4 个产出（`RestoredClass0262/2064/2180`、`mcyuvitsf`）待并入 `cfr_stub_out`；`PgrsGnhduo`、`wozrbir` 未产出。用 `restore_revert.py` 重跑 Vineflower/CFR 候选，并用 CFR `static {}` 块尝试恢复 `$vfClinit$`。
