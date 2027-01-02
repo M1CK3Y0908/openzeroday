@@ -1366,5 +1366,5 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 ### 62.5 Git 提交摘要
 
-- 提交：`待填` — `D01: add method-level revert tool and restore 102 methods`（新增 `tools/deobf/restore_revert.py`，更新 `docs/deobfuscation.md` §29、`docs/evidence-index.md` `EV-D01-075…076`、`tools/README.md`、`STATUS.md`、本报告 §62）。
+- 提交：`ef5c630` — `D01: add method-level revert tool and restore 102 methods`（新增 `tools/deobf/restore_revert.py`，更新 `docs/deobfuscation.md` §29、`docs/evidence-index.md` `EV-D01-075…076`、`tools/README.md`、`STATUS.md`、本报告 §62）。
 - 本 §62.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `31093d1`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
