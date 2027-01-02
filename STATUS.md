@@ -71,6 +71,13 @@
 - 新增 `tools/deobf/restore_chunk_cfr.py`：CFR 0.152 分块（40 类/块、`--hidebridgemethods false`、150 s、6 并发）反编译剩余 stub 类 → `work/deobf/cfr_stub_out/zeroday` 共 1,278 文件（69 块/63 ok/6 单类超时：`PgrsGnhduo`、`RestoredClass0262/2064/2180`、`mcyuvitsf`、`wozrbir`；2,229.4 s）。试跑 `restore_try15`：`restored=1626` 但 verify rc1 / 5,317 errors（CFR 输出 `** GOTO lblNN`、try 外 `catch`、`void varN_N;`），未合入 src。
 - 最终：**3,977 `.java` / 70,261,962 B / agg `e6f07131…2756`**（`manifest-final15-name0.txt`）；`verify_restored` **rc0 / 85.4 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,393,168 B** SHA-256 `7C199FF6…1173`；交付 zip 15,446,030 B SHA-256 `a87e49ce…fd23`。仍 **2,689 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §59、`EV-D01-069…070`。
 
+
+### 第 17 轮（2027-01-02）：CFR 过滤后恢复 **16 个方法**（2,689 → 2,673；累计 -2,978）
+
+- `restore_apply.py` 新增 `--cfr`：跳过 CFR `failed to decompile`（`remap_failed_body=271`）与含 `** GOTO`/`break blockNN;`/`blockNN:`/`void varN_N;`/`cfr_ldc_` 的 body（`cfr_unstructured=1820`）；2,689 stub 树 + `cfr_stub_out`：`restored=92`、`type_only_match=1939`、`keyword_call_fixed=11`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`（`restore_try16_report.json`）。
+- verify 逐轮回退：首轮 701 errors/35 文件（String→Lookup 449、int→char lossy 134、int→boolean 53、cannot find symbol 9、重复变量等）；再 `RestoredClass0027`、`RestoredClass1963`（code too large）、`RestoredClass2606`；最终 **rc0 / 96.6 s / errors 0 / 3,977 files**。合计回退 38 文件/76 候选，保留 **16 方法/12 文件**；**stub 2,689 → 2,673**；检查点 `work/deobf/d01-rd-before-stub-restore8/`。
+- 最终：**3,977 `.java` / 70,273,620 B / agg `44e4a0f8…d0b8`**（`manifest-final16-name0.txt`）；`verify_restored` **rc0 / 96.6 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,396,477 B** SHA-256 `29F2BD79…3879`；交付 zip 15,448,472 B SHA-256 `2d2cdb5f…c13b`。仍 **2,673 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §60、`EV-D01-071…072`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。

@@ -586,3 +586,19 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 新增 `tools/deobf/restore_chunk_cfr.py` 已把剩余 stub 类用 CFR 0.152 分块反编译（69 块 / 63 ok / 6 单类超时 `PgrsGnhduo`、`RestoredClass0262/2064/2180`、`mcyuvitsf`、`wozrbir`；总 2,229.4 s），输出 `work/deobf/cfr_stub_out/zeroday` 共 1,278 文件。试跑 `restore_try15`：`restored=1626` 但 verify rc1 / 5,317 errors（CFR 无法结构化时输出 `** GOTO lblNN`、try 外 `catch`、`void varN_N;` 等）——下轮给 `restore_apply.py` 加 CFR body 过滤后再校验回退。
 - 其余缺口：`remap_failed_body=1,505`、`no_candidate=494`、`invalid_raw_param=557`（try15 数）、`no_remap_file=37`、`ambiguous=5`；6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native；第 14/15 轮回退的 350 + 146 文件仍为 stub。
+
+## 27. 2027-01-02：完整源码续做——CFR 过滤后恢复 16 个方法（stub 2,673）
+
+### 27.1 `--cfr` 过滤与回退
+
+- `restore_apply.py` 新增 `--cfr`：跳过 CFR `failed to decompile`（计入 `remap_failed_body`）与含 `** GOTO`、`break blockNN;`、行首 `blockNN:`、`void varN_N;`、`cfr_ldc_` 的 body（`cfr_unstructured`）。在 2,689 stub 树 + `cfr_stub_out` 上：`restored=92`、`cfr_unstructured=1820`、`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`keyword_call_fixed=11`、`ambiguous=5`、`type_only_match=1939`。
+- verify 逐轮回退：首轮 701 errors / 35 文件（String→Lookup 449、int→char lossy 134、int→boolean 53、cannot find symbol 9、重复变量等）；再 3 个单文件（`RestoredClass0027`、`RestoredClass1963` code too large、`RestoredClass2606`）；最终 **rc0 / 96.6 s / errors 0 / 3,977 files**。合计回退 **38 文件 / 76 候选**，保留 **16 方法 / 12 文件**；**stub 2,689 → 2,673（-16；累计 -2,978）**；检查点 `work/deobf/d01-rd-before-stub-restore8/`。
+
+### 27.2 最终树
+
+- **3,977 `.java` / 70,273,620 B / agg `44e4a0f873a150cfc3abf584493dacde5d7af46d6b21dcb0eabb0fc661a4d0b8`**（`manifest-final16-name0.txt`）；`verify_restored` **rc0 / 96.6 s / errors 0 / 3,977 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,396,477 B** SHA-256 `29F2BD793BC26D63712976C541C77AD077C26F9FC810308ADFBC0D1D2E913879`；交付 zip 15,448,472 B SHA-256 `2d2cdb5fec5a620490a8b976a580c60b2269a364b80c27aa88413834ab8ac13b`。
+- 仍 **2,673 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 27.3 下一步
+
+- CFR 输出中“仅块标签/`break blockNN;`”的 419 个 body 属合法 Java 语法，可让 `--cfr` 放宽为允许块标签（仍禁 `** GOTO`/`void` 声明）后校验回退；`void varN_N;` 形态（263 个仅此、613 个兼有块标签）需改写声明；`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`、6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native 待处理。

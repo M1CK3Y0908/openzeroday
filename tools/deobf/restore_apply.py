@@ -7,6 +7,7 @@ from restore_scan import scan
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     allow_crypto = '--allow-crypto' in sys.argv[1:]
+    cfr_mode = '--cfr' in sys.argv[1:]
     curroot = Path(args[0]); remroot = Path(args[1]); outroot = Path(args[2]); report_path = Path(args[3])
     outroot.mkdir(parents=True, exist_ok=True)
     stats = collections.Counter(); details = []
@@ -35,6 +36,16 @@ def main():
                 if len(cands) > 1: stats['ambiguous'] += 1; continue
                 rb = cands[0]['body']
                 if 'Couldn\'t be decompiled' in rb or 'couldn\'t be decompiled' in rb: stats['remap_failed_body'] += 1; continue
+                if cfr_mode:
+                    # CFR emits non-Java pseudo syntax when it cannot fully
+                    # structure a method (pseudo goto, raw blocks, void decls).
+                    if 'failed to decompile' in rb.lower():
+                        stats['remap_failed_body'] += 1; continue
+                    if ('** GOTO' in rb or 'cfr_ldc_' in rb
+                            or re.search(r'\bbreak\s+block\d+\s*;', rb)
+                            or re.search(r'(?m)^\s*block\d+\s*:', rb)
+                            or re.search(r'\bvoid\s+var\d+_\d+\s*;', rb)):
+                        stats['cfr_unstructured'] += 1; continue
                 if 'throw new RuntimeException("stub")' in rb: stats['remap_stub_body'] += 1; continue
                 is_crypto = bool(re.search(r'\b(Cipher|SecretKey|SecretKeyFactory|DESKeySpec|IvParameterSpec|MessageDigest)\b', rb))
                 if st['name'] == '$vfClinit$' or (is_crypto and not allow_crypto):
