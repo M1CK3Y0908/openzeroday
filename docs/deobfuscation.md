@@ -602,3 +602,19 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 27.3 下一步
 
 - CFR 输出中“仅块标签/`break blockNN;`”的 419 个 body 属合法 Java 语法，可让 `--cfr` 放宽为允许块标签（仍禁 `** GOTO`/`void` 声明）后校验回退；`void varN_N;` 形态（263 个仅此、613 个兼有块标签）需改写声明；`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`、6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native 待处理。
+
+## 28. 2027-01-02：完整源码续做——放宽 CFR 块标签 body 恢复 14 个方法（stub 2,659）
+
+### 28.1 `--cfr-blocks` 与回退
+
+- `restore_apply.py` 新增 `--cfr-blocks`：允许 CFR 的 `blockNN: { ... break blockNN; }` 合法 Java 标签块，仍拒绝 `** GOTO`、`void varN_N;`、`cfr_ldc_` 与 `failed to decompile`。在 2,673 stub 树 + `cfr_stub_out` 上：`restored=492`、`type_only_match=1932`、`cfr_unstructured=1401`、`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`keyword_call_fixed=145`、`ambiguous=5`、`invalid_raw_param=3`、`crypto_wrapped=2`、`slot_alias_fixed=2`。
+- verify 逐轮回退：首轮 118 errors / 40 文件（`'catch' without 'try'` 70、`illegal start of expression` 37 等）；次轮 3,121 errors / 189 文件（String→Lookup 2,157、int→boolean 409、cannot find symbol 225、int→char 140、boolean→int 69）；再 9 个单文件（`wptrzxntvayav`、`RestoredClass0027`、`RestoredClass0455`、`trzum`、`RestoredClass1963`、`RestoredClass1861`、`RestoredClass2606`、`TigOTE`、`ijdydispffawvrwrssftgtchf`）；最终 **rc0 / 95.4 s / errors 0 / 3,977 files**。合计回退 **238 文件 / 478 候选**，保留 **14 方法 / 12 文件**；**stub 2,673 → 2,659（-14；累计 -2,992）**；检查点 `work/deobf/d01-rd-before-stub-restore9/`。
+
+### 28.2 最终树
+
+- **3,977 `.java` / 70,298,827 B / agg `976fe7c0b26c5c15faef09ee68efe41d5fb20b04879d193ab014949764c2c36e`**（`manifest-final17-name0.txt`）；`verify_restored` **rc0 / 95.4 s / errors 0 / 3,977 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,401,719 B** SHA-256 `F729DE6B6A2E7913E61825EE8B225DA2AF352795A30E30D0C0580DCE2A8E5EF0`；交付 zip 15,453,061 B SHA-256 `78ee086bcbf0f7ad491231d9657c08d70aff3b688b19cdbb4388871969635135`。
+- 仍 **2,659 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 28.3 下一步
+
+- `cfr_unstructured=1,401`：`void varN_N;` 形态 810 个（CFR 把 `MethodHandle`/`long`/数组局部变量声明为 void，改写类型风险高）；`** GOTO` 形态约 525 个需语句级重组。`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`；6 个 CFR 超时类、10 个 Vineflower 超时类、17 占位、20 native；各轮回退文件仍为 stub。

@@ -1307,3 +1307,35 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`847b37b` — `D01: filter CFR pseudo syntax and restore 16 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr`，更新 `docs/deobfuscation.md` §27、`docs/evidence-index.md` `EV-D01-071…072`、`tools/README.md`、`STATUS.md`、本报告 §60）。
 - 本 §60.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `07e345c`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 61. 2027-01-02：完整源码续做——放宽 CFR 块标签 body 恢复 14 个方法（stub 2,659）
+
+### 61.1 `restore_apply.py --cfr-blocks`
+
+- 新增 `--cfr-blocks`（隐含 `--cfr` 的 `failed to decompile` 过滤）：只拒绝含 `** GOTO`、`void varN_N;`、`cfr_ldc_` 的 body，放行 CFR 输出中的 `blockNN: { ... break blockNN; }` 合法 Java 标签块（CFR 对每个方法仍在注释里保留 "Enabled aggressive block sorting ..." 等说明）。
+- 在 2,673 stub 树（`restore_try16`）+ `work/deobf/cfr_stub_out` 运行：`work/deobf/restore_try17_report.json` → `stub_methods=2673`、`restored=492`、`type_only_match=1932`、`cfr_unstructured=1401`、`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`keyword_call_fixed=145`、`ambiguous=5`、`invalid_raw_param=3`、`crypto_wrapped=2`、`slot_alias_fixed=2`。
+
+### 61.2 校验与逐文件回退
+
+- `restore_try17_build1`：**118 errors / 40 文件**——`'catch' without 'try'` 70、`illegal start of expression` 37、`not a statement` 4、`';' expected` 4、`-> expected` 2（块标签跨 try 不闭合、CFR 字符串解密块中的非法表达式等）；40 文件回退。
+- `build2`：**3,121 errors / 189 文件**——`String cannot be converted to Lookup` 2,157、`int cannot be converted to boolean` 409、`cannot find symbol` 225、`possible lossy conversion from int to char` 140、`boolean cannot be converted to int` 69 等；189 文件回退。
+- 之后 9 轮单文件回退：`build3` `wptrzxntvayav`（variable string2 might not have been initialized）、`build4` `RestoredClass0027`（unreported Exception）、`build5` `RestoredClass0455`（`UnsupportedFlavorException is never thrown` ×7）、`build6` `trzum`、`build7` `RestoredClass1963`（`code too large` + `too many constants`）、`build8` `RestoredClass1861`（variable l6 might not have been initialized）、`build9` `RestoredClass2606`、`build10` `TigOTE`（variable restoredClass0331 might not have been initialized）、`build11` `ijdydispffawvrwrssftgtchf`（`IOException is never thrown` ×4）；`build12` 最终 **rc 0 / errors 0 / 3,977 files**。
+- 合计回退 **238 文件 / 478 候选方法**（492 − 14）；保留 **14 方法 / 12 文件**：`fazfdnmyqbyzdv#restoredMethodThird00737`、`RestoredClass0069#gMZV3AYRhqbS`、`RestoredClass0388#vjtez`/`#gMZV3AYRhqbSBWJxcl1LZ`/`#restoredMethodSecond01434`、`RestoredClass0523#AMwtKG`、`RestoredClass0567#restoredMethodSecond00247`、`RestoredClass0888#gMZV3AYRhqbS`、`RestoredClass1359#restoredMethodThird00424`、`RestoredClass1541#XpM2HEd1Jguzpujkrqgvzajwxtd`、`RestoredClass2205#finalize`、`Sb8Z5eyi#sendChatMessage`、`vglnpccwwsubm#vglnpccwwsubm`、`wdpPIOVSJzcQ#gMZV3AYRhqbSBWJxcl1LZ`。
+- **stub 2,673 → 2,659（-14；累计 5,651→2,659，-2,992）**；同步 `restore_try17` → `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore9/`。
+
+### 61.3 最终树校验与交付
+
+- 最终：**3,977 `.java` / 70,298,827 B / agg SHA-256 `976fe7c0b26c5c15faef09ee68efe41d5fb20b04879d193ab014949764c2c36e`**（`work/deobf/rd/manifest-final17-name0.txt`）；`verify_restored.py`（JDK25 + `work/B03/launch-template-g.txt`）**rc 0 / 95.4 s / errors 0 / 3,977 files**（`work/deobf/rd/final19_verify.txt`）；`build.ps1 -Javac <JDK25>` → **build OK**（7 条 warning）、**6,613** `.class`、jar **25,401,719 B** SHA-256 `F729DE6B6A2E7913E61825EE8B225DA2AF352795A30E30D0C0580DCE2A8E5EF0`（`work/deobf/rd/final19_build.log`）；`src` 与 `build/zeroday-src` 源码逐文件一致。
+- 交付 zip（忽略）：`work/deliverables/d01-src-current.zip` 15,453,061 B SHA-256 `78ee086bcbf0f7ad491231d9657c08d70aff3b688b19cdbb4388871969635135`（3,977 java + `manifest-final17-name0.txt` + `verify_restored.txt`）。
+
+### 61.4 剩余缺口与下一步
+
+- 仍 **2,659 stub**、17 占位、20 native；本轮报告：`cfr_unstructured=1,401`（含 `** GOTO`、`void varN_N;`、`cfr_ldc_`）、`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`ambiguous=5`。
+- `void varN_N;` 形态共 810 个（263 个仅此、547 个兼有块标签），样例（`a1lW8d9wtnNoeG4Y#a`、`adcnohwjmmfngwsesjrgynvpnsmtw#a`）是被 CFR 判为 void 的局部变量（实际为 `MethodHandle`/`long`/数组等，被 `setTarget`/位运算使用）；单靠文本改写类型风险高，未处理。
+- 6 个 CFR 单类超时（`PgrsGnhduo`、`RestoredClass0262/2064/2180`、`mcyuvitsf`、`wozrbir`）、10 个 Vineflower 超时类、第 14/15/16/18 轮回退的 350 + 146 + 334 + 238 文件仍为 stub；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+- 下一批方向：对 CFR `** GOTO`/块标签组合形态尝试语句级重组（风险高，需小批验证）；对 6 个 CFR 超时类提高堆/超时或用 Procyon 单类反编译；对 10 个 Vineflower 超时类做单类 CFR；`no_candidate=464` 多为 `$vfClinit$`/未匹配签名，可进一步核查。
+
+### 61.5 Git 提交摘要
+
+- 提交：`待填` — `D01: allow CFR block-label bodies and restore 14 methods`（修改 `tools/deobf/restore_apply.py` 新增 `--cfr-blocks`，更新 `docs/deobfuscation.md` §28、`docs/evidence-index.md` `EV-D01-073…074`、`tools/README.md`、`STATUS.md`、本报告 §61）。
+- 本 §61.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `60b9452`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。

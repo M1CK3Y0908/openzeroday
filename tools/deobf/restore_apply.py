@@ -7,7 +7,8 @@ from restore_scan import scan
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     allow_crypto = '--allow-crypto' in sys.argv[1:]
-    cfr_mode = '--cfr' in sys.argv[1:]
+    cfr_blocks = '--cfr-blocks' in sys.argv[1:]
+    cfr_mode = '--cfr' in sys.argv[1:] or cfr_blocks
     curroot = Path(args[0]); remroot = Path(args[1]); outroot = Path(args[2]); report_path = Path(args[3])
     outroot.mkdir(parents=True, exist_ok=True)
     stats = collections.Counter(); details = []
@@ -41,10 +42,13 @@ def main():
                     # structure a method (pseudo goto, raw blocks, void decls).
                     if 'failed to decompile' in rb.lower():
                         stats['remap_failed_body'] += 1; continue
-                    if ('** GOTO' in rb or 'cfr_ldc_' in rb
-                            or re.search(r'\bbreak\s+block\d+\s*;', rb)
-                            or re.search(r'(?m)^\s*block\d+\s*:', rb)
-                            or re.search(r'\bvoid\s+var\d+_\d+\s*;', rb)):
+                    cfr_bad = ('** GOTO' in rb or 'cfr_ldc_' in rb
+                               or re.search(r'\bvoid\s+var\d+_\d+\s*;', rb))
+                    if not cfr_blocks:
+                        cfr_bad = (cfr_bad
+                                   or re.search(r'\bbreak\s+block\d+\s*;', rb)
+                                   or re.search(r'(?m)^\s*block\d+\s*:', rb))
+                    if cfr_bad:
                         stats['cfr_unstructured'] += 1; continue
                 if 'throw new RuntimeException("stub")' in rb: stats['remap_stub_body'] += 1; continue
                 is_crypto = bool(re.search(r'\b(Cipher|SecretKey|SecretKeyFactory|DESKeySpec|IvParameterSpec|MessageDigest)\b', rb))

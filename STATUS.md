@@ -78,6 +78,13 @@
 - verify 逐轮回退：首轮 701 errors/35 文件（String→Lookup 449、int→char lossy 134、int→boolean 53、cannot find symbol 9、重复变量等）；再 `RestoredClass0027`、`RestoredClass1963`（code too large）、`RestoredClass2606`；最终 **rc0 / 96.6 s / errors 0 / 3,977 files**。合计回退 38 文件/76 候选，保留 **16 方法/12 文件**；**stub 2,689 → 2,673**；检查点 `work/deobf/d01-rd-before-stub-restore8/`。
 - 最终：**3,977 `.java` / 70,273,620 B / agg `44e4a0f8…d0b8`**（`manifest-final16-name0.txt`）；`verify_restored` **rc0 / 96.6 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,396,477 B** SHA-256 `29F2BD79…3879`；交付 zip 15,448,472 B SHA-256 `2d2cdb5f…c13b`。仍 **2,673 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §60、`EV-D01-071…072`。
 
+
+### 第 18 轮（2027-01-02）：放宽 CFR 块标签形态恢复 **14 个方法**（2,673 → 2,659；累计 -2,992）
+
+- `restore_apply.py` 新增 `--cfr-blocks`：允许 CFR 合法 Java 标签块 `blockNN: { ... break blockNN; }`，仍拒绝 `** GOTO`/`void varN_N;`/`cfr_ldc_`/`failed to decompile`；2,673 stub 树 + `cfr_stub_out`：`restored=492`、`type_only_match=1932`、`cfr_unstructured=1401`、`remap_failed_body=271`、`no_candidate=464`、`no_remap_file=37`、`keyword_call_fixed=145`、`ambiguous=5`、`invalid_raw_param=3`、`crypto_wrapped=2`、`slot_alias_fixed=2`（`restore_try17_report.json`）。
+- verify 逐轮回退：首轮 118 errors/40 文件（`'catch' without 'try'` 70、`illegal start of expression` 37 等）；次轮 3,121 errors/189 文件（String→Lookup 2,157、int→boolean 409、cannot find symbol 225 等）；再 9 个单文件（`wptrzxntvayav`、`RestoredClass0027`、`RestoredClass0455`、`trzum`、`RestoredClass1963`、`RestoredClass1861`、`RestoredClass2606`、`TigOTE`、`ijdydispffawvrwrssftgtchf`）；最终 **rc0 / 95.4 s / errors 0 / 3,977 files**。合计回退 238 文件/478 候选，保留 **14 方法/12 文件**；**stub 2,673 → 2,659**；检查点 `work/deobf/d01-rd-before-stub-restore9/`。
+- 最终：**3,977 `.java` / 70,298,827 B / agg `976fe7c0…c36e`**（`manifest-final17-name0.txt`）；`verify_restored` **rc0 / 95.4 s / errors 0 / 3,977 files**；`build.ps1` OK、6,613 `.class`、jar **25,401,719 B** SHA-256 `F729DE6B…5EF0`；交付 zip 15,453,061 B SHA-256 `78ee086b…5135`。仍 **2,659 stub**、17 占位、20 native；B03 未满足；D01 `IN_PROGRESS`。详见报告 §61、`EV-D01-073…074`。
+
 ## 当前阻塞
 
 - **B03 `IN_PROGRESS`（driver 已实现，12 条黄金）**：用户 2026-12-30 明确授权“可以通过pcl2启动游戏进行动态调试”。`parity/reference_driver.py` 在用户授权快照上自动运行 3 次 startup/recovery 与 3 次 world-flow：标题 `ZeroDay B22.2`（10.08–10.13 s）、`Startup took` 11589–13117 ms；6/6 启动后是 `GuiMemoryErrorScreen` → 自动点 `Back to title screen` → 主菜单；3/3 从空存档 Create New World → 进世界 → RSHIFT 开/关 Search ZeroDay → RIGHT 展开 TabGUI。见 EV-B03-018、`parity/results/B03-reference-driver-runs.json`、`parity/goldens/B03-startup-and-world.json`。
