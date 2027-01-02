@@ -5,7 +5,9 @@ from pathlib import Path
 from restore_scan import scan
 
 def main():
-    curroot = Path(sys.argv[1]); remroot = Path(sys.argv[2]); outroot = Path(sys.argv[3]); report_path = Path(sys.argv[4])
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    allow_crypto = '--allow-crypto' in sys.argv[1:]
+    curroot = Path(args[0]); remroot = Path(args[1]); outroot = Path(args[2]); report_path = Path(args[3])
     outroot.mkdir(parents=True, exist_ok=True)
     stats = collections.Counter(); details = []
     for p in sorted(curroot.glob('*.java')):
@@ -26,7 +28,8 @@ def main():
                 rb = cands[0]['body']
                 if 'Couldn\'t be decompiled' in rb or 'couldn\'t be decompiled' in rb: stats['remap_failed_body'] += 1; continue
                 if 'throw new RuntimeException("stub")' in rb: stats['remap_stub_body'] += 1; continue
-                if st['name'] == '$vfClinit$' or re.search(r'\b(Cipher|SecretKey|SecretKeyFactory|DESKeySpec|IvParameterSpec|MessageDigest)\b', rb):
+                is_crypto = bool(re.search(r'\b(Cipher|SecretKey|SecretKeyFactory|DESKeySpec|IvParameterSpec|MessageDigest)\b', rb))
+                if st['name'] == '$vfClinit$' or (is_crypto and not allow_crypto):
                     stats['skip_crypto_body'] += 1
                     continue
                 # Map raw Vineflower parameter names to the current signature names.
@@ -85,6 +88,11 @@ def main():
                     if rb2 != rb:
                         rb = rb2; stats['keyword_call_fixed'] += 1
                 # replace body text only (keep current signature)
+                if allow_crypto and is_crypto:
+                    rb = ('try {\n' + rb + '\n} catch (RuntimeException var_d01_exc) {\n'
+                          '   throw var_d01_exc;\n} catch (Exception var_d01_exc) {\n'
+                          '   throw new RuntimeException(var_d01_exc);\n}')
+                    stats['crypto_wrapped'] += 1
                 edits.append((st['body_start'], st['body_end'], rb))
                 stats['restored'] += 1
                 details.append({'file': p.name, 'method': st['name'], 'nparams': st['nparams']})

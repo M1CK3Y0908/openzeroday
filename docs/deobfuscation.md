@@ -552,3 +552,20 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 ### 24.3 下一步
 
 - 处理普通 crypto/字符串 helper（`skip_crypto_body=1,322`，可同用 try/catch 包装 + verify 回退）；`remap_failed_body=1,379`、`no_candidate` 残量、`ambiguous=163`、`invalid_raw_param=327`、10 超时类、17 占位、20 native；98 个 enum 类 clinit 暂缓（enum 常量头与 `new` 冲突）。
+
+## 25. 2027-01-02：完整源码续做——crypto/字符串 helper 方法恢复 1,228 个（stub 2,717）
+
+### 25.1 `--allow-crypto` 与校验回退
+
+- `restore_apply.py` 新增 `--allow-crypto`：仅跳过 `$vfClinit$`，body 含 `Cipher/SecretKey/SecretKeyFactory/DESKeySpec/IvParameterSpec/MessageDigest` 的普通方法用 `try { ... } catch (RuntimeException e) { throw e; } catch (Exception e) { throw new RuntimeException(e); }` 包裹（**[SPEC]** 成功路径假设）。在 3,945 stub 树上：`restored=1540`、`crypto_wrapped=1322`、`remap_failed_body=1379`、`no_candidate=494`、`invalid_raw_param=327`、`ambiguous=163`、`no_remap_file=42`、keyword 94 / generic 63 / lambda 10。
+- verify 逐轮回退：首轮 15 语法错误 / 5 文件（4 文件 `Unable to resugar constructor`，1 文件数字 lambda `(0xx,0x)`）；次轮 1,640 errors / 136 文件（cannot find symbol 963、int↔boolean 454、String→Object[] 48、bool→byte 17 等；repair 修 1 处 `(boolean)` cast）；再逐轮 5 个 `unreported exception Throwable/Exception` 文件（`RestoredClass2535`、`PgrsGnhduo`、`RestoredClass0027`、`adcnohwjmmfngwsesjrgynvpnsmtw`、`RestoredClass2606`）；最终 **rc0 / 65.3 s / errors 0 / 3,977 files**。
+- 合计回退 **146 文件 / 312 候选方法**；保留 **1,228 方法 / 1,228 文件**；**stub 3,945 → 2,717（-1,228；累计 -2,934）**；检查点 `work/deobf/d01-rd-before-stub-restore6/`。
+
+### 25.2 最终树
+
+- **3,977 `.java` / 70,231,944 B / agg `afa9a3454186743822572205cae1931ef2eb47ac43974ac7b3da9da1a8f2e343`**（`manifest-final14-name0.txt`）；`verify_restored` **rc0 / 67.4 s / errors 0 / 3980 files**；`build.ps1` OK、**6,613 `.class`**、jar **25,384,722 B** SHA-256 `25E995A158325EF4BEDB28A14E0CE8D321D58D147094B6D89E639E582B722336`；交付 zip 15,439,803 B SHA-256 `4222b5f082e8959b81e5aa7088abe9400bf0abaea5382f7f869ce6e5e93f3e56`。
+- 仍 **2,717 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 25.3 下一步
+
+- `remap_failed_body=1,379`（CFR/Procyon 局部补）、`no_candidate=494`、`invalid_raw_param=327`、`ambiguous=163`、`no_remap_file=42`；批次 5/6 回退文件（350 + 146）仍为 stub；10 超时类、17 占位、20 native。

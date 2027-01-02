@@ -1217,3 +1217,33 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 提交：`1ad2eab` — `D01: restore static initializer bodies and repair boolean artifacts`（新增 `tools/deobf/restore_clinit.py`、`tools/deobf/restore_repair.py`，更新 `docs/deobfuscation.md` §24、`docs/evidence-index.md` `EV-D01-065…066`、`tools/README.md`、`STATUS.md`、本报告 §57）。
 - 本 §57.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `b29c59f`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 58. 2027-01-02：完整源码续做——放开 crypto/字符串 helper 恢复 1,228 个方法（stub 2,717）
+
+### 58.1 `restore_apply.py --allow-crypto`
+
+- 在 3,945 stub 树上重跑 `restore_apply.py src\main\java\zeroday work\deobf\remap\vine_partial4 work\deobf\restore_try13 work\deobf\restore_try13_report.json --allow-crypto`。新增 `--allow-crypto`：仅保留 `$vfClinit$` 跳过；对 body 含 `Cipher/SecretKey/SecretKeyFactory/DESKeySpec/IvParameterSpec/MessageDigest` 的普通方法不再跳过，而是用 `try { ... } catch (RuntimeException e) { throw e; } catch (Exception e) { throw new RuntimeException(e); }` 包裹（成功路径相同、运行期异常原样、仅受检异常链多一层 RuntimeException；**[SPEC] 设计假设**）。
+- 统计（`work/deobf/restore_try13_report.json`）：`stub_methods=3945`、`restored=1540`、`crypto_wrapped=1322`、`remap_failed_body=1379`、`no_candidate=494`、`invalid_raw_param=327`、`ambiguous=163`、`no_remap_file=42`、`keyword_call_fixed=94`、`generic_call_fixed=63`、`lambda_param_fixed=10`。
+
+### 58.2 校验与逐文件回退
+
+- try13 首次 verify：**15 语法错误 / 5 文件**——`RestoredClass0160`、`RestoredClass0380`、`RestoredClass0816`、`svnnneekrfpdeayjxu` 为 Vineflower `Unable to resugar constructor`（`new File; ... var./* $VF: Unable to resugar constructor */<init>(...)`），`RestoredClass0933` 为数字 lambda 参数 `(0xx, 0x) ->`；5 文件回退。
+- 第二次 verify：**1,640 errors / 136 文件**（`cannot find symbol` 963、`int cannot be converted to boolean` 284、`boolean cannot be converted to int` 170、`String cannot be converted to Object[]` 48、boolean→byte 17、`!int` 14、方法/构造器签名不匹配等）；`restore_repair.py` 仅修 1 处 `(boolean)0/1` 去 cast，其余 136 文件整文件回退。
+- 之后逐轮 verify 依次出现 `unreported exception Throwable/Exception`（`RestoredClass2535` 4 处、`PgrsGnhduo` 5 处、`RestoredClass0027` 1 处、`adcnohwjmmfngwsesjrgynvpnsmtw` 1 处、`RestoredClass2606` 1 处），各单文件回退；最终 **rc0 / 65.3 s / errors 0 / 3,977 files**（`work/deobf/restore_try13_build8`）。
+- 合计回退 **146 文件**（含 312 个候选方法）；保留 **1,228 个新方法 / 1,228 文件**（候选 1,540 个 / 1,374 文件）；**stub 3,945 → 2,717（-1,228；累计 5,651→2,717，-2,934）**。同步 `restore_try13` → `src`/`build`；检查点 `work/deobf/d01-rd-before-stub-restore6/`。
+
+### 58.3 最终树校验与交付
+
+- 最终：**3,977 `.java` / 70,231,944 B / agg SHA-256 `afa9a3454186743822572205cae1931ef2eb47ac43974ac7b3da9da1a8f2e343`**（`work/deobf/rd/manifest-final14-name0.txt`）；`verify_restored.py`（JDK25 + `work/B03/launch-template-g.txt`）**rc 0 / 67.4 s / errors 0 / 3980 files**（`work/deobf/rd/final16_verify.txt`）；`build.ps1 -Javac <JDK25>` → **build OK**、**6,613** `.class`、jar **25,384,722 B** SHA-256 `25E995A158325EF4BEDB28A14E0CE8D321D58D147094B6D89E639E582B722336`（`work/deobf/rd/final16_build.log`）。
+- 交付 zip（忽略）：`work/deliverables/d01-src-current.zip` 15,439,803 B SHA-256 `4222b5f082e8959b81e5aa7088abe9400bf0abaea5382f7f869ce6e5e93f3e56`（3,977 java + `manifest-final14-name0.txt` + `verify_restored.txt`）。
+
+### 58.4 未完成与下一步
+
+- 仍 **2,717 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`，完整行为等价源码未达到。
+- 剩余主要缺口：`remap_failed_body=1,379`（Vineflower 方法内失败）、`no_candidate=494`（多为剩余 `$vfClinit$` 389 个及未匹配签名）、`invalid_raw_param=327`、`ambiguous=163`、`no_remap_file=42`；批次 5 回退的 350 个 clinit 候选（98 enum 类等）和本批回退的 146 个 helper 文件仍在 stub；10 个超时类、17 占位类、20 native 未动。
+- 下一批方向：针对 `remap_failed_body` 用 CFR/Procyon 对失败类局部反编译补方法体（或重写 `Unable to resugar constructor`/残余类型不匹配修复规则提升通过率）；处理 10 个超时类；对 17 占位类做定向 CFR/人工恢复；继续 `invalid_raw_param`/`ambiguous` 匹配。
+
+### 58.5 Git 提交摘要
+
+- 提交：`待填` — `D01: restore crypto helper method bodies via try/catch wrapping`（修改 `tools/deobf/restore_apply.py` 新增 `--allow-crypto`，更新 `docs/deobfuscation.md` §25、`docs/evidence-index.md` `EV-D01-067…068`、`tools/README.md`、`STATUS.md`、本报告 §58）。
+- 本 §58.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `015835b`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
