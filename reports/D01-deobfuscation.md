@@ -1177,3 +1177,43 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 - 首次 `git push origin main` 失败（原始错误）：`error: RPC failed; curl 28 Recv failure: Connection was reset` / `send-pack: unexpected disconnect while reading sideband packet` / `fatal: the remote end hung up unexpectedly` / `fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Recv failure: Connection was reset`。按规则记录原始错误并稍后重试，不假装已推送。
 - 重试 `git push origin main` 仍失败（原始错误）：`fatal: unable to access 'https://github.com/M1CK3Y0908/openzeroday/': Failed to connect to github.com port 443 after 21038 ms: Could not connect to server`。继续等待后重试。
 - 本 §56.4 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `47d3cd2`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。
+
+## 57. 2027-01-02：完整源码续做——静态初始化块（$vfClinit$）批量恢复 1,548 个（stub 3,945）
+
+### 57.1 环境与工具链恢复（G: 机器）
+
+- 本机（`G:\Projects\openzeroday`）初始无 Python / Java / Minecraft 依赖；`git push origin main` 先将此前 F: 的 3 个待推提交成功推送（`47d3cd2..b29c59f`）。
+- 安装 Python 3.12.10（`C:\Users\M1CK3Y\AppData\Local\Programs\Python\Python312\python.exe`，winget `Python.Python.3.12`）；Java 使用本机已有 JDK 25（`C:\Users\M1CK3Y\.jdks\jdk-25.0.3\bin\{java,javac}.exe`），仅用于本地验证/构建/反编译工具，不改变源码技术栈。
+- 依赖：发布模板 `work/B03/launch-template.txt` 中的 `D:/Minecraft/...` 与 `F:/...` 路径本机不存在；从本机 `G:\Download\...\.minecraft\libraries` 汇集并用 `libraries.minecraft.net` / `repo1.maven.org` 下载缺失的 19 个 jar 到本地忽略目录 `work/deps-mc/`（42 个 classpath 项，全部存在），生成本地模板 `work/B03/launch-template-g.txt` 并更新本地 `build/zeroday-src/classpath.txt`（均忽略，不入库）。基线 verify 在未改 src 上 rc0 / 58.5 s / errors 0 / 3980 files。
+- 说明：G: 上 shell 默认无 python；后续命令使用上述 python 路径。G: 文件读取较慢，批量扫描避免对大目录用 `Get-Content *.java` / `Select-String`。
+
+### 57.2 $vfClinit$ 静态初始化块恢复
+
+- 只读诊断（`work/deobf/diag_restore.json`）：5,493 stub 中 **1,937 个是 `$vfClinit$`**（`no_candidate` 2,042 中 1,926 个为 `$vfClinit$`，另 11 个无 remap 文件）；`skip_crypto_body=1,322` 均为普通 crypto/字符串 helper 方法，`remap_failed_body=1,379`、`ambiguous=163` 等不变。16 个已输出 rem 文件实际为全 NUL 损坏输出（Vineflower 崩溃残留，`work/deobf/remap/vine_partial4`）。
+- 新增 `tools/deobf/restore_clinit.py`（读当前 stub 树 + `vine_partial4` + 输出副本/报告，不改 src）：
+  - 用 mask+brace 扫描 rem 文件顶层（depth==1）`static { ... }` 块（0 个跳过，>1 个跳过；本批无多块），将其 body 内联到当前 `static { $vfClinit$(); }` 位置，并删除 `$vfClinit$()` stub 方法（`static final` 赋值只允许在类初始化器、不在普通 static 方法）。
+  - 静态块中的 `return;` 改为 `break d01_clinit;`（1,904 处），整体包成 `d01_clinit: { try { ... } catch (RuntimeException e) { throw e; } catch (Exception e) { throw new RuntimeException(e); } }`：原 `<clinit>` 字节码可含未声明受检 crypto 异常、Java 静态块也不允许 `return`；成功路径相同、运行期异常原样 rethrow，仅受检异常链多一层 `RuntimeException`（**[SPEC] 设计假设**，无运行时验证）。
+  - 复用 quirk 修复：`a<"r">(x)`→`a(x)`（242）、关键字方法调用→`name_`（4）、数字/关键字 lambda 参数（2）。
+  - 统计（`work/deobf/restore_try12e_report.json`）：`vfclinit_stubs=1937`、`restored=1898`、`generic_call_fixed=242`、`keyword_call_fixed=4`、`lambda_param_fixed=2`、`return_to_break=1904`、`nul_or_empty_remap=16`、`no_remap_file=11`、`inline_site_missing=9`（现为 `static final boolean $vfClinitDone$ = $vfClinit$();` 形态）、`remap_failed_body=3`。
+- 新增 `tools/deobf/restore_repair.py`（错误驱动，读 `javac.log` 修一行不改行数）：javac 报 `boolean cannot be converted to int/short/byte` 的行将 `true/false` 字面量替换为 `1/0`（889 处）；报 `int cannot be converted to boolean` 的 `(boolean)0/1` 去掉 cast（1,377 处）；其余错误（98 个 enum 类的 `enum classes may not be instantiated` / `static final` 赋值、47 个 `cannot find symbol`、残量 `(boolean)(expr)` 类型不匹配、方法签名不匹配等）整文件回退到 src stub。`repaired_files=947`、`reverted_files=350`。
+- 校验：try12e 修复前 rc1 / 4,204 errors（1,795 int→boolean、633 boolean→int、601 enum instantiate、226 cannot find symbol、203 bool→short、603 static final assign、53 bool→byte 等）；修复后 **rc0 / 76.6 s / errors 0 / 3,977 files**。最终树相对旧 src 变更 **1,548 文件**（每文件 1 个 `$vfClinit$` stub 恢复），**stub 5,493 → 3,945（-1,548；累计 5,651→3,945，-1,706）**。
+- 检查点 `work/deobf/d01-rd-before-stub-restore5/`（旧 5,493 stub 树）。
+
+### 57.3 最终树校验与交付
+
+- 同步 `restore_try12e` → `src/main/java/zeroday` 与 `build/zeroday-src/src/main/java/zeroday`。
+- 最终：**3,977 `.java` / 66,956,314 B / agg SHA-256 `5abcaaab910b3407815b2e5084fd32a0b9c12383687bc7e69b5790c8c2a146bc`**（`work/deobf/rd/manifest-final13-name0.txt`）；`verify_restored.py`（JDK25 + `work/B03/launch-template-g.txt`）**rc 0 / 71.4 s / errors 0 / 3980 files**（`work/deobf/rd/final15_verify.txt`）；`build.ps1 -Javac <JDK25>` → **build OK**、**6,613** `.class`、jar **24,498,766 B** SHA-256 `B0ED969FFA8B31AC1F806736A57778BA6479F381105DC7946ACF8A5927AD5DCD`（`work/deobf/rd/final15_build.log`）。
+- 交付 zip（本地忽略）：`work/deliverables/d01-src-current.zip` 14,615,677 B SHA-256 `9e7f0930f676ca98ddbd238b4a9cff02c1be7e4ab08e2c4285a065d1ed57283b`（3,977 java + `manifest-final13-name0.txt` + `verify_restored.txt`）。
+
+### 57.4 未完成与下一步
+
+- 仍 **3,945 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`，完整行为等价源码未达到。
+- 本轮未恢复的 350 个 clinit 候选文件（98 个 enum 类、47 个 cannot find symbol、其余类型不匹配/残量 `(boolean)(expr)`）、9 个接口形态 `$vfClinitDone$`、16 个 NUL 输出、11 个无类输出、3 个失败块保留为 stub。
+- 剩余 3,945 stub 的主要部分：普通 crypto/字符串 helper（`skip_crypto_body` 1,322）尚未处理（可尝试同样 try/catch 包装 + verify 回退）；`remap_failed_body` 1,379、剩余 `no_candidate`、`ambiguous` 163、`invalid_raw_param` 327、10 个超时类、17 占位类、20 native 仍待处理。
+- 下一批方向：修改/包装 `restore_apply.py` 允许普通 crypto body（按文件回退 verify）批量恢复字符串 helper；对 98 个 enum 类 clinit 如需恢复，需处理 enum 常量头与 `new` 实例化冲突（暂缓或转 CFR/专用方案）；用 CFR/Procyon 针对 `remap_failed_body` 与 NUL/超时类补齐。
+- 环境提示：本机 Python/JDK/依赖路径见 §57.1；`work/`、`build/` 均忽略。
+
+### 57.5 Git 提交摘要
+
+- 提交：`待填` — `D01: restore static initializer bodies and repair boolean artifacts`（新增 `tools/deobf/restore_clinit.py`、`tools/deobf/restore_repair.py`，更新 `docs/deobfuscation.md` §24、`docs/evidence-index.md` `EV-D01-065…066`、`tools/README.md`、`STATUS.md`、本报告 §57）。
+- 本 §57.5 的 hash 补记形成紧随其后的 `D01:` 记录提交并再次推送；最终 `git log -1 --stat`、`git status` 与远端 hash 见最终回复/提交记录。既有提交（至 `b29c59f`）不变；分支 `main`、远端 `origin`，未重写历史、未强推；`src/main/java/zeroday/`、`work/`、`build/`、`reference/`、`evidence/` 均未入索引（`.gitignore` 忽略；绝未 `git add -f`）。

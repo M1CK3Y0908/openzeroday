@@ -533,3 +533,22 @@ rd_rename_Audit --orig src/main/java --renamed method3b_src
 
 - 仍 **5,493 stub**、17 占位、20 native；`skip_crypto_body=1,322`、`remap_failed_body=1,379`、`no_candidate=2,042`、`ambiguous=163`、`invalid_raw_param=327` 待处理；10 个超时类未产出；B03 未满足、`docs/parity-matrix.md` 未改；D01 `IN_PROGRESS`。
 - 下一步：crypto/clinit 单独做 `try/catch` 受检异常包装（需验证语义/编译）以利用 1,322 个 skip_crypto 候选；或继续处理 `remap_failed_body` 的 Vineflower 失败方法（换用 CFR 局部方法/手写）；10 个超时类单独处理。
+
+## 24. 2027-01-02：完整源码续做——$vfClinit$ 静态初始化块批量恢复 1,548 个（stub 3,945）
+
+### 24.1 诊断与工具
+
+- 5,493 stub 中 **1,937 个 `$vfClinit$`**（1,926 no_candidate + 11 no_remap_file），旧 restore_apply 全部 miss；16 个已输出 rem 文件为全 NUL 损坏输出（`work/deobf/remap/vine_partial4`）。
+- 新增 `tools/deobf/restore_clinit.py`：提取 rem 文件顶层 `static { ... }` → 内联到当前 `static { $vfClinit$(); }` 并删除 `$vfClinit$()` stub 方法；`return;`→`break d01_clinit;`（1,904 处），包 `d01_clinit: { try { ... } catch (RuntimeException e) { throw e; } catch (Exception e) { throw new RuntimeException(e); } }`（受检 crypto 异常包装，**[SPEC]** 成功路径假设）；quirk 修复 generic 242 / keyword 4 / lambda 2。`vfclinit_stubs=1937`、`restored=1898`、`nul_or_empty_remap=16`、`no_remap_file=11`、`inline_site_missing=9`、`remap_failed_body=3`。
+- 新增 `tools/deobf/restore_repair.py`：按 javac 报错行修复 Vineflower int/boolean 伪转换（`boolean cannot be converted to int/short/byte`：`true/false`→`1/0`，889 处；`int cannot be converted to boolean`：`(boolean)0/1` 去 cast，1,377 处），其余错误文件回退 src（98 enum 类、47 cannot find symbol、残量 `(boolean)(expr)` 等）；`repaired_files=947`、`reverted_files=350`。
+- try12e：修复前 4,204 errors → 修复后 **rc0 / 76.6 s / errors 0 / 3,977 files**；相对旧 src 变更 **1,548 文件**；stub **5,493 → 3,945（-1,548；累计 -1,706）**；检查点 `work/deobf/d01-rd-before-stub-restore5/`。
+
+### 24.2 最终树校验（G: 本机环境）
+
+- 本机安装 Python 3.12.10；使用 JDK 25 验证/构建；Minecraft 依赖缺失部分由本机 `G:\Download\...\.minecraft\libraries` 与 `libraries.minecraft.net`/`repo1.maven.org` 汇集到 `work/deps-mc/`（42 classpath 项），模板 `work/B03/launch-template-g.txt`、本地 `build/zeroday-src/classpath.txt`（均忽略）。
+- 最终：**3,977 `.java` / 66,956,314 B / agg `5abcaaab910b3407815b2e5084fd32a0b9c12383687bc7e69b5790c8c2a146bc`**（`manifest-final13-name0.txt`）；`verify_restored` **rc0 / 71.4 s / errors 0 / 3980 files**；`build.ps1` OK、**6,613 `.class`**、jar **24,498,766 B** SHA-256 `B0ED969FFA8B31AC1F806736A57778BA6479F381105DC7946ACF8A5927AD5DCD`；交付 zip 14,615,677 B SHA-256 `9e7f0930f676ca98ddbd238b4a9cff02c1be7e4ab08e2c4285a065d1ed57283b`。
+- 仍 **3,945 stub**、17 占位、20 native；B03 未满足、`docs/parity-matrix.md` 未改、D01 `IN_PROGRESS`。
+
+### 24.3 下一步
+
+- 处理普通 crypto/字符串 helper（`skip_crypto_body=1,322`，可同用 try/catch 包装 + verify 回退）；`remap_failed_body=1,379`、`no_candidate` 残量、`ambiguous=163`、`invalid_raw_param=327`、10 超时类、17 占位、20 native；98 个 enum 类 clinit 暂缓（enum 常量头与 `new` 冲突）。
